@@ -44,7 +44,17 @@ export function masterlistRaw(input: Record<string, unknown>) {
   return Object.fromEntries(masterlistFields.map(field => [field, typeof input[field] === 'string' ? clean(input[field]) : '']))
 }
 
-function dob(value: string) {
+// Excel saves unformatted date cells as day counts from 1899-12-30. A serial outside the last
+// 120 years, or in the future, stays unconverted so validation reports it as not a real date.
+function excelSerialDate(value: string, today: string) {
+  if (!/^\d{1,6}$/.test(value)) return null
+  const date = new Date(Date.UTC(1899, 11, 30) + Number(value) * 86_400_000).toISOString().slice(0, 10)
+  const oldest = `${Number(today.slice(0, 4)) - 120}${today.slice(4)}`
+  return date >= oldest && date <= today ? date : null
+}
+
+function dob(value: string, today: string) {
+  if (/^\d+$/.test(value)) return excelSerialDate(value, today) ?? value
   const slashed = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(value)
   if (!slashed) return value
   const [, month, day, year] = slashed
@@ -79,7 +89,7 @@ export function readMasterlist(text: string, filename: string, selected: Masterl
       if (row[0] || row[1] || row[2] || /^(?:1\s*-\s*)?head$/i.test(row[7])) {
         household = { household_no: row[1] ?? '', barangay_name: row[2] ?? '' }
       }
-      const birth = dob(row[9] ?? '')
+      const birth = dob(row[9] ?? '', today)
       const age = childProgramEligibility(birth || null, 'ACTIVE', today)
       if (age.ageScope === 'AGED_OUT') { outsideAge++; continue }
       const reportedYears = /^(\d+)\s+years?/i.exec(row[10] ?? '')
@@ -89,7 +99,7 @@ export function readMasterlist(text: string, filename: string, selected: Masterl
       if (age.ageScope === 'NEEDS_REVIEW' && !reportedYears && !/\b(?:son|daughter|child)\b/i.test(row[7] ?? '')) continue
       result.push({ rowNumber: index + 1, raw: masterlistRaw({
         ...household, child_last_name: row[4], child_first_name: row[5], child_middle_name: row[6],
-        child_date_of_birth: birth, child_sex: row[11], is_4ps_member: row[16],
+        child_date_of_birth: row[9], child_sex: row[11], is_4ps_member: row[16],
       }) })
     }
   } else if (opt >= 0) {
@@ -104,10 +114,10 @@ export function readMasterlist(text: string, filename: string, selected: Masterl
       const child = rosterName(row[3])
       const guardian = rosterName(row[2] ?? '')
       const location = row[1] ?? ''
-      const birth = dob(row[6] ?? '')
+      const birth = dob(row[6] ?? '', today)
       if (childProgramEligibility(birth || null, 'ACTIVE', today).ageScope === 'AGED_OUT') { outsideAge++; continue }
       result.push({ rowNumber: index + 1, raw: masterlistRaw({
-        child_first_name: child.first, child_last_name: child.last, child_sex: row[5], child_date_of_birth: birth,
+        child_first_name: child.first, child_last_name: child.last, child_sex: row[5], child_date_of_birth: row[6],
         barangay_name: selected.barangay_name, municipality: selected.municipality, province: selected.province,
         purok: location, guardian_first_name: guardian.first, guardian_last_name: guardian.last,
       }) })
@@ -127,32 +137,66 @@ export function readMasterlist(text: string, filename: string, selected: Masterl
   return { rows: result, outsideAge }
 }
 
-export function validateMasterlistRow(raw: Record<string, string>, locations: MasterlistLocation[], today = manilaDate()) {
+/** Starts the defaulted-barangay warning, so the review screen can tell it from an error. */
+export const DEFAULTED_BARANGAY = 'Barangay was blank.'
+
+/**
+ * `errors` block the row (ERROR). `warnings` alone mean the row needs a person to confirm it
+ * (PENDING) before it can be imported. `fallback` is the barangay a blank barangay defaults to:
+ * the one chosen in the upload form, or the one a row was already defaulted to.
+ */
+export function validateMasterlistRow(
+  raw: Record<string, string>, locations: MasterlistLocation[], fallback?: MasterlistLocation, today = manilaDate(),
+) {
   const errors: string[] = []
-  const matchingLocations = locations.filter(location =>
-    key(location.barangay_name) === key(raw.barangay_name)
-    && (!raw.municipality || key(location.municipality) === key(raw.municipality))
-    && (!raw.province || key(location.province) === key(raw.province)))
-  const location = matchingLocations.length === 1 ? matchingLocations[0] : null
-  if (!location) errors.push(matchingLocations.length > 1 ? 'Confirm which municipality and province this barangay belongs to.' : 'Confirm the child’s barangay.')
+  const warnings: string[] = []
+  let location: MasterlistLocation | null = null
+  if (!raw.barangay_name) {
+    const assigned = locations.filter(item => item.allowed)
+    location = fallback?.allowed ? fallback : assigned.length === 1 ? assigned[0] : null
+    if (location) warnings.push(`${DEFAULTED_BARANGAY} Set to ${location.barangay_name}. Confirm it before importing.`)
+    else errors.push('Barangay is missing. Enter the child’s barangay, or choose it in the upload form and upload again.')
+  } else {
+    const matchingLocations = locations.filter(item =>
+      key(item.barangay_name) === key(raw.barangay_name)
+      && (!raw.municipality || key(item.municipality) === key(raw.municipality))
+      && (!raw.province || key(item.province) === key(raw.province)))
+    location = matchingLocations.length === 1 ? matchingLocations[0] : null
+    if (matchingLocations.length > 1) errors.push(`Barangay “${raw.barangay_name}” exists in more than one municipality. Enter the municipality and province.`)
+    else if (!location) errors.push(`Barangay “${raw.barangay_name}” was not found. Check the spelling.`)
+  }
   if (location && !location.allowed) errors.push('Barangay is outside your assignment.')
 
-  if (!raw.child_first_name || !raw.child_last_name) errors.push('Complete the child’s first and last names.')
+  if (!raw.child_first_name) errors.push('First name is missing. Enter the child’s first name.')
+  if (!raw.child_last_name) errors.push('Last name is missing. Enter the child’s last name.')
   const sex = key(raw.child_sex).replace(/^[mf]\s*-\s*/, '')
   const normalizedSex = sex === 'm' || sex === 'male' ? 'MALE' : sex === 'f' || sex === 'female' ? 'FEMALE' : ''
-  if (!normalizedSex) errors.push('Verify the child’s sex.')
-  const birth = dob(raw.child_date_of_birth)
+  if (!raw.child_sex) errors.push('Sex is missing. Enter M or F.')
+  else if (!normalizedSex) errors.push(`Sex “${raw.child_sex}” is not recognized. Enter M or F.`)
+
+  const birth = dob(raw.child_date_of_birth, today)
   const age = childProgramEligibility(birth || null, 'ACTIVE', today)
-  if (age.ageScope === 'NEEDS_REVIEW') errors.push('Verify the child’s date of birth.')
-  if (age.ageScope === 'AGED_OUT') errors.push('Child is outside the 0–59 month age range.')
+  if (!raw.child_date_of_birth) errors.push('Date of birth is missing. Enter it as YYYY-MM-DD.')
+  else if (/^\d+$/.test(birth)) errors.push(`Date of birth ${birth} is not a real date. Enter it as YYYY-MM-DD.`)
+  else if (age.ageScope === 'NEEDS_REVIEW') {
+    errors.push(/^\d{4}-\d{2}-\d{2}$/.test(birth) && birth > today
+      ? 'Date of birth is in the future. Check the year.'
+      : `Date of birth “${raw.child_date_of_birth}” is not a valid date. Enter it as YYYY-MM-DD.`)
+  }
+  if (age.ageScope === 'AGED_OUT') errors.push(`Child is 5 years or older (born ${birth}). Only children 0–59 months old can be imported.`)
 
   const mobile = raw.guardian_contact_number ? normalizePhMobile(raw.guardian_contact_number) : ''
   const fourPs = key(raw.is_4ps_member)
   return {
     errors,
+    warnings,
     location,
     normalized: {
       ...raw,
+      // A defaulted barangay is written to normalized only; raw keeps the blank from the file.
+      ...(!raw.barangay_name && location
+        ? { barangay_name: location.barangay_name, municipality: location.municipality, province: location.province }
+        : {}),
       child_address: raw.household_address || raw.purok,
       child_date_of_birth: birth,
       child_sex: normalizedSex,
@@ -161,4 +205,12 @@ export function validateMasterlistRow(raw: Record<string, string>, locations: Ma
       barangay_id: location?.allowed ? String(location.barangay_id) : '',
     },
   }
+}
+
+/** Staging status and stored messages for a validated row. */
+export function stagingStatus(result: { errors: string[]; warnings: string[] }) {
+  return {
+    status: result.errors.length ? 'ERROR' : result.warnings.length ? 'PENDING' : 'VALID',
+    errors: [...result.errors, ...result.warnings],
+  } as const
 }

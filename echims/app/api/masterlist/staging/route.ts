@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { masterlistAccess, masterlistLocations } from '@/lib/masterlist-access'
-import { masterlistRaw, validateMasterlistRow } from '@/lib/masterlist-roster'
+import { masterlistRaw, stagingStatus, validateMasterlistRow } from '@/lib/masterlist-roster'
 
 export async function GET(request: Request) {
   const access = await masterlistAccess()
@@ -30,7 +30,10 @@ export async function PATCH(request: Request) {
   const { supabase } = access
   const body = await request.json().catch(() => null)
   const stagingId = Number(body?.staging_id)
-  if (!Number.isSafeInteger(stagingId) || stagingId <= 0 || !body?.patch || typeof body.patch !== 'object' || Array.isArray(body.patch)) {
+  // confirm_review accepts a defaulted barangay (PENDING → VALID) without other changes.
+  const confirmReview = body?.confirm_review === true
+  const patch = body?.patch ?? (confirmReview ? {} : null)
+  if (!Number.isSafeInteger(stagingId) || stagingId <= 0 || !patch || typeof patch !== 'object' || Array.isArray(patch)) {
     return NextResponse.json({ error: 'Choose a row and enter the corrected details.' }, { status: 400 })
   }
 
@@ -45,13 +48,18 @@ export async function PATCH(request: Request) {
   } catch {
     return NextResponse.json({ error: 'Could not load assigned locations.' }, { status: 500 })
   }
-  const raw = masterlistRaw({ ...existing.raw, ...body.patch })
-  const { errors, normalized, location } = validateMasterlistRow(raw, locations)
+  const raw = masterlistRaw({ ...existing.raw, ...patch })
+  // A blank barangay keeps the barangay this row was already defaulted to.
+  const result = validateMasterlistRow(raw, locations, locations.find(item => item.barangay_id === existing.scope_barangay_id))
+  const { normalized, location } = result
   if (location && !location.allowed) return NextResponse.json({ error: 'This barangay is outside your assignment.' }, { status: 403 })
   if (existing.scope_barangay_id && location?.barangay_id !== existing.scope_barangay_id) {
     return NextResponse.json({ error: 'The import row is already assigned to a barangay. Use the child transfer workflow to change a registered child’s barangay.' }, { status: 409 })
   }
-  const status = errors.length ? 'ERROR' : 'VALID'
+  if (confirmReview && result.errors.length) {
+    return NextResponse.json({ error: 'Fix the other errors in this row first.', errors: result.errors }, { status: 409 })
+  }
+  const { status, errors } = confirmReview ? { status: 'VALID', errors: [] } : stagingStatus(result)
   const update = supabase.from('masterlist_staging').update({
     raw, normalized, scope_barangay_id: location?.barangay_id ?? null, status, errors, updated_at: new Date().toISOString(),
   }).eq('staging_id', stagingId).neq('status', 'IMPORTED')

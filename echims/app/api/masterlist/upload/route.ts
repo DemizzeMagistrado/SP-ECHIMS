@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { masterlistAccess, masterlistLocations } from '@/lib/masterlist-access'
-import { readMasterlist, validateMasterlistRow } from '@/lib/masterlist-roster'
+import { readMasterlist, stagingStatus, validateMasterlistRow } from '@/lib/masterlist-roster'
 
 export const runtime = 'nodejs'
 
@@ -45,18 +45,17 @@ export async function POST(request: Request) {
 
   let outsideScope = 0
   const rows = roster.rows.flatMap(row => {
-    const { location, normalized, errors } = validateMasterlistRow(row.raw, locations)
-    if (location && !location.allowed) {
+    const result = validateMasterlistRow(row.raw, locations, selected)
+    if (result.location && !result.location.allowed) {
       outsideScope++
       return []
     }
     return [{
       row_number: row.rowNumber,
       raw: row.raw,
-      normalized,
-      scope_barangay_id: location?.barangay_id ?? null,
-      status: errors.length ? 'ERROR' : 'VALID',
-      errors,
+      normalized: result.normalized,
+      scope_barangay_id: result.location?.barangay_id ?? null,
+      ...stagingStatus(result),
     }]
   })
   if (rows.length === 0) {

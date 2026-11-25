@@ -8,12 +8,13 @@ import { FileSpreadsheet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/form'
+import { Input, Select } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { FilterChips } from '@/components/ui/module-tabs'
 import { Pagination, usePagination } from '@/components/ui/pagination'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { toast } from '@/components/ui/toast'
+import { DEFAULTED_BARANGAY } from '@/lib/masterlist-roster'
 
 type Batch = {
   batch_id: number
@@ -52,12 +53,20 @@ function isDuplicate(row: StagingRow) {
   return row.status === 'DUPLICATE' || row.status === 'SKIPPED' || Boolean(row.possible_duplicate)
 }
 
+const REQUIRED_FIELDS = ['child_first_name', 'child_last_name', 'child_sex', 'child_date_of_birth']
+
+/** PENDING rows carry only warnings: a barangay defaulted from a blank cell, awaiting confirmation. */
+function isDefaultedBarangay(row: StagingRow) {
+  return row.status === 'PENDING' && !row.raw.barangay_name && Boolean(row.normalized.barangay_name)
+}
+
 export function MasterlistUploadPanel() {
   const confirm = useConfirm()
   const [batch, setBatch] = useState<Batch | null>(null)
   const [rows, setRows] = useState<StagingRow[]>([])
   const [uploading, setUploading] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const [showImportResult, setShowImportResult] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<StagingRow | null>(null)
@@ -186,6 +195,43 @@ export function MasterlistUploadPanel() {
     }
   }
 
+  async function confirmRows(stagingIds: number[]) {
+    setError(null)
+    setConfirming(true)
+    let confirmed = 0
+    const failed: string[] = []
+    try {
+      // One request per row: the server re-validates each row and refuses one that has other errors.
+      for (const stagingId of stagingIds) {
+        const response = await fetch('/api/masterlist/staging', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ staging_id: stagingId, confirm_review: true }),
+        })
+        if (response.ok) confirmed++
+        else failed.push(String(rows.find(row => row.staging_id === stagingId)?.row_number ?? stagingId))
+      }
+      await Promise.all([refreshRows(), refreshBatch()])
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not confirm the rows.')
+    } finally {
+      setConfirming(false)
+    }
+    if (confirmed) toast.success(`${confirmed} ${confirmed === 1 ? 'row' : 'rows'} confirmed and ready to import.`)
+    if (failed.length) setError(`Could not confirm row ${failed.join(', ')}. Fix the other errors in ${failed.length === 1 ? 'that row' : 'those rows'} first.`)
+  }
+
+  function downloadErrorReport() {
+    if (!batch) return
+    const blob = new Blob([errorReportCsv()], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `masterlist-errors-batch-${batch.batch_id}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   async function deleteRow(stagingId: number) {
     await confirm({
       title: 'Remove this row?',
@@ -251,6 +297,8 @@ export function MasterlistUploadPanel() {
 
   const ready = rows.filter(row => row.status === 'VALID').length
   const needsReview = rows.filter(row => row.status === 'ERROR' || row.status === 'PENDING').length
+  const defaultedRows = rows.filter(isDefaultedBarangay)
+  const errorRows = rows.filter(row => row.status === 'ERROR').length
   const duplicateCount = rows.filter(isDuplicate).length
   const importedCount = rows.filter(row => row.status === 'IMPORTED').length
 
@@ -262,7 +310,7 @@ export function MasterlistUploadPanel() {
   }, [rows, tab])
 
   function errorReportCsv(): string {
-    const headers = ['row_number', 'status', 'errors', ...Object.keys(rows[0]?.raw ?? {})]
+    const headers = ['row_number', 'status', 'errors', 'normalized_date_of_birth', 'normalized_barangay', ...Object.keys(rows[0]?.raw ?? {})]
     const escapeCell = (value: string) => {
       const safe = /^[=+@\t\r-]/.test(value) ? "'" + value : value
       return `"${safe.replace(/"/g, '""')}"`
@@ -275,7 +323,9 @@ export function MasterlistUploadPanel() {
         row.row_number,
         row.status,
         row.errors.join(' | '),
-        ...headers.slice(3).map(header => row.raw[header] ?? ''),
+        row.normalized.child_date_of_birth ?? '',
+        row.normalized.barangay_name ?? '',
+        ...headers.slice(5).map(header => row.raw[header] ?? ''),
       ]
       lines.push(cells.map(value => escapeCell(String(value))).join(','))
     }
@@ -312,7 +362,7 @@ export function MasterlistUploadPanel() {
               </label>
               <div className="mt-3 text-xs text-muted-foreground">.csv only · max 2 MB · UTF-8</div>
               <label className="mt-4 block text-left text-xs">
-                Barangay (required for OPT+)
+                Barangay (required for OPT+; also used for rows with a blank barangay)
                 <select value={barangayId} onChange={event => setBarangayId(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-white p-2">
                   <option value="">Select the barangay on the roster</option>
                   {locations.map(location => (
@@ -398,9 +448,15 @@ export function MasterlistUploadPanel() {
                   { value: 'valid', label: 'Ready', count: ready },
                 ]}
               />
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {defaultedRows.length > 0 && (
+                  <Button variant="secondary" onClick={() => confirmRows(defaultedRows.map(row => row.staging_id))} disabled={importing || confirming}>
+                    {confirming ? 'Confirming…' : `Confirm all defaulted barangays (${defaultedRows.length})`}
+                  </Button>
+                )}
+                {needsReview > 0 && <Button variant="secondary" onClick={downloadErrorReport}>Download error report</Button>}
                 <Button variant="secondary" onClick={reset} disabled={importing}>Cancel</Button>
-                <Button onClick={doImport} disabled={importing || ready === 0}>
+                <Button onClick={doImport} disabled={importing || confirming || ready === 0}>
                   {importing ? 'Importing…' : `Confirm import (${ready})`}
                 </Button>
               </div>
@@ -408,9 +464,13 @@ export function MasterlistUploadPanel() {
 
             {needsReview > 0 && (
               <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                {ready > 0
-                  ? 'You can import the ready rows now. Rows that need review will stay in this saved batch.'
-                  : 'Edit the remaining rows to make them ready for import.'}
+                {[
+                  errorRows ? `${errorRows} ${errorRows === 1 ? 'row has' : 'rows have'} errors to fix.` : '',
+                  defaultedRows.length ? `${defaultedRows.length} ${defaultedRows.length === 1 ? 'row has' : 'rows have'} a defaulted barangay to confirm.` : '',
+                  ready > 0
+                    ? 'You can import the ready rows now. Rows that need review will stay in this saved batch.'
+                    : 'Edit or confirm the remaining rows to make them ready for import.',
+                ].filter(Boolean).join(' ')}
               </div>
             )}
 
@@ -438,7 +498,8 @@ export function MasterlistUploadPanel() {
                           status={row.status}
                           label={
                             isDuplicate(row) ? 'Possible duplicate'
-                              : row.status === 'ERROR' || row.status === 'PENDING' ? 'Needs review'
+                              : row.status === 'PENDING' ? 'To confirm'
+                              : row.status === 'ERROR' ? 'Needs review'
                                 : row.status === 'VALID' ? 'Ready' : undefined
                           }
                           className="text-[10px]"
@@ -446,18 +507,35 @@ export function MasterlistUploadPanel() {
                       </td>
                       <td className="py-2 pr-3">{row.raw.child_first_name} {row.raw.child_last_name}</td>
                       <td className="py-2 pr-3">{row.normalized.child_sex || row.raw.child_sex}</td>
-                      <td className="py-2 pr-3">{row.raw.child_date_of_birth}</td>
-                      <td className="py-2 pr-3">{row.raw.barangay_name}</td>
+                      <td className="py-2 pr-3">
+                        {row.normalized.child_date_of_birth || row.raw.child_date_of_birth}
+                        {row.raw.child_date_of_birth && row.normalized.child_date_of_birth
+                          && row.normalized.child_date_of_birth !== row.raw.child_date_of_birth && (
+                          <span className="block text-[10px] text-muted-foreground">File: {row.raw.child_date_of_birth}</span>
+                        )}
+                      </td>
+                      <td className="py-2 pr-3">
+                        {row.raw.barangay_name || row.normalized.barangay_name}
+                        {!row.raw.barangay_name && row.normalized.barangay_name && (
+                          <span className="block text-[10px] text-amber-800">Defaulted · blank in file</span>
+                        )}
+                      </td>
                       <td className="py-2 pr-3">{row.raw.guardian_first_name} {row.raw.guardian_last_name}</td>
-                      <td className="py-2 pr-3 text-rose-700">
-                        {row.errors.join('; ')}
-                        {row.status === 'VALID' && !isDuplicate(row) && [
-                          !row.raw.child_birth_place ? 'Child information incomplete' : '',
-                          !row.raw.household_address ? 'Household information incomplete' : '',
-                          !row.raw.guardian_first_name || !row.raw.guardian_last_name
-                            || !row.raw.guardian_relationship || !row.normalized.guardian_contact_number
-                            ? 'Guardian information incomplete' : '',
-                        ].filter(Boolean).join(' · ')}
+                      <td className="py-2 pr-3">
+                        {row.errors.map(message => (
+                          <span key={message} className={'block ' + (message.startsWith(DEFAULTED_BARANGAY) ? 'text-amber-800' : 'text-rose-700')}>{message}</span>
+                        ))}
+                        {row.status === 'VALID' && !isDuplicate(row) && (
+                          <span className="text-rose-700">
+                            {[
+                              !row.raw.child_birth_place ? 'Child information incomplete' : '',
+                              !row.raw.household_address ? 'Household information incomplete' : '',
+                              !row.raw.guardian_first_name || !row.raw.guardian_last_name
+                                || !row.raw.guardian_relationship || !row.normalized.guardian_contact_number
+                                ? 'Guardian information incomplete' : '',
+                            ].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2 pr-3 text-right">
                         {row.matched_child_id && (
@@ -467,6 +545,9 @@ export function MasterlistUploadPanel() {
                         )}
                         {['VALID', 'ERROR', 'PENDING'].includes(row.status) && (
                           <span className="inline-flex gap-1.5">
+                            {isDefaultedBarangay(row) && (
+                              <Button size="sm" onClick={() => confirmRows([row.staging_id])} disabled={importing || confirming}>Confirm barangay</Button>
+                            )}
                             <Button variant="secondary" size="sm" onClick={() => setEditing(row)} disabled={importing}>Edit</Button>
                             <Button variant="danger" size="sm" onClick={() => deleteRow(row.staging_id)} disabled={importing}>Remove</Button>
                           </span>
@@ -523,20 +604,7 @@ export function MasterlistUploadPanel() {
               </Button>
             )}
             {needsReview + duplicateCount > 0 && (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  const blob = new Blob([errorReportCsv()], { type: 'text/csv;charset=utf-8' })
-                  const url = URL.createObjectURL(blob)
-                  const link = document.createElement('a')
-                  link.href = url
-                  link.download = `masterlist-errors-batch-${batch.batch_id}.csv`
-                  link.click()
-                  URL.revokeObjectURL(url)
-                }}
-              >
-                Download error report
-              </Button>
+              <Button variant="secondary" onClick={downloadErrorReport}>Download error report</Button>
             )}
             <Button variant="secondary" onClick={reset}>Upload another file</Button>
           </div>
@@ -607,7 +675,10 @@ function EditModal({
   onSave: (patch: Record<string, string>) => void
 }) {
   const [draft, setDraft] = useState<Record<string, string>>({ ...row.raw })
-  const fields = Object.keys(row.raw)
+  // Missing required details are listed first so the fix is the first thing in the form.
+  const missing = (field: string) => REQUIRED_FIELDS.includes(field) && !row.raw[field]
+  const fields = Object.keys(row.raw).sort((a, b) => Number(missing(b)) - Number(missing(a)))
+  const sexOptions = ['M', 'F', ...(row.raw.child_sex && !['M', 'F'].includes(row.raw.child_sex) ? [row.raw.child_sex] : [])]
 
   return (
     <Modal
@@ -619,18 +690,34 @@ function EditModal({
       footer={<Button onClick={() => onSave(draft)}>Save &amp; re-validate</Button>}
     >
       {row.errors.length > 0 && (
-        <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <div className={'mb-3 rounded-xl border px-3 py-2 text-xs ' + (row.status === 'PENDING' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-rose-200 bg-rose-50 text-rose-700')}>
           {row.errors.join(' · ')}
         </div>
       )}
       <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
         {fields.map(field => (
           <label key={field} className="text-xs">
-            <div className="mb-1 font-semibold text-muted-foreground">{field}</div>
-            <Input
-              value={draft[field] ?? ''}
-              onChange={event => setDraft({ ...draft, [field]: event.target.value })}
-            />
+            <div className={'mb-1 font-semibold ' + (missing(field) ? 'text-rose-700' : 'text-muted-foreground')}>
+              {field}{missing(field) && ' (missing)'}
+            </div>
+            {field === 'child_sex' ? (
+              <Select
+                value={draft[field] ?? ''}
+                aria-invalid={missing(field) || undefined}
+                onChange={event => setDraft({ ...draft, [field]: event.target.value })}
+              >
+                <option value="">Select sex</option>
+                {sexOptions.map(option => (
+                  <option key={option} value={option}>{option === 'M' ? 'M (male)' : option === 'F' ? 'F (female)' : `${option} (from file)`}</option>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                value={draft[field] ?? ''}
+                aria-invalid={missing(field) || undefined}
+                onChange={event => setDraft({ ...draft, [field]: event.target.value })}
+              />
+            )}
           </label>
         ))}
       </div>
