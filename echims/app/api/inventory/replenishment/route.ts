@@ -8,6 +8,7 @@
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { userDisplayNames } from '@/lib/user-names'
 
 export async function GET(request: Request) {
   const supabase = await createClient()
@@ -34,24 +35,14 @@ export async function GET(request: Request) {
   const { data, error } = await q
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  // Enrich with requester/approver emails via a batched lookup — PostgREST
-  // can't resolve the users FKs here without extra schema cache help.
-  const ids = Array.from(new Set([
-    ...(data ?? []).map((r) => r.requested_by),
-    ...(data ?? []).map((r) => r.approved_by),
-  ].filter((id): id is string => !!id)))
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const userMap = new Map<string, any>()
-  if (ids.length) {
-    const u = await supabase.from('users').select('user_id, full_name, email').in('user_id', ids)
-    for (const row of u.data ?? []) userMap.set(row.user_id, row)
-  }
+  // Requester/approver names through the scoped lookup (RLS on users hides other staff from non-admins).
+  const names = await userDisplayNames(supabase, (data ?? []).flatMap((r) => [r.requested_by, r.approved_by]))
+  const person = (id: string | null) => (id && names.has(id) ? { user_id: id, full_name: names.get(id)! } : null)
 
   const rows = (data ?? []).map((r) => ({
     ...r,
-    requester: r.requested_by ? userMap.get(r.requested_by) ?? null : null,
-    approver: r.approved_by ? userMap.get(r.approved_by) ?? null : null,
+    requester: person(r.requested_by),
+    approver: person(r.approved_by),
   }))
 
   return NextResponse.json({ requests: rows })

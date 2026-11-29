@@ -119,7 +119,7 @@ export function ReplenishmentDecisionModal({ open, onClose, onDecided, request, 
             <Row icon={<Package size={13} />} label="Item" value={item?.item_name ?? '—'} />
             <Row icon={<Package size={13} />} label="Quantity requested" value={`${request.requested_quantity} ${item?.unit ?? ''}`} />
             <Row icon={<MapPin size={13} />} label="Receiving barangay" value={brgy?.barangay_name ?? '—'} />
-            <Row icon={<User size={13} />} label="Requested by" value={request.requester?.full_name ?? request.requester?.email ?? request.requested_by} />
+            <Row icon={<User size={13} />} label="Requested by" value={request.requester?.full_name ?? request.requester?.email ?? '—'} />
             <Row icon={<Calendar size={13} />} label="Request date" value={request.request_date} />
             {stripReqMarker(request.remarks) && (
               <div className="md:col-span-2">
