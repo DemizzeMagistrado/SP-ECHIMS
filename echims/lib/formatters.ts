@@ -35,3 +35,11 @@ export function householdNoLabel(householdNo: string): string {
 export function formatGuardianId(guardianId: number): string {
   return `G-${String(guardianId).padStart(5, '0')}`
 }
+
+// Acronyms stay upper case; any other code is title-cased ("VITAMIN_A" → "Vitamin A").
+const SUPPLEMENT_TYPE_LABELS: Record<string, string> = { MNP: 'MNP', LNS_SQ: 'LNS-SQ' }
+
+/** A supplement type code (supplement.supplement_type) as people read it. */
+export function supplementTypeLabel(code: string): string {
+  return SUPPLEMENT_TYPE_LABELS[code] ?? code.toLowerCase().split('_').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ')
+}

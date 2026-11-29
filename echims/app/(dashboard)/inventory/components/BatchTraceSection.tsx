@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore, type FormEvent } from 'react'
 import useSWR from 'swr'
 import { Clock, Download, Hash, MapPin, Package, Search, Users } from 'lucide-react'
 import { normalizeBatchNumber } from '@/lib/vaccination-config'
+import { supplementTypeLabel } from '@/lib/formatters'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
 import { CountsStrip, REPORT_CARD } from '@/components/ui/report-parts'
@@ -70,7 +71,7 @@ export function BatchTraceSection({ first }: { first?: boolean }) {
 
   const children = data ? [
     ...data.vaccinations.map((v) => ({ key: `v-${v.vaccination_record_id}`, date: v.vaccination_date, child: one(v.child), what: `${one(v.vaccine)?.vaccine_type ?? 'Vaccine'} dose ${v.dose_number}`, kind: 'Vaccination', status: v.status as string | null, qty: 1 })),
-    ...data.supplementations.map((s) => ({ key: `s-${s.supplementation_record_id}`, date: s.supplementation_date, child: one(s.child), what: one(s.supplement)?.supplement_type ?? 'Supplement', kind: 'Supplementation', status: null, qty: s.quantity_given ?? 1 })),
+    ...data.supplementations.map((s) => ({ key: `s-${s.supplementation_record_id}`, date: s.supplementation_date, child: one(s.child), what: one(s.supplement)?.supplement_type ? supplementTypeLabel(one(s.supplement).supplement_type) : 'Supplement', kind: 'Supplementation', status: null, qty: s.quantity_given ?? 1 })),
   ].sort((a, b) => String(b.date).localeCompare(String(a.date))) : []
 
   // One layout before, during and after a trace: the three tables are always there and only their
