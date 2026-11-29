@@ -21,8 +21,15 @@ export function formatChildId(childId: number, yearSource?: string | null): stri
 }
 
 export function formatHouseholdId(householdId: number, householdNo?: string | null): string {
-  if (householdNo && householdNo.trim()) return `HH-${householdNo.trim()}`
+  if (householdNo && householdNo.trim()) return householdNoLabel(householdNo)
   return `HH-${String(householdId).padStart(5, '0')}`
+}
+
+/** A stored household number with one "HH" label: numbers that already start with "HH" ("HH-2026-BAG-002")
+ *  are shown as stored, others get "HH " in front. Display only; the stored value is unchanged. */
+export function householdNoLabel(householdNo: string): string {
+  const no = householdNo.trim()
+  return /^hh[\s-]/i.test(no) ? no : `HH ${no}`
 }
 
 export function formatGuardianId(guardianId: number): string {

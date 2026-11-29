@@ -33,6 +33,7 @@ import { DataTable, type Column } from '@/components/ui/data-table'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { CHILD_ID_HELP, FSN_HELP, InfoContent, InfoTip } from '@/components/ui/info-tip'
 import { monthsOld } from '@/lib/children/profile-fields'
+import { householdNoLabel } from '@/lib/formatters'
 
 type Child = {
   child_id: number
@@ -166,7 +167,7 @@ export default function ChildHealthPage() {
             ? <StatusBadge status="household-missing" tone="warn" label="Household not assigned" />
             : <span className="text-muted-foreground">—</span>}
           </span>
-          <span className="block h-4 max-w-full truncate text-xs leading-4 text-muted-foreground">{c.householdNo ? `HH ${c.householdNo}` : '\u00a0'}</span>
+          <span className="block h-4 max-w-full truncate text-xs leading-4 text-muted-foreground">{c.householdNo ? householdNoLabel(c.householdNo) : '\u00a0'}</span>
         </div>
       ),
     },

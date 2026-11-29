@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox, Field, Input } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { toast } from '@/components/ui/toast'
+import { householdNoLabel } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 
 type Household = { household_id: number; household_no: string | null; family_serial_no?: string | null; household_address: string | null; purok?: string | null }
@@ -92,7 +93,7 @@ export function HouseholdNotAssigned({ childId, childName, barangayId, canEdit, 
                     <button type="button" onClick={() => setChosen(h)} aria-pressed={chosen?.household_id === h.household_id}
                       className={cn('w-full px-3 py-2 text-left hover:bg-brand-ice', chosen?.household_id === h.household_id && 'bg-brand-ice font-semibold')}>
                       {h.household_address ?? `Household ${h.household_id}`}
-                      <span className="block text-xs font-normal text-brand-muted">{[h.family_serial_no, h.household_no ? `HH ${h.household_no}` : null, h.purok].filter(Boolean).join(' · ')}</span>
+                      <span className="block text-xs font-normal text-brand-muted">{[h.family_serial_no, h.household_no ? householdNoLabel(h.household_no) : null, h.purok].filter(Boolean).join(' · ')}</span>
                     </button>
                   </li>
                 ))}

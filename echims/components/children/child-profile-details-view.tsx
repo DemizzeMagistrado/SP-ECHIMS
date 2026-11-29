@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { CHILD_ID_HELP, FSN_HELP, InfoTip } from "@/components/ui/info-tip";
-import { formatChildId } from "@/lib/formatters";
+import { formatChildId, formatHouseholdId } from "@/lib/formatters";
 import { ageDescription, classificationForDob } from "@/lib/children/profile-age";
 import { NO_PHILHEALTH } from "@/lib/children/profile-fields";
 import { describeMedicalHistory, type MedicalHistory } from "@/lib/children/medical-history";
@@ -416,7 +416,7 @@ export function ChildProfileDetailsView({
             <InfoRow label="Family Serial Number (FSN)" value={household?.family_serial_no ? <span className="font-mono font-semibold">{household.family_serial_no}</span> : "—"} />
             <InfoRow
               label="Household no."
-              value={household ? (household.household_no ? `HH-${household.household_no}` : `HH-${household.household_id}`) : "—"}
+              value={household ? (household.household_no?.trim() || formatHouseholdId(household.household_id)) : "—"}
             />
             <InfoRow label="Household address" value={household?.household_address || "—"} icon={<MapPin size={14} />} />
             {household && householdLocation && <InfoRow label="Map location" value={householdLocation} />}
