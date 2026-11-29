@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { masterlistAccess, masterlistLocations } from '@/lib/masterlist-access'
-import { readMasterlist, stagingStatus, validateMasterlistRow } from '@/lib/masterlist-roster'
+import { readMasterlist, stagingStatus, uploadSelection, validateMasterlistRow } from '@/lib/masterlist-roster'
 
 export const runtime = 'nodejs'
 
@@ -34,8 +34,8 @@ export async function POST(request: Request) {
   if (!locations.some(location => location.allowed)) {
     return NextResponse.json({ error: 'An active location assignment is required to upload a masterlist.' }, { status: 403 })
   }
-  const selectedId = Number(form?.get('barangay_id'))
-  const selected = locations.find(location => location.barangay_id === selectedId && location.allowed)
+  const selected = uploadSelection(locations, form?.get('barangay_id'))
+  if (selected === null) return NextResponse.json({ error: 'This barangay is outside your assignment.' }, { status: 403 })
   let roster
   try {
     roster = readMasterlist(await file.text(), file.name, selected)
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   let outsideScope = 0
   const rows = roster.rows.flatMap(row => {
-    const result = validateMasterlistRow(row.raw, locations, selected)
+    const result = validateMasterlistRow(row.raw, locations, selected, undefined, roster.format !== 'opt')
     if (result.location && !result.location.allowed) {
       outsideScope++
       return []

@@ -1,5 +1,5 @@
 // Self-check: node tests/masterlist/validate-roster.cjs
-// Masterlist row validation: Excel serial dates, defaulted blank barangays, and the row messages.
+// Masterlist row validation: Excel serial dates, blank barangays, household numbers, and the row messages.
 // "today" is fixed so the age checks do not depend on the real date.
 /* eslint-disable @typescript-eslint/no-require-imports -- plain Node script, like tests/child-archive */
 const fs = require('node:fs'); const assert = require('node:assert/strict'); const path = require('node:path');
@@ -18,7 +18,7 @@ function load(name) {
   new Function('module', 'exports', 'require', compiled.outputText)(mod, mod.exports, localRequire);
   return mod.exports;
 }
-const { validateMasterlistRow, stagingStatus, readMasterlist, masterlistRaw, unacceptedWarnings, householdNoIncomplete } = load('masterlist-roster');
+const { validateMasterlistRow, stagingStatus, readMasterlist, masterlistRaw, householdNoIncomplete, uploadSelection, preselectedBarangay } = load('masterlist-roster');
 
 const TODAY = '2026-11-26';
 const BIBIRAO = { barangay_id: 7, barangay_name: 'BIBIRAO', municipality: 'Daet', province: 'Camarines Norte', allowed: true };
@@ -29,8 +29,8 @@ const row = overrides => masterlistRaw({
   child_first_name: 'Ana', child_last_name: 'Reyes', child_sex: 'F', child_date_of_birth: '2023-05-10', barangay_name: 'BIBIRAO',
   household_no: '202502-192', ...overrides,
 });
-const check = (overrides, locations = [BIBIRAO, OUTSIDE], fallback) => {
-  const result = validateMasterlistRow(row(overrides), locations, fallback, TODAY);
+const check = (overrides, locations = [BIBIRAO, OUTSIDE], selected, checkHousehold = true) => {
+  const result = validateMasterlistRow(row(overrides), locations, selected, TODAY, checkHousehold);
   return { ...result, ...stagingStatus(result) };
 };
 
@@ -66,22 +66,30 @@ for (const value of ['2021-11-26', serial('2021-11-26'), serial('2020-03-01')]) 
 assert.equal(check({ child_date_of_birth: '2023-05-10' }).normalized.child_date_of_birth, '2023-05-10');
 assert.equal(check({ child_date_of_birth: '5/10/2023' }).normalized.child_date_of_birth, '2023-05-10');
 
-// Blank barangay: the upload-form selection wins, then the single assignment, else an error.
-r = check({ barangay_name: '' });
-assert.equal(r.status, 'PENDING');
-assert.deepEqual(r.errors, ['Barangay was blank. Set to BIBIRAO. Confirm it before importing.']);
-assert.equal(r.normalized.barangay_name, 'BIBIRAO'); assert.equal(r.normalized.barangay_id, '7'); assert.equal(r.location.barangay_id, 7);
-assert.equal(r.normalized.municipality, 'Daet');
+// Blank barangay: the upload-form selection is used and the row is VALID; without one it is an error.
+const MISSING_BARANGAY = ['Barangay is missing. Select a barangay in the upload form.'];
 r = check({ barangay_name: '' }, [BIBIRAO, OTHER], OTHER);
-assert.equal(r.status, 'PENDING'); assert.equal(r.normalized.barangay_id, '8');
+assert.equal(r.status, 'VALID'); assert.deepEqual(r.errors, []);
+assert.equal(r.normalized.barangay_name, 'GAHONON'); assert.equal(r.normalized.barangay_id, '8'); assert.equal(r.location.barangay_id, 8);
+assert.equal(r.normalized.municipality, 'Daet');
+assert.equal(row({ barangay_name: '' }).barangay_name, '', 'raw keeps the blank');
 r = check({ barangay_name: '' }, [BIBIRAO, OTHER]);
-assert.equal(r.status, 'ERROR');
-assert.deepEqual(r.errors, ['Barangay is missing. Enter the child’s barangay, or choose it in the upload form and upload again.']);
-assert.equal(check({ barangay_name: '' }, [BIBIRAO, OTHER], OUTSIDE).status, 'ERROR', 'an unassigned selection is not used');
-// A defaulted barangay with another error stays ERROR, so it is never confirmed in bulk.
-r = check({ barangay_name: '', child_sex: '' });
-assert.equal(r.status, 'ERROR');
-assert.deepEqual(r.errors, ['Sex is missing. Enter M or F.', 'Barangay was blank. Set to BIBIRAO. Confirm it before importing.']);
+assert.equal(r.status, 'ERROR'); assert.deepEqual(r.errors, MISSING_BARANGAY);
+// No selection is an error even with a single assignment (the form preselects it instead).
+assert.deepEqual(check({ barangay_name: '' }, [BIBIRAO]).errors, MISSING_BARANGAY);
+assert.deepEqual(check({ barangay_name: '' }, [BIBIRAO, OTHER], OUTSIDE).errors, MISSING_BARANGAY, 'an unassigned selection is not used');
+// A filled-in barangay ignores the selection.
+assert.equal(check({ barangay_name: 'BIBIRAO' }, [BIBIRAO, OTHER], OTHER).normalized.barangay_id, '7');
+// The upload form preselects a single assignment; several (or none) mean the user picks.
+assert.equal(preselectedBarangay([BIBIRAO]), '7');
+assert.equal(preselectedBarangay([BIBIRAO, OTHER]), '');
+assert.equal(preselectedBarangay([]), '');
+// The server resolves the posted selection: blank is none, outside the assignment is rejected (null).
+assert.equal(uploadSelection([BIBIRAO, OUTSIDE], null), undefined);
+assert.equal(uploadSelection([BIBIRAO, OUTSIDE], ''), undefined);
+assert.equal(uploadSelection([BIBIRAO, OUTSIDE], '7'), BIBIRAO);
+assert.equal(uploadSelection([BIBIRAO, OUTSIDE], '9'), null, 'outside the assignment');
+assert.equal(uploadSelection([BIBIRAO, OUTSIDE], '999'), null, 'unknown barangay');
 
 // Missing data stays an error, with a message that says what to enter.
 assert.deepEqual(check({ child_sex: '' }).errors, ['Sex is missing. Enter M or F.']);
@@ -90,44 +98,44 @@ assert.deepEqual(check({ child_first_name: '' }).errors, ['First name is missing
 assert.deepEqual(check({ child_last_name: '' }).errors, ['Last name is missing. Enter the child’s last name.']);
 assert.deepEqual(check({ barangay_name: 'BIBIRAOO' }).errors, ['Barangay “BIBIRAOO” was not found. Check the spelling.']);
 
-// Household number: blank or cut off at its separator is a warning; normalized drops it, raw keeps it.
+// Household number: blank or cut off at its separator stays VALID, cleared in normalized and marked no_household.
 for (const value of ['202502-', '202502 -', '202502-0', '202502-000', '', 'N/A']) {
   assert.equal(householdNoIncomplete(value), true, `incomplete: "${value}"`);
   r = check({ household_no: value });
-  assert.equal(r.status, 'PENDING', `PENDING: "${value}"`);
+  assert.equal(r.status, 'VALID', `VALID: "${value}"`); assert.deepEqual(r.errors, []);
   assert.equal(r.normalized.household_no, '', 'never matched or merged on import');
-  assert.equal(r.warnings.length, 1); assert.equal(r.warnings[0].code, 'household_no');
+  assert.equal(r.normalized.no_household, 'true');
 }
-assert.equal(row({ household_no: '202502-' }).household_no, '202502-');
-assert.deepEqual(check({ household_no: '202502-' }).errors,
-  ['Household number “202502-” is incomplete. Enter the full number (for example 202502-192), or import this child without a household.']);
-assert.deepEqual(check({ household_no: '' }).errors, ['Household number is missing. Enter it, or import this child without a household.']);
+assert.equal(row({ household_no: '202502-' }).household_no, '202502-', 'raw keeps the file value');
 for (const value of ['202502-192', '202502-010', '202502-635', '192']) {
   assert.equal(householdNoIncomplete(value), false, `complete: "${value}"`);
   r = check({ household_no: value });
-  assert.equal(r.status, 'VALID'); assert.equal(r.normalized.household_no, value);
+  assert.equal(r.status, 'VALID'); assert.equal(r.normalized.household_no, value); assert.equal(r.normalized.no_household, '');
 }
-// Editing in the full number re-validates the row back to VALID.
-assert.equal(check({ household_no: '202502-' }).status, 'PENDING');
-assert.equal(check({ household_no: '202502-593' }).status, 'VALID');
-// A household warning on an ERROR row stays with the errors.
-assert.equal(check({ household_no: '202502-', child_sex: '' }).status, 'ERROR');
-
-// Confirmation must name every warning: a barangay confirmation never accepts a household warning.
-const both = check({ barangay_name: '', household_no: '202502-' });
-assert.equal(both.status, 'PENDING');
-assert.deepEqual(both.warnings.map(w => w.code), ['barangay', 'household_no']);
-assert.deepEqual(unacceptedWarnings(both.warnings, ['barangay']).map(w => w.code), ['household_no']);
-assert.deepEqual(unacceptedWarnings(both.warnings, ['household_no']).map(w => w.code), ['barangay']);
-assert.deepEqual(unacceptedWarnings(both.warnings, ['barangay', 'household_no']), []);
-assert.deepEqual(unacceptedWarnings(check({ household_no: '202502-' }).warnings, ['household_no']), []);
+// Other errors still decide the status; the household mark rides along.
+r = check({ household_no: '202502-', child_sex: '' });
+assert.equal(r.status, 'ERROR'); assert.deepEqual(r.errors, ['Sex is missing. Enter M or F.']); assert.equal(r.normalized.no_household, 'true');
+// With the check off (OPT+), a blank number is not marked.
+r = check({ household_no: '' }, undefined, undefined, false);
+assert.equal(r.status, 'VALID'); assert.equal(r.normalized.no_household, ''); assert.equal(r.normalized.household_no, '');
 
 // End to end through the CSV reader (eCHIMS template): the serial stays in raw.
-const csv = 'child_first_name,child_last_name,child_sex,child_date_of_birth,barangay_name,household_no\nAna,Reyes,F,44737,,202502-192\n';
-const { rows } = readMasterlist(csv, 'template.csv', undefined, TODAY);
-assert.equal(rows[0].raw.child_date_of_birth, '44737');
-r = validateMasterlistRow(rows[0].raw, [BIBIRAO], undefined, TODAY);
-assert.equal(stagingStatus(r).status, 'PENDING'); assert.equal(r.normalized.child_date_of_birth, '2022-06-25');
-assert.deepEqual(r.warnings.map(w => w.code), ['barangay']);
+const csv = 'child_first_name,child_last_name,child_sex,child_date_of_birth,barangay_name,household_no\nAna,Reyes,F,44737,,202502-\n';
+let read = readMasterlist(csv, 'template.csv', undefined, TODAY);
+assert.equal(read.format, 'template'); assert.equal(read.rows[0].raw.child_date_of_birth, '44737');
+r = validateMasterlistRow(read.rows[0].raw, [BIBIRAO, OTHER], OTHER, TODAY, read.format !== 'opt');
+assert.equal(stagingStatus(r).status, 'VALID'); assert.equal(r.normalized.child_date_of_birth, '2022-06-25');
+assert.equal(r.normalized.barangay_id, '8'); assert.equal(r.normalized.no_household, 'true');
 
-console.log('PASS: masterlist serial dates, defaulted barangays and row messages.');
+// OPT+ roster: no household column, so its blank numbers are not marked.
+const opt = [
+  'Child Seq.,Location,Name of Mother or Caregiver,Child\'s Full Name,,Sex,Date of Birth',
+  ',,,,,,', ',,,,,,',
+  '1,Purok 1,"Cruz, Maria","Cruz, Ana",,F,2023-05-10',
+].join('\n');
+read = readMasterlist(opt, 'roster.csv', BIBIRAO, TODAY);
+assert.equal(read.format, 'opt'); assert.equal(read.rows.length, 1);
+r = validateMasterlistRow(read.rows[0].raw, [BIBIRAO], BIBIRAO, TODAY, read.format !== 'opt');
+assert.equal(stagingStatus(r).status, 'VALID'); assert.equal(r.normalized.no_household, '');
+
+console.log('PASS: masterlist serial dates, blank barangays, household numbers and row messages.');

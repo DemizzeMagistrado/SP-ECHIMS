@@ -134,18 +134,20 @@ export function readMasterlist(text: string, filename: string, selected: Masterl
     }
   }
 
-  return { rows: result, outsideAge }
+  return { rows: result, outsideAge, format: consolidation >= 0 ? 'consolidation' : opt >= 0 ? 'opt' : 'template' } as const
 }
 
-/** Warnings a person confirms by name. Each message starts with its prefix, so the review screen can tell them from errors. */
-export const REVIEW_WARNINGS = ['barangay', 'household_no'] as const
-export type ReviewWarning = typeof REVIEW_WARNINGS[number]
-export const DEFAULTED_BARANGAY = 'Barangay was blank.'
-export const INCOMPLETE_HOUSEHOLD = 'Household number'
-
-export function reviewWarning(message: string): ReviewWarning | null {
-  return message.startsWith(DEFAULTED_BARANGAY) ? 'barangay' : message.startsWith(INCOMPLETE_HOUSEHOLD) ? 'household_no' : null
+/**
+ * The upload-form barangay. undefined: none chosen. null: chosen but outside the uploader's
+ * assignment, which the upload must reject.
+ */
+export function uploadSelection(locations: MasterlistLocation[], value: unknown) {
+  if (value === null || value === undefined || value === '') return undefined
+  return locations.find(location => location.barangay_id === Number(value) && location.allowed) ?? null
 }
+
+/** The upload form preselects the barangay of a user with exactly one assignment. */
+export const preselectedBarangay = (locations: { barangay_id: number }[]) => locations.length === 1 ? String(locations[0].barangay_id) : ''
 
 /** Blank, or no non-zero digit after the last separator ("202502-", "202502 -", "202502-0"). */
 export function householdNoIncomplete(value: string) {
@@ -154,21 +156,17 @@ export function householdNoIncomplete(value: string) {
 }
 
 /**
- * `errors` block the row (ERROR). `warnings` alone mean the row needs a person to confirm it
- * (PENDING) before it can be imported. `fallback` is the barangay a blank barangay defaults to:
- * the one chosen in the upload form, or the one a row was already defaulted to.
+ * `errors` block the row (ERROR); otherwise it is VALID. `selected` is the upload-form barangay,
+ * used for a blank barangay. `checkHousehold` is off for OPT+ rosters, which never carry a number.
  */
 export function validateMasterlistRow(
-  raw: Record<string, string>, locations: MasterlistLocation[], fallback?: MasterlistLocation, today = manilaDate(),
+  raw: Record<string, string>, locations: MasterlistLocation[], selected?: MasterlistLocation, today = manilaDate(), checkHousehold = true,
 ) {
   const errors: string[] = []
-  const warnings: { code: ReviewWarning; message: string }[] = []
   let location: MasterlistLocation | null = null
   if (!raw.barangay_name) {
-    const assigned = locations.filter(item => item.allowed)
-    location = fallback?.allowed ? fallback : assigned.length === 1 ? assigned[0] : null
-    if (location) warnings.push({ code: 'barangay', message: `${DEFAULTED_BARANGAY} Set to ${location.barangay_name}. Confirm it before importing.` })
-    else errors.push('Barangay is missing. Enter the child’s barangay, or choose it in the upload form and upload again.')
+    location = selected?.allowed ? selected : null
+    if (!location) errors.push('Barangay is missing. Select a barangay in the upload form.')
   } else {
     const matchingLocations = locations.filter(item =>
       key(item.barangay_name) === key(raw.barangay_name)
@@ -199,22 +197,13 @@ export function validateMasterlistRow(
   if (age.ageScope === 'AGED_OUT') errors.push(`Child is 5 years or older (born ${birth}). Only children 0–59 months old can be imported.`)
 
   // The import links households by number, so an incomplete one is dropped from normalized:
-  // the child can then never match or merge into a wrong household. Missing numbers are not guessed.
-  const householdIncomplete = householdNoIncomplete(raw.household_no)
-  if (householdIncomplete) {
-    warnings.push({
-      code: 'household_no',
-      message: raw.household_no
-        ? `${INCOMPLETE_HOUSEHOLD} “${raw.household_no}” is incomplete. Enter the full number (for example 202502-192), or import this child without a household.`
-        : `${INCOMPLETE_HOUSEHOLD} is missing. Enter it, or import this child without a household.`,
-    })
-  }
+  // the child then imports without a household instead of joining a wrong one. Nothing is guessed.
+  const noHousehold = checkHousehold && householdNoIncomplete(raw.household_no)
 
   const mobile = raw.guardian_contact_number ? normalizePhMobile(raw.guardian_contact_number) : ''
   const fourPs = key(raw.is_4ps_member)
   return {
     errors,
-    warnings,
     location,
     normalized: {
       ...raw,
@@ -222,7 +211,8 @@ export function validateMasterlistRow(
       ...(!raw.barangay_name && location
         ? { barangay_name: location.barangay_name, municipality: location.municipality, province: location.province }
         : {}),
-      household_no: householdIncomplete ? '' : raw.household_no,
+      household_no: householdNoIncomplete(raw.household_no) ? '' : raw.household_no,
+      no_household: noHousehold ? 'true' : '',
       child_address: raw.household_address || raw.purok,
       child_date_of_birth: birth,
       child_sex: normalizedSex,
@@ -233,15 +223,7 @@ export function validateMasterlistRow(
   }
 }
 
-/** Warnings a confirmation did not name; a row is confirmable only when this is empty. */
-export function unacceptedWarnings(warnings: { code: ReviewWarning; message: string }[], accept: readonly ReviewWarning[]) {
-  return warnings.filter(warning => !accept.includes(warning.code))
-}
-
 /** Staging status and stored messages for a validated row. */
-export function stagingStatus(result: { errors: string[]; warnings: { message: string }[] }) {
-  return {
-    status: result.errors.length ? 'ERROR' : result.warnings.length ? 'PENDING' : 'VALID',
-    errors: [...result.errors, ...result.warnings.map(warning => warning.message)],
-  } as const
+export function stagingStatus(result: { errors: string[] }) {
+  return { status: result.errors.length ? 'ERROR' : 'VALID', errors: result.errors } as const
 }

@@ -14,7 +14,7 @@ import { FilterChips } from '@/components/ui/module-tabs'
 import { Pagination, usePagination } from '@/components/ui/pagination'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { toast } from '@/components/ui/toast'
-import { reviewWarning, type ReviewWarning } from '@/lib/masterlist-roster'
+import { preselectedBarangay } from '@/lib/masterlist-roster'
 
 type Batch = {
   batch_id: number
@@ -55,30 +55,12 @@ function isDuplicate(row: StagingRow) {
 
 const REQUIRED_FIELDS = ['child_first_name', 'child_last_name', 'child_sex', 'child_date_of_birth']
 
-/** The named warnings on a row. A PENDING row carries only warnings, so these are all it needs confirmed. */
-function rowWarnings(row: StagingRow) {
-  return [...new Set(row.errors.map(reviewWarning).filter((code): code is ReviewWarning => code !== null))]
-}
-
-/** A PENDING row whose only warning is `code`, so a bulk action for that warning cannot accept another. */
-function onlyWarning(row: StagingRow, code: ReviewWarning) {
-  const codes = rowWarnings(row)
-  return row.status === 'PENDING' && codes.length === 1 && codes[0] === code
-}
-
-const CONFIRM_LABEL: Record<string, string> = {
-  barangay: 'Confirm barangay',
-  household_no: 'Import without household',
-  'barangay,household_no': 'Confirm barangay, no household',
-}
-
 export function MasterlistUploadPanel() {
   const confirm = useConfirm()
   const [batch, setBatch] = useState<Batch | null>(null)
   const [rows, setRows] = useState<StagingRow[]>([])
   const [uploading, setUploading] = useState(false)
   const [importing, setImporting] = useState(false)
-  const [confirming, setConfirming] = useState(false)
   const [showImportResult, setShowImportResult] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editing, setEditing] = useState<StagingRow | null>(null)
@@ -104,6 +86,8 @@ export function MasterlistUploadPanel() {
         const [scopeData, historyData] = await Promise.all([scope.json(), history.json()])
         if (mounted) {
           setLocations(scopeData.locations)
+          // One assigned barangay: preselect it, so blank-barangay rows always have one.
+          setBarangayId(current => current || preselectedBarangay(scopeData.locations))
           setBatches(historyData.batches)
         }
       } catch {
@@ -207,32 +191,6 @@ export function MasterlistUploadPanel() {
     }
   }
 
-  async function confirmRows(stagingIds: number[], accept: ReviewWarning[]) {
-    setError(null)
-    setConfirming(true)
-    let confirmed = 0
-    const failed: string[] = []
-    try {
-      // One request per row: the server re-validates each row and refuses one with errors or a warning not named in accept.
-      for (const stagingId of stagingIds) {
-        const response = await fetch('/api/masterlist/staging', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ staging_id: stagingId, confirm_review: true, accept }),
-        })
-        if (response.ok) confirmed++
-        else failed.push(String(rows.find(row => row.staging_id === stagingId)?.row_number ?? stagingId))
-      }
-      await Promise.all([refreshRows(), refreshBatch()])
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Could not confirm the rows.')
-    } finally {
-      setConfirming(false)
-    }
-    if (confirmed) toast.success(`${confirmed} ${confirmed === 1 ? 'row' : 'rows'} confirmed and ready to import.`)
-    if (failed.length) setError(`Could not confirm row ${failed.join(', ')}. ${failed.length === 1 ? 'It has' : 'They have'} other errors or warnings to review first.`)
-  }
-
   function downloadErrorReport() {
     if (!batch) return
     const blob = new Blob([errorReportCsv()], { type: 'text/csv;charset=utf-8' })
@@ -309,11 +267,7 @@ export function MasterlistUploadPanel() {
 
   const ready = rows.filter(row => row.status === 'VALID').length
   const needsReview = rows.filter(row => row.status === 'ERROR' || row.status === 'PENDING').length
-  const defaultedRows = rows.filter(row => onlyWarning(row, 'barangay'))
-  const noHouseholdRows = rows.filter(row => onlyWarning(row, 'household_no'))
-  const errorRows = rows.filter(row => row.status === 'ERROR').length
-  const barangayToConfirm = rows.filter(row => row.status === 'PENDING' && rowWarnings(row).includes('barangay')).length
-  const householdIncomplete = rows.filter(row => ['PENDING', 'ERROR'].includes(row.status) && rowWarnings(row).includes('household_no')).length
+  const noHousehold = rows.filter(row => row.status === 'VALID' && row.normalized.no_household === 'true').length
   const duplicateCount = rows.filter(isDuplicate).length
   const importedCount = rows.filter(row => row.status === 'IMPORTED').length
 
@@ -325,7 +279,7 @@ export function MasterlistUploadPanel() {
   }, [rows, tab])
 
   function errorReportCsv(): string {
-    const headers = ['row_number', 'status', 'errors', 'normalized_date_of_birth', 'normalized_barangay', ...Object.keys(rows[0]?.raw ?? {})]
+    const headers = ['row_number', 'status', 'errors', 'normalized_date_of_birth', 'normalized_barangay', 'normalized_household_no', 'household_note', ...Object.keys(rows[0]?.raw ?? {})]
     const escapeCell = (value: string) => {
       const safe = /^[=+@\t\r-]/.test(value) ? "'" + value : value
       return `"${safe.replace(/"/g, '""')}"`
@@ -340,7 +294,9 @@ export function MasterlistUploadPanel() {
         row.errors.join(' | '),
         row.normalized.child_date_of_birth ?? '',
         row.normalized.barangay_name ?? '',
-        ...headers.slice(5).map(header => row.raw[header] ?? ''),
+        row.normalized.household_no ?? '',
+        row.normalized.no_household === 'true' ? 'no household' : '',
+        ...headers.slice(7).map(header => row.raw[header] ?? ''),
       ]
       lines.push(cells.map(value => escapeCell(String(value))).join(','))
     }
@@ -377,9 +333,9 @@ export function MasterlistUploadPanel() {
               </label>
               <div className="mt-3 text-xs text-muted-foreground">.csv only · max 2 MB · UTF-8</div>
               <label className="mt-4 block text-left text-xs">
-                Barangay (required for OPT+; also used for rows with a blank barangay)
+                Barangay for rows with a blank barangay (optional)
                 <select value={barangayId} onChange={event => setBarangayId(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-white p-2">
-                  <option value="">Select the barangay on the roster</option>
+                  {locations.length !== 1 && <option value="">Select the barangay on the roster</option>}
                   {locations.map(location => (
                     <option key={location.barangay_id} value={location.barangay_id}>
                       {location.barangay_name}, {location.municipality}, {location.province}
@@ -398,8 +354,9 @@ export function MasterlistUploadPanel() {
                 Download CSV template
               </a>
               <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
-                <li>• Profiles missing a household or guardian can be completed after import.</li>
-                <li>• Rows missing a child’s name, sex, birth date, or confirmed barangay stay in Needs review.</li>
+                <li>• Rows missing a child’s name, sex, or birth date need correction.</li>
+                <li>• A blank barangay uses the one selected here.</li>
+                <li>• Rows without a valid household number import without a household.</li>
               </ul>
             </div>
           </div>
@@ -464,34 +421,18 @@ export function MasterlistUploadPanel() {
                 ]}
               />
               <div className="flex flex-wrap gap-2">
-                {defaultedRows.length > 0 && (
-                  <Button variant="secondary" onClick={() => confirmRows(defaultedRows.map(row => row.staging_id), ['barangay'])} disabled={importing || confirming}>
-                    {confirming ? 'Confirming…' : `Confirm all defaulted barangays (${defaultedRows.length})`}
-                  </Button>
-                )}
-                {noHouseholdRows.length > 0 && (
-                  <Button variant="secondary" onClick={() => confirmRows(noHouseholdRows.map(row => row.staging_id), ['household_no'])} disabled={importing || confirming}>
-                    {confirming ? 'Confirming…' : `Import ${noHouseholdRows.length} ${noHouseholdRows.length === 1 ? 'row' : 'rows'} without a household`}
-                  </Button>
-                )}
                 {needsReview > 0 && <Button variant="secondary" onClick={downloadErrorReport}>Download error report</Button>}
                 <Button variant="secondary" onClick={reset} disabled={importing}>Cancel</Button>
-                <Button onClick={doImport} disabled={importing || confirming || ready === 0}>
-                  {importing ? 'Importing…' : `Confirm import (${ready})`}
+                <Button onClick={doImport} disabled={importing || ready === 0}>
+                  {importing ? 'Importing…' : `Import ${ready} ${ready === 1 ? 'child' : 'children'}${noHousehold ? ` (${noHousehold} without a household)` : ''}`}
                 </Button>
               </div>
             </div>
 
-            {needsReview > 0 && (
-              <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                {[
-                  errorRows ? `${errorRows} ${errorRows === 1 ? 'row has' : 'rows have'} errors to fix.` : '',
-                  barangayToConfirm ? `${barangayToConfirm} ${barangayToConfirm === 1 ? 'row has' : 'rows have'} a defaulted barangay to confirm.` : '',
-                  householdIncomplete ? `${householdIncomplete} ${householdIncomplete === 1 ? 'row has' : 'rows have'} an incomplete household number: enter the full number, or import without a household (siblings will not be linked).` : '',
-                  ready > 0
-                    ? 'You can import the ready rows now. Rows that need review will stay in this saved batch.'
-                    : 'Edit or confirm the remaining rows to make them ready for import.',
-                ].filter(Boolean).join(' ')}
+            {(needsReview > 0 || noHousehold > 0) && (
+              <div className="mb-3 space-y-1 rounded-xl border border-border bg-muted/30 px-3 py-2 text-xs">
+                {needsReview > 0 && <p className="text-rose-700">{needsReview} {needsReview === 1 ? 'error' : 'errors'}. Edit these rows, or import the ready rows now; the rest stay in this saved batch.</p>}
+                {noHousehold > 0 && <p>{noHousehold} {noHousehold === 1 ? 'row has' : 'rows have'} no household number and will be imported without a household.</p>}
               </div>
             )}
 
@@ -519,7 +460,6 @@ export function MasterlistUploadPanel() {
                           status={row.status}
                           label={
                             isDuplicate(row) ? 'Possible duplicate'
-                              : row.status === 'PENDING' ? 'To confirm'
                               : row.status === 'ERROR' ? 'Needs review'
                                 : row.status === 'VALID' ? 'Ready' : undefined
                           }
@@ -528,9 +468,6 @@ export function MasterlistUploadPanel() {
                       </td>
                       <td className="py-2 pr-3">
                         {row.raw.child_first_name} {row.raw.child_last_name}
-                        {rowWarnings(row).includes('household_no') && (
-                          <span className="block text-[10px] text-amber-800">Household number incomplete</span>
-                        )}
                       </td>
                       <td className="py-2 pr-3">{row.normalized.child_sex || row.raw.child_sex}</td>
                       <td className="py-2 pr-3">
@@ -542,14 +479,11 @@ export function MasterlistUploadPanel() {
                       </td>
                       <td className="py-2 pr-3">
                         {row.raw.barangay_name || row.normalized.barangay_name}
-                        {!row.raw.barangay_name && row.normalized.barangay_name && (
-                          <span className="block text-[10px] text-amber-800">Defaulted · blank in file</span>
-                        )}
                       </td>
                       <td className="py-2 pr-3">{row.raw.guardian_first_name} {row.raw.guardian_last_name}</td>
                       <td className="py-2 pr-3">
                         {row.errors.map(message => (
-                          <span key={message} className={'block ' + (reviewWarning(message) ? 'text-amber-800' : 'text-rose-700')}>{message}</span>
+                          <span key={message} className="block text-rose-700">{message}</span>
                         ))}
                         {row.status === 'VALID' && !isDuplicate(row) && (
                           <span className="text-rose-700">
@@ -571,12 +505,6 @@ export function MasterlistUploadPanel() {
                         )}
                         {['VALID', 'ERROR', 'PENDING'].includes(row.status) && (
                           <span className="inline-flex gap-1.5">
-                            {row.status === 'PENDING' && rowWarnings(row).length > 0 && (
-                              // Names exactly the warnings shown on this row.
-                              <Button size="sm" onClick={() => confirmRows([row.staging_id], rowWarnings(row))} disabled={importing || confirming}>
-                                {CONFIRM_LABEL[[...rowWarnings(row)].sort().join(',')]}
-                              </Button>
-                            )}
                             <Button variant="secondary" size="sm" onClick={() => setEditing(row)} disabled={importing}>Edit</Button>
                             <Button variant="danger" size="sm" onClick={() => deleteRow(row.staging_id)} disabled={importing}>Remove</Button>
                           </span>
@@ -705,8 +633,7 @@ function EditModal({
 }) {
   const [draft, setDraft] = useState<Record<string, string>>({ ...row.raw })
   // Missing required details are listed first so the fix is the first thing in the form.
-  const householdFlagged = rowWarnings(row).includes('household_no')
-  const missing = (field: string) => (REQUIRED_FIELDS.includes(field) && !row.raw[field]) || (field === 'household_no' && householdFlagged)
+  const missing = (field: string) => REQUIRED_FIELDS.includes(field) && !row.raw[field]
   const fields = Object.keys(row.raw).sort((a, b) => Number(missing(b)) - Number(missing(a)))
   const sexOptions = ['M', 'F', ...(row.raw.child_sex && !['M', 'F'].includes(row.raw.child_sex) ? [row.raw.child_sex] : [])]
 
@@ -720,7 +647,7 @@ function EditModal({
       footer={<Button onClick={() => onSave(draft)}>Save &amp; re-validate</Button>}
     >
       {row.errors.length > 0 && (
-        <div className={'mb-3 rounded-xl border px-3 py-2 text-xs ' + (row.status === 'PENDING' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-rose-200 bg-rose-50 text-rose-700')}>
+        <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
           {row.errors.join(' · ')}
         </div>
       )}
@@ -728,7 +655,7 @@ function EditModal({
         {fields.map(field => (
           <label key={field} className="text-xs">
             <div className={'mb-1 font-semibold ' + (missing(field) ? 'text-rose-700' : 'text-muted-foreground')}>
-              {field}{missing(field) && (field === 'household_no' && row.raw[field] ? ' (incomplete)' : ' (missing)')}
+              {field}{missing(field) && ' (missing)'}
             </div>
             {field === 'child_sex' ? (
               <Select

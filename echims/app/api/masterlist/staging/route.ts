@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { masterlistAccess, masterlistLocations } from '@/lib/masterlist-access'
-import { masterlistRaw, REVIEW_WARNINGS, stagingStatus, unacceptedWarnings, validateMasterlistRow, type ReviewWarning } from '@/lib/masterlist-roster'
+import { masterlistRaw, stagingStatus, validateMasterlistRow } from '@/lib/masterlist-roster'
 
 export async function GET(request: Request) {
   const access = await masterlistAccess()
@@ -30,20 +30,12 @@ export async function PATCH(request: Request) {
   const { supabase } = access
   const body = await request.json().catch(() => null)
   const stagingId = Number(body?.staging_id)
-  // confirm_review with accept: [...] marks a PENDING row VALID, but only for the warnings it names.
-  const confirmReview = body?.confirm_review === true
-  const accept: unknown = body?.accept
-  const patch = body?.patch ?? (confirmReview ? {} : null)
+  const patch = body?.patch
   if (!Number.isSafeInteger(stagingId) || stagingId <= 0 || !patch || typeof patch !== 'object' || Array.isArray(patch)) {
     return NextResponse.json({ error: 'Choose a row and enter the corrected details.' }, { status: 400 })
   }
-  const accepted = Array.isArray(accept) && accept.length > 0
-    && accept.every(code => (REVIEW_WARNINGS as readonly unknown[]).includes(code)) ? accept as ReviewWarning[] : null
-  if (confirmReview && !accepted) {
-    return NextResponse.json({ error: 'Name the warnings to accept: barangay or household_no.' }, { status: 400 })
-  }
 
-  const { data: existing } = await supabase.from('masterlist_staging').select('raw,status,scope_barangay_id,updated_at')
+  const { data: existing } = await supabase.from('masterlist_staging').select('raw,normalized,status,scope_barangay_id,updated_at')
     .eq('staging_id', stagingId).maybeSingle()
   if (!existing) return NextResponse.json({ error: 'Row not found in your scope.' }, { status: 404 })
   if (existing.status === 'IMPORTED') return NextResponse.json({ error: 'Edit the registered child from Child Profiling.' }, { status: 409 })
@@ -55,21 +47,16 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Could not load assigned locations.' }, { status: 500 })
   }
   const raw = masterlistRaw({ ...existing.raw, ...patch })
-  // A blank barangay keeps the barangay this row was already defaulted to.
-  const result = validateMasterlistRow(raw, locations, locations.find(item => item.barangay_id === existing.scope_barangay_id))
+  // A blank barangay keeps the barangay this row was already given. OPT+ rows (never marked, no
+  // number in the file) stay unmarked unless the edit adds a household number.
+  const checkHousehold = existing.normalized?.no_household === 'true' || Boolean(existing.raw?.household_no || raw.household_no)
+  const result = validateMasterlistRow(raw, locations, locations.find(item => item.barangay_id === existing.scope_barangay_id), undefined, checkHousehold)
   const { normalized, location } = result
   if (location && !location.allowed) return NextResponse.json({ error: 'This barangay is outside your assignment.' }, { status: 403 })
   if (existing.scope_barangay_id && location?.barangay_id !== existing.scope_barangay_id) {
     return NextResponse.json({ error: 'The import row is already assigned to a barangay. Use the child transfer workflow to change a registered child’s barangay.' }, { status: 409 })
   }
-  if (confirmReview && result.errors.length) {
-    return NextResponse.json({ error: 'Fix the other errors in this row first.', errors: result.errors }, { status: 409 })
-  }
-  const unaccepted = confirmReview ? unacceptedWarnings(result.warnings, accepted ?? []) : []
-  if (unaccepted.length) {
-    return NextResponse.json({ error: 'This row has another warning to review first.', errors: unaccepted.map(warning => warning.message) }, { status: 409 })
-  }
-  const { status, errors } = confirmReview ? { status: 'VALID', errors: [] } : stagingStatus(result)
+  const { status, errors } = stagingStatus(result)
   const update = supabase.from('masterlist_staging').update({
     raw, normalized, scope_barangay_id: location?.barangay_id ?? null, status, errors, updated_at: new Date().toISOString(),
   }).eq('staging_id', stagingId).neq('status', 'IMPORTED')
