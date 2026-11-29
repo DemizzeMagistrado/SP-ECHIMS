@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonVariants } from "@/components/ui/button";
 import { CHILD_ID_HELP, FSN_HELP, InfoTip } from "@/components/ui/info-tip";
 import { formatChildId, formatHouseholdId } from "@/lib/formatters";
+import { childProgramEligibility, manilaDate } from "@/lib/child-program-eligibility";
 import { ageDescription, classificationForDob } from "@/lib/children/profile-age";
 import { NO_PHILHEALTH } from "@/lib/children/profile-fields";
 import { describeMedicalHistory, type MedicalHistory } from "@/lib/children/medical-history";
@@ -336,7 +337,9 @@ export function ChildProfileDetailsView({
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <StatusBadge status={child.status ?? "ACTIVE"} tone={child.status === "DECEASED" ? "danger" : child.status === "MOVED" || child.status === "LOST" ? "warn" : child.status === "INACTIVE" ? "neutral" : "good"} dot />
+            {(child.status ?? "ACTIVE") === "ACTIVE" && childProgramEligibility(child.date_of_birth, "ACTIVE", manilaDate()).underFive === false
+              ? <StatusBadge status="archived" tone="neutral" label="Archived" dot />
+              : <StatusBadge status={child.status ?? "ACTIVE"} tone={child.status === "DECEASED" ? "danger" : child.status === "MOVED" || child.status === "LOST" ? "warn" : child.status === "INACTIVE" ? "neutral" : "good"} dot />}
             <StatusBadge status="age" tone="info" label={classificationForDob(child.date_of_birth)} />
             <StatusBadge status="monitoring" tone={badgeTone[statusTone(monitoringStatus)]} label={`Monitoring: ${monitoringStatus}`} />
             <StatusBadge status="nutrition" tone={badgeTone[nutrition.tone]} label={nutrition.label} />

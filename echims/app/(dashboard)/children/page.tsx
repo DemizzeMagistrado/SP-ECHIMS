@@ -173,7 +173,9 @@ export default function ChildHealthPage() {
         </div>
       ),
     },
-    { key: 'status', header: 'Status', cell: (c) => <StatusBadge status={c.status ?? 'ACTIVE'} tone={childStatusTone(c.status)} />, sortValue: (c) => c.status, className: 'whitespace-nowrap', width: '12%' },
+    { key: 'status', header: 'Status', cell: (c) => view === 'archived' && (c.status ?? 'ACTIVE') === 'ACTIVE'
+      ? <StatusBadge status="archived" tone="neutral" label="Archived" />
+      : <StatusBadge status={c.status ?? 'ACTIVE'} tone={childStatusTone(c.status)} />, sortValue: (c) => c.status, className: 'whitespace-nowrap', width: '12%' },
   ]
 
   if (!isReady) return <LogoLoader label="Loading child profiling…" />

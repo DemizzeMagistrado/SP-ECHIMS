@@ -112,10 +112,10 @@ export async function GET(request: Request) {
   if ("forbidden" in auth)
     return invalid("You are not authorized to access child records.", 403);
   const childId = parseId(new URL(request.url).searchParams.get("childId"));
-  // ?archived=1: children who turned five (Children › Archived). PHN, RHM and BHW only.
+  // ?archived=1: children who turned five (Children › Archived). Admin, PHN, RHM and BHW only.
   const archived = new URL(request.url).searchParams.get("archived") === "1";
   if (archived && !(auth.role && AGE_ARCHIVE_ROLES.includes(auth.role)))
-    return invalid("Assigned PHN, RHM or BHW access is required.", 403);
+    return invalid("Administrator, PHN, RHM or BHW access is required.", 403);
   let query = auth.supabase
     .from("child_program_roster")
     .select(
