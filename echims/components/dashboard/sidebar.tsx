@@ -12,7 +12,7 @@ import {
   Home, Baby, Syringe, Apple, Package, AlertCircle, FileText, Settings,
   Users, Activity, Boxes, X,
 } from 'lucide-react'
-import { ROLE_NAME, moduleRoutes, roleModules, type UserRole } from '@/lib/echims-data'
+import { ROLE_NAME, canAccess, moduleRoutes, type UserRole } from '@/lib/echims-data'
 import type { Role } from '@/lib/auth/permissions'
 import { Logo } from '@/components/brand/logo'
 import { useShell } from './shell'
@@ -84,7 +84,8 @@ export function Sidebar({ role, fullName }: { role: Role; fullName: string }) {
 
   const label = roleLabels[role]
   const groups = useMemo(() => menuGroups
-    .map((g) => ({ ...g, items: g.items.filter((item) => roleModules[label].includes(item.label)) }))
+    // Same check as the page gate (RouteGate), so no link leads to "Not available for your role".
+    .map((g) => ({ ...g, items: g.items.filter((item) => canAccess(label, item.href)) }))
     .filter((g) => g.items.length > 0), [label])
 
   // The rail only applies on desktop; the mobile drawer is always full width.
