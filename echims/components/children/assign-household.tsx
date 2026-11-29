@@ -1,8 +1,8 @@
 'use client'
 
-// "Household not assigned" task (NIP-REV01): a child accepted on a transfer with only an address
-// has no household. Shown on the child profile (and as a badge in the children list); the action
-// links an existing household in the child's barangay or creates a new one.
+// "Household not assigned" task (NIP-REV01): a masterlist-imported child with no household number
+// has no household. Shown on the child profile (and as a badge in the children list); editors link
+// an existing household in the child's barangay or create one, everyone else sees a read-only note.
 
 import { useState } from 'react'
 import useSWR from 'swr'
@@ -61,7 +61,7 @@ export function HouseholdNotAssigned({ childId, childName, barangayId, canEdit, 
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/30 bg-warn-soft px-4 py-3 text-sm text-brand-navy">
       <span className="flex items-start gap-2">
         <Home size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-warn" />
-        <span><strong>Household not assigned.</strong> This child was received on a transfer without a household, so there is no Family Serial Number yet.</span>
+        <span><strong>Household not assigned.</strong> This child has no linked household, so there is no Family Serial Number yet.</span>
       </span>
       {canEdit && <Button size="sm" onClick={() => { setMode('existing'); setQ(''); setChosen(null); setAddress(''); setHouseholdNo(''); setPurok(''); setFourPs(false); setError(null); setOpen(true) }}>Assign household</Button>}
       <Modal open={open} onClose={() => setOpen(false)} busy={saving} size="md" icon={<Home />} title="Assign a household" subtitle={childName}

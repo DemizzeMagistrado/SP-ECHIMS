@@ -2,6 +2,7 @@
 
 import { childProgramEligibility, manilaDate } from '@/lib/child-program-eligibility'
 import { TransferredHouseholdRegistration } from '@/components/children/transferred-household-registration'
+import { HouseholdNotAssigned } from '@/components/children/assign-household'
 import { HouseholdLocationCapture, formatCoords } from '@/components/geospatial/device-location'
 import { offlineFetch as fetch } from '@/lib/offline/fetch'
 // CHILD-USR003 — View Child Profile
@@ -239,6 +240,16 @@ export function ChildProfileView({childId}: {childId: string}) {
       {/* Transfer accepted without a household: a task until one is assigned (NIP-REV01). */}
       {!household && !data.masterlistImported && (
         <TransferredHouseholdRegistration childId={child.child_id} onSaved={() => void mutate()} />
+      )}
+      {/* Masterlist import without a household number; active under-five children only. */}
+      {!household && data.masterlistImported && programEligibility.underFive !== false && (child.status ?? 'ACTIVE') === 'ACTIVE' && (
+        <HouseholdNotAssigned
+          childId={child.child_id}
+          childName={[child.first_name, child.last_name].filter(Boolean).join(' ')}
+          barangayId={child.barangay_id}
+          canEdit={canEdit}
+          onAssigned={() => void mutate()}
+        />
       )}
 
       <BackToTop />

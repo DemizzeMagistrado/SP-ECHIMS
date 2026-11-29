@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
+import { householdNoIncomplete } from '@/lib/masterlist-roster'
 
-// NIP-REV01 — "Household not assigned" task: a child accepted on a transfer without a household
-// (allowed) gets one here. POST /api/children/assign-household
+// NIP-REV01 — "Household not assigned" task: a child with no household (masterlist import without a
+// household number, or a transfer accepted with an address only) gets one here. POST /api/children/assign-household
 //   { child_id, household_id }                                      → link an existing household
 //   { child_id, new_household: { household_address, household_no?, purok?, is_4ps_member? } } → create + link
 // The household must be in the child's barangay. Only for children with no household yet.
 // RLS decides who may create the household; echims_assign_child_household (migration 11) links it.
+// shortcut: create + link are two calls, so a failed link leaves an empty household; one DB function would fix it.
 
 const roleAliases: Record<string, UserRole> = {
   administrator: 'Administrator', admin: 'Administrator',
@@ -46,14 +48,25 @@ export async function POST(request: Request) {
     const householdAddress = String(n.household_address ?? '').trim()
     if (!householdAddress) return json({ error: 'Enter the household address.' }, 400)
     if (householdAddress.length > 500) return json({ error: 'The household address is too long.' }, 400)
+    const householdNo = String(n.household_no ?? '').trim()
+    if (householdNo && householdNoIncomplete(householdNo)) return json({ error: 'The household number looks incomplete (e.g. "202502-"). Enter the full number or leave it blank.' }, 400)
+    // The unique index (household_no, barangay_id) only blocks exact matches: also catch case / spacing.
+    const duplicate = 'This household number is already in use in the barangay. Choose it from the list instead.'
+    if (householdNo) {
+      // Wildcard characters become % (a wider match); the exact comparison below decides.
+      const same = await db.from('household').select('household_id, household_no').eq('barangay_id', barangayId).ilike('household_no', `%${householdNo.replace(/[%_\\*]/g, '%')}%`)
+      if (same.error) return json({ error: 'Unable to check the household number. Try again.' }, 500)
+      if ((same.data ?? []).some((h) => String(h.household_no ?? '').trim().toLowerCase() === householdNo.toLowerCase())) return json({ error: duplicate }, 409)
+    }
     const created = await db.from('household').insert({
       household_address: householdAddress,
-      household_no: String(n.household_no ?? '').trim() || null,
+      household_no: householdNo || null,
       purok: String(n.purok ?? '').trim() || null,
       is_4ps_member: Boolean(n.is_4ps_member),
       barangay_id: barangayId,
     }).select('household_id, household_address').single()
     if (created.error) {
+      if (created.error.code === '23505' && created.error.message.includes('household_no_barangay_unique')) return json({ error: duplicate }, 409)
       return json({ error: created.error.code === '42501' ? 'You are not assigned to this barangay, so you cannot create a household here.' : 'Unable to create the household. Check the details.' }, created.error.code === '42501' ? 403 : 400)
     }
     householdId = created.data.household_id

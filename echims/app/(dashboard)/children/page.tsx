@@ -107,6 +107,7 @@ export default function ChildHealthPage() {
   const [ageFilter, setAgeFilter] = useState<AgeBand>('all')
   const [statusFilter, setStatusFilter] = useState('all')
   const [monitoringFilter, setMonitoringFilter] = useState('all')
+  const [householdFilter, setHouseholdFilter] = useState<'all' | 'missing'>('all')
   const [registerOpen, setRegisterOpen] = useState(false)
 
   const records = useMemo(() => {
@@ -129,12 +130,13 @@ export default function ChildHealthPage() {
       (barangayFilter === 'all' || c.barangay === barangayFilter) &&
       (statusFilter === 'all' || c.status === statusFilter) &&
       (monitoringFilter === 'all' || c.monitoringStatus === monitoringFilter) &&
+      (householdFilter === 'all' || c.householdMissing) &&
       (ageFilter === 'all' || age(c.dob)))
-  }, [records, search, barangayFilter, ageFilter, statusFilter, monitoringFilter])
+  }, [records, search, barangayFilter, ageFilter, statusFilter, monitoringFilter, householdFilter])
 
-  const anyFilter = search.trim() !== '' || barangayFilter !== 'all' || ageFilter !== 'all' || statusFilter !== 'all' || monitoringFilter !== 'all'
+  const anyFilter = search.trim() !== '' || barangayFilter !== 'all' || ageFilter !== 'all' || statusFilter !== 'all' || monitoringFilter !== 'all' || householdFilter !== 'all'
   function clearFilters() {
-    setSearch(''); setBarangayFilter('all'); setAgeFilter('all'); setStatusFilter('all'); setMonitoringFilter('all')
+    setSearch(''); setBarangayFilter('all'); setAgeFilter('all'); setStatusFilter('all'); setMonitoringFilter('all'); setHouseholdFilter('all')
   }
 
   const columns: Column<Child>[] = [
@@ -273,7 +275,7 @@ export default function ChildHealthPage() {
                   <button type="button" onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"><X size={16} /></button>
                 )}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <Select aria-label="Barangay" value={barangayFilter} onChange={(e) => setBarangayFilter(e.target.value)}>
                   <option value="all">All barangays</option>
                   {(barangays ?? []).map((b) => <option key={b.barangay_id} value={String(b.barangay_id)}>{b.barangay_name}</option>)}
@@ -288,6 +290,10 @@ export default function ChildHealthPage() {
                 </Select>
                 <Select aria-label="Age group" value={ageFilter} onChange={(e) => setAgeFilter(e.target.value as AgeBand)}>
                   {ageBands.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+                </Select>
+                <Select aria-label="Household" value={householdFilter} onChange={(e) => setHouseholdFilter(e.target.value as 'all' | 'missing')}>
+                  <option value="all">All households</option>
+                  <option value="missing">No household</option>
                 </Select>
               </div>
               {anyFilter && (
