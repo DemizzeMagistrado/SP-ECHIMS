@@ -18,7 +18,7 @@ import {
   type NutritionPayload,
   type QueuedAssessment,
 } from "@/lib/nutrition-offline";
-import { AlertCircle, BarChart3, ChevronDown, FileText, Plus, RefreshCw, Printer, SearchX } from "lucide-react";
+import { AlertCircle, ChevronDown, Plus, RefreshCw, Printer, SearchX } from "lucide-react";
 import { TabPanel, usePageLoading } from '@/components/brand/page-gate'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -842,7 +842,7 @@ function ClassificationList({
   const definition = listDefinitions[code];
   const heightIndicator = definition.field === "height_for_age";
   const head = "px-4 py-2.5 align-bottom text-[13px] font-semibold leading-tight text-brand-navy";
-  const sticky = "sticky right-0 w-[260px] min-w-[260px] border-l-brand-line shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]";
+  const sticky = "sticky right-0 w-[180px] min-w-[180px] border-l-brand-line shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]";
   return (
     <section className={REPORT_CARD} aria-label={`List ${code}`}>
       <ReportHeader
@@ -2251,7 +2251,7 @@ export default function NutritionPage() {
                             {group}
                           </th>
                         ))}
-                        <td aria-hidden="true" className="sticky right-0 z-[2] w-[260px] min-w-[260px] border-l-brand-line shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]" />
+                        <td aria-hidden="true" className="sticky right-0 z-[2] w-[180px] min-w-[180px] border-l-brand-line shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]" />
                       </tr>
                       <tr>
                         {RECORD_COLUMNS.map((heading, i) => {
@@ -2267,7 +2267,7 @@ export default function NutritionPage() {
                                 // Labels wrap to two lines at most (narrow numeric columns otherwise stack 3–4).
                                 i !== 0 && i !== 5 && !actions && (i === 15 ? "min-w-32" : "min-w-[6.75rem]"),
                                 [7, 12, 15].includes(i) && "border-l-brand-line",
-                                actions && "sticky right-0 z-[2] w-[260px] min-w-[260px] border-l-brand-line shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]",
+                                actions && "sticky right-0 z-[2] w-[180px] min-w-[180px] border-l-brand-line shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]",
                               )}
                             >
                               {heading}
@@ -2301,7 +2301,7 @@ export default function NutritionPage() {
                                 {cell.content}
                               </td>
                             ))}
-                            <td className="sticky right-0 z-[1] w-[260px] min-w-[260px] border-l-brand-line px-4 py-3.5 align-top shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]">
+                            <td className="sticky right-0 z-[1] w-[180px] min-w-[180px] border-l-brand-line px-4 py-3.5 align-top shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]">
                               <RecordActions item={item} onScores={() => setSelected(item)} />
                             </td>
                           </tr>
@@ -2825,17 +2825,16 @@ function RecordBadge({ item }: { item: Assessment }) {
   );
 }
 
-/** "View child record" and "Scores": two equal row buttons side by side (shared Button "row"). */
+/** "Record" (view child record) and "Scores": two equal row buttons side by side (shared Button "row"). */
 function RecordButtons({ item, onScores }: { item: Assessment; onScores: () => void }) {
-  // Stacked in the 260px Actions column: full width, 36px each, 8px apart, one line each.
+  // Side by side in the 180px Actions column (148px inside): short labels, no icons, so the row
+  // stays one button tall. Full names stay as accessible names and hover titles.
   return (
-    <div className="grid grid-cols-1 gap-2">
-      <Link href={childRecordUrl(item.child_id)} className={cn(buttonVariants({ variant: "row", size: "row" }), "w-full")}>
-        <FileText aria-hidden="true" />
-        View child record
+    <div className="grid grid-cols-2 gap-2">
+      <Link href={childRecordUrl(item.child_id)} aria-label="View child record" title="View child record" className={cn(buttonVariants({ variant: "row", size: "row" }), "w-full px-2")}>
+        Record
       </Link>
-      <Button variant="row" size="row" className="w-full" onClick={onScores}>
-        <BarChart3 aria-hidden="true" />
+      <Button variant="row" size="row" className="w-full px-2" onClick={onScores} title="Scores for this assessment">
         Scores
         <span className="sr-only"> for assessment {item.assessment_id}</span>
       </Button>
