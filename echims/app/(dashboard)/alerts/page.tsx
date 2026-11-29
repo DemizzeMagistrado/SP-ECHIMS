@@ -57,6 +57,7 @@ type Audit = {
   audit_id: number;
   rule_id: number;
   actor_id: string;
+  actor_name: string | null;
   action: string;
   changed_at: string;
   old_values: Record<string, unknown> | null;
@@ -745,7 +746,7 @@ function AlertsWorkspace() {
                 { key: "date", header: "Date", width: "20%", cell: (entry) => formatTime(entry.changed_at) },
                 { key: "rule", header: "Rule", width: "20%", cell: (entry) => <span className="block break-words font-semibold text-[#0C1260]">{String(entry.new_values.rule_name ?? entry.rule_id).replace(/_/g, " ")}</span> },
                 { key: "action", header: "Action", width: "15%", cell: (entry) => titleCase(entry.action) },
-                { key: "admin", header: "Administrator", width: "20%", cell: (entry) => <span className="font-mono text-xs text-[#55617F]" title={entry.actor_id}>{entry.actor_id.slice(0, 8)}</span> },
+                { key: "admin", header: "Administrator", width: "20%", cell: (entry) => <span className="block break-words">{entry.actor_name ?? "—"}</span> },
                 {
                   key: "changes", header: "Changes", width: "25%",
                   cell: (entry) => (

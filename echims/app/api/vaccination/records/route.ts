@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
 import { batchNumberError, isVaccinationSite, normalizeBatchNumber } from '@/lib/vaccination-config'
+import { userDisplayNames } from '@/lib/user-names'
 const headers={'Cache-Control':'private, no-store'}
 const json=(body:unknown,status=200)=>NextResponse.json(body,{status,headers})
 const invalid=(error:string,status=400)=>json({error},status)
@@ -28,8 +29,8 @@ export async function GET(request:Request){try{
  // Needs correction: also old REJECTED rows (before migration 07 there was no NEEDS_CORRECTION).
  const statuses=status==='NEEDS_CORRECTION'||status==='REJECTED'?['NEEDS_CORRECTION','REJECTED']:status?[status]:null
  // Companion medicines are optional extras: if their tables/embeds are unavailable, load without them.
- const FULL=`vaccination_record_id,vaccination_date,dose_number,batch_number,vaccination_site,remarks,created_at,schedule_id,status,approved_by,approved_at,review_remarks,client_request_id,child:child(child_id,child_code,first_name,middle_name,last_name,date_of_birth,barangay_id,barangay:barangay(barangay_id,barangay_name),household:household(family_serial_no)),companions:vaccination_record_companion(item_id,quantity,deducted,note,item:item(item_name)),vaccine:vaccine(vaccine_id,vaccine_type,dose_volume,route,target_age,item:item!fk_vaccine_item(item_id,item_name),companions:vaccine_companion_item(item:item(item_id,item_name))),recorder:health_worker!fk_vaccination_recorded_by(user_id,user:users!fk_health_worker_user(user_id,full_name)),approver:users!fk_vaccination_approved_by(user_id,full_name)`
- const BASE=`vaccination_record_id,vaccination_date,dose_number,batch_number,vaccination_site,remarks,created_at,schedule_id,status,approved_by,approved_at,review_remarks,client_request_id,child:child(child_id,child_code,first_name,middle_name,last_name,date_of_birth,barangay_id,barangay:barangay(barangay_id,barangay_name),household:household(family_serial_no)),vaccine:vaccine(vaccine_id,vaccine_type,dose_volume,route,target_age,item:item!fk_vaccine_item(item_id,item_name)),recorder:health_worker!fk_vaccination_recorded_by(user_id,user:users!fk_health_worker_user(user_id,full_name)),approver:users!fk_vaccination_approved_by(user_id,full_name)`
+ const FULL=`vaccination_record_id,vaccination_date,dose_number,batch_number,vaccination_site,remarks,created_at,schedule_id,status,recorded_by,approved_by,approved_at,review_remarks,client_request_id,child:child(child_id,child_code,first_name,middle_name,last_name,date_of_birth,barangay_id,barangay:barangay(barangay_id,barangay_name),household:household(family_serial_no)),companions:vaccination_record_companion(item_id,quantity,deducted,note,item:item(item_name)),vaccine:vaccine(vaccine_id,vaccine_type,dose_volume,route,target_age,item:item!fk_vaccine_item(item_id,item_name),companions:vaccine_companion_item(item:item(item_id,item_name))),recorder:health_worker!fk_vaccination_recorded_by(user_id,user:users!fk_health_worker_user(user_id,full_name)),approver:users!fk_vaccination_approved_by(user_id,full_name)`
+ const BASE=`vaccination_record_id,vaccination_date,dose_number,batch_number,vaccination_site,remarks,created_at,schedule_id,status,recorded_by,approved_by,approved_at,review_remarks,client_request_id,child:child(child_id,child_code,first_name,middle_name,last_name,date_of_birth,barangay_id,barangay:barangay(barangay_id,barangay_name),household:household(family_serial_no)),vaccine:vaccine(vaccine_id,vaccine_type,dose_volume,route,target_age,item:item!fk_vaccine_item(item_id,item_name)),recorder:health_worker!fk_vaccination_recorded_by(user_id,user:users!fk_health_worker_user(user_id,full_name)),approver:users!fk_vaccination_approved_by(user_id,full_name)`
  const run=(sel:string)=>{let query=db.from('vaccination_record').select(sel).order('created_at',{ascending:false}).limit(200);if(statuses)query=query.in('status',statuses);return query}
  // revision (migration 08) is optional: without the column, load as before.
  let result=await run(FULL.replace('review_remarks,','review_remarks,revision,'))
@@ -41,6 +42,12 @@ export async function GET(request:Request){try{
  // eslint-disable-next-line @typescript-eslint/no-explicit-any
  const rows=((result.data??[]) as any[]).filter(row=>{if(!q)return true;const c=one(row.child),v=one(row.vaccine),i=one(v?.item),h=one(c?.household)
   return [c?.first_name,c?.middle_name,c?.last_name,c?.child_code,h?.family_serial_no,v?.vaccine_type,i?.item_name,row.batch_number].filter(Boolean).join(' ').toLowerCase().includes(q)})
+ // The users embeds above come back empty for non-admins (RLS); fill names from the scoped lookup.
+ const names=await userDisplayNames(db,rows.flatMap(r=>[r.recorded_by,r.approved_by]))
+ for(const r of rows){
+  if(r.recorded_by)r.recorder={user_id:r.recorded_by,user:{user_id:r.recorded_by,full_name:names.get(r.recorded_by)??null}}
+  if(r.approved_by)r.approver={user_id:r.approved_by,full_name:names.get(r.approved_by)??null}
+ }
  return json({rows,currentUserId:user.id,can_create:canPerform(role,'Vaccination','create'),can_review:canPerform(role,'Vaccination','approve'),can_export:canPerform(role,'Vaccination','export'),role})
  }catch(e){console.error('Vaccination GET:',e);return invalid('Unable to load records.',500)}}
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i

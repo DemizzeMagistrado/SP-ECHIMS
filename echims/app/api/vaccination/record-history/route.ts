@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { userDisplayNames } from '@/lib/user-names'
 
 // NIP-REV01 — review history of one vaccination record: returns for correction (with the PHN's
 // note), resubmissions and approval. GET /api/vaccination/record-history?record_id=123
@@ -31,11 +32,6 @@ export async function GET(request: Request) {
     ...((data ?? []) as { event_id: number | string; actor_id: string | null; created_at: string }[]),
     ...(record ? [{ event_id: `recorded-${recordId}`, action: record.is_prior ? 'RECORDED_PRIOR' : 'RECORDED', from_status: null, to_status: null, note: null, actor_id: record.recorded_by as string | null, created_at: record.created_at as string }] : []),
   ]
-  const ids = [...new Set(rows.map((r) => r.actor_id).filter((v): v is string => Boolean(v)))]
-  const names = new Map<string, string>()
-  if (ids.length) {
-    const { data: users } = await db.from('users').select('user_id, full_name').in('user_id', ids)
-    for (const u of (users ?? []) as { user_id: string; full_name: string | null }[]) if (u.full_name) names.set(u.user_id, u.full_name)
-  }
+  const names = await userDisplayNames(db, rows.map((r) => r.actor_id))
   return json({ record_id: recordId, rows: rows.map((r) => ({ ...r, actor_name: r.actor_id ? names.get(r.actor_id) ?? null : null })) })
 }

@@ -144,7 +144,7 @@ const needsCorrection = (s: RecordRow['status']) => s === 'NEEDS_CORRECTION' || 
 // Needs correction = amber; other statuses keep their usual tone.
 const recordTone = (s: RecordRow['status']) => (needsCorrection(s) ? 'warn' as const : undefined)
 
-function userName(u: UserRef | null) { return u?.full_name || (u ? u.user_id.slice(0, 6) : '—') }
+function userName(u: UserRef | null) { return u?.full_name || '—' }
 function recorderName(r: RecorderRef | null) {
   if (!r) return '—'
   const u = Array.isArray(r.user) ? r.user[0] : r.user

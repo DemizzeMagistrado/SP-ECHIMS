@@ -12,6 +12,7 @@ import { loadBatchRule } from '@/lib/batch-rule-server'
 import { batchNumberError, normalizeBatchNumber } from '@/lib/vaccination-config'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { userDisplayNames } from '@/lib/user-names'
 import { canPerform, type UserRole } from '@/lib/echims-data'
 
 const roleAliases: Record<string, UserRole> = {
@@ -73,16 +74,14 @@ export async function GET(request: Request) {
     ...rows.map((r) => r.approved_by),
   ].filter((id): id is string => !!id)))
 
-  const [vaxRes, brgyRes, hwRes] = await Promise.all([
+  const [vaxRes, brgyRes, names] = await Promise.all([
     itemIds.length
       ? supabase.from('vaccine').select('vaccine_id, vaccine_type, dose_volume, route').in('vaccine_id', itemIds)
       : Promise.resolve({ data: [] as unknown[], error: null }),
     barangayIds.length
       ? supabase.from('barangay').select('barangay_id, barangay_name').in('barangay_id', barangayIds)
       : Promise.resolve({ data: [] as unknown[], error: null }),
-    userIds.length
-      ? supabase.from('users').select('user_id, full_name, email').in('user_id', userIds)
-      : Promise.resolve({ data: [] as unknown[], error: null }),
+    userDisplayNames(supabase, userIds),
   ])
 
   // Build lookup maps. Errors on the lookup queries are non-fatal — we still
@@ -95,17 +94,15 @@ export async function GET(request: Request) {
   const barangayById = new Map<number, any>()
   for (const b of (brgyRes.data ?? []) as Array<{ barangay_id: number }>) barangayById.set(b.barangay_id, b)
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const userById = new Map<string, any>()
-  for (const u of (hwRes.data ?? []) as Array<{ user_id: string }>) userById.set(u.user_id, u)
+  const userById = (id: string) => (names.has(id) ? { user_id: id, full_name: names.get(id) } : null)
 
   // Step 3: Splice everything back into each row in the shape the UI expects.
   const requests = rows.map((r) => ({
     ...r,
     vaccine: vaccineById.get(r.item_id) ?? null,
     target_barangay: r.target_barangay_id ? barangayById.get(r.target_barangay_id) ?? null : null,
-    requester: r.requested_by ? { user_id: r.requested_by, user: userById.get(r.requested_by) ?? null } : null,
-    approver: r.approved_by ? { user_id: r.approved_by, user: userById.get(r.approved_by) ?? null } : null,
+    requester: r.requested_by ? { user_id: r.requested_by, user: userById(r.requested_by) } : null,
+    approver: r.approved_by ? { user_id: r.approved_by, user: userById(r.approved_by) } : null,
   }))
 
   return NextResponse.json({

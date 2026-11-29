@@ -64,7 +64,7 @@ export function BatchRequestDecisionModal({ open, onClose, onDecided, request, c
   const vaccine = one(request.vaccine)
   const barangay = one(request.target_barangay)
   const requester = one(request.requester)
-  const requesterEmail = requester ? one(requester.user)?.full_name ?? one(requester.user)?.email ?? requester.user_id : '—'
+  const requesterEmail = requester ? one(requester.user)?.full_name ?? one(requester.user)?.email ?? '—' : '—'
 
   async function send(decision: 'APPROVE' | 'RETURN') {
     setFormError('')

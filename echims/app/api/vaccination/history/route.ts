@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { userDisplayNames } from '@/lib/user-names'
 import { loadNipCatalog } from '@/lib/nip-catalog-server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
 import {
@@ -176,13 +177,7 @@ export async function GET(request: Request) {
     // All approved records (non-routine vaccines too) are returned as history; doses still awaiting
     // approval only count provisionally in the schedule below.
     const allRecords = recRes.data ?? []
-    // Recorder names (same lookup as the record review history).
-    const recorderIds = [...new Set(allRecords.map((r) => r.recorded_by).filter((v): v is string => Boolean(v)))]
-    const recorderNames = new Map<string, string>()
-    if (recorderIds.length) {
-      const { data: users } = await supabase.from('users').select('user_id, full_name').in('user_id', recorderIds)
-      for (const u of (users ?? []) as { user_id: string; full_name: string | null }[]) if (u.full_name) recorderNames.set(u.user_id, u.full_name)
-    }
+    const recorderNames = await userDisplayNames(supabase, allRecords.map((r) => r.recorded_by))
     const approvedRecords = allRecords.filter((r) => r.status === 'APPROVED')
     const today = manilaTodayYMD()
     const vaccineStatus: VaccineStatusRow[] = []

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { userDisplayNames } from "@/lib/user-names";
 import { getAuthorizationContext } from "@/lib/auth/authorization";
 
 const ruleFields =
@@ -124,13 +125,15 @@ export async function GET(request: Request) {
     if (monitoringFailure)
       console.error("Alert monitoring GET:", monitoringFailure);
     const programRows = await programQuery;
+    const audit = (results[5].data ?? []) as { actor_id: string }[];
+    const actorNames = await userDisplayNames(supabase, audit.map((entry) => entry.actor_id));
     return NextResponse.json(
       {
         currentUserId: userId,
         canConfigure,
         alerts: results[0].data ?? [],
         rules: results[4].data ?? [],
-        audit: results[5].data ?? [],
+        audit: audit.map((entry) => ({ ...entry, actor_name: actorNames.get(entry.actor_id) ?? null })),
         monitoring: canConfigure
           ? {
               runs: monitoringFailure
