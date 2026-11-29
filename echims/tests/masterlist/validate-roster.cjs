@@ -18,7 +18,7 @@ function load(name) {
   new Function('module', 'exports', 'require', compiled.outputText)(mod, mod.exports, localRequire);
   return mod.exports;
 }
-const { validateMasterlistRow, stagingStatus, readMasterlist, masterlistRaw } = load('masterlist-roster');
+const { validateMasterlistRow, stagingStatus, readMasterlist, masterlistRaw, unacceptedWarnings, householdNoIncomplete } = load('masterlist-roster');
 
 const TODAY = '2026-11-26';
 const BIBIRAO = { barangay_id: 7, barangay_name: 'BIBIRAO', municipality: 'Daet', province: 'Camarines Norte', allowed: true };
@@ -26,7 +26,8 @@ const OTHER = { barangay_id: 8, barangay_name: 'GAHONON', municipality: 'Daet', 
 const OUTSIDE = { barangay_id: 9, barangay_name: 'LAG-ON', municipality: 'Daet', province: 'Camarines Norte', allowed: false };
 const serial = iso => String((Date.parse(iso) - Date.UTC(1899, 11, 30)) / 86_400_000);
 const row = overrides => masterlistRaw({
-  child_first_name: 'Ana', child_last_name: 'Reyes', child_sex: 'F', child_date_of_birth: '2023-05-10', barangay_name: 'BIBIRAO', ...overrides,
+  child_first_name: 'Ana', child_last_name: 'Reyes', child_sex: 'F', child_date_of_birth: '2023-05-10', barangay_name: 'BIBIRAO',
+  household_no: '202502-192', ...overrides,
 });
 const check = (overrides, locations = [BIBIRAO, OUTSIDE], fallback) => {
   const result = validateMasterlistRow(row(overrides), locations, fallback, TODAY);
@@ -89,11 +90,44 @@ assert.deepEqual(check({ child_first_name: '' }).errors, ['First name is missing
 assert.deepEqual(check({ child_last_name: '' }).errors, ['Last name is missing. Enter the child’s last name.']);
 assert.deepEqual(check({ barangay_name: 'BIBIRAOO' }).errors, ['Barangay “BIBIRAOO” was not found. Check the spelling.']);
 
+// Household number: blank or cut off at its separator is a warning; normalized drops it, raw keeps it.
+for (const value of ['202502-', '202502 -', '202502-0', '202502-000', '', 'N/A']) {
+  assert.equal(householdNoIncomplete(value), true, `incomplete: "${value}"`);
+  r = check({ household_no: value });
+  assert.equal(r.status, 'PENDING', `PENDING: "${value}"`);
+  assert.equal(r.normalized.household_no, '', 'never matched or merged on import');
+  assert.equal(r.warnings.length, 1); assert.equal(r.warnings[0].code, 'household_no');
+}
+assert.equal(row({ household_no: '202502-' }).household_no, '202502-');
+assert.deepEqual(check({ household_no: '202502-' }).errors,
+  ['Household number “202502-” is incomplete. Enter the full number (for example 202502-192), or import this child without a household.']);
+assert.deepEqual(check({ household_no: '' }).errors, ['Household number is missing. Enter it, or import this child without a household.']);
+for (const value of ['202502-192', '202502-010', '202502-635', '192']) {
+  assert.equal(householdNoIncomplete(value), false, `complete: "${value}"`);
+  r = check({ household_no: value });
+  assert.equal(r.status, 'VALID'); assert.equal(r.normalized.household_no, value);
+}
+// Editing in the full number re-validates the row back to VALID.
+assert.equal(check({ household_no: '202502-' }).status, 'PENDING');
+assert.equal(check({ household_no: '202502-593' }).status, 'VALID');
+// A household warning on an ERROR row stays with the errors.
+assert.equal(check({ household_no: '202502-', child_sex: '' }).status, 'ERROR');
+
+// Confirmation must name every warning: a barangay confirmation never accepts a household warning.
+const both = check({ barangay_name: '', household_no: '202502-' });
+assert.equal(both.status, 'PENDING');
+assert.deepEqual(both.warnings.map(w => w.code), ['barangay', 'household_no']);
+assert.deepEqual(unacceptedWarnings(both.warnings, ['barangay']).map(w => w.code), ['household_no']);
+assert.deepEqual(unacceptedWarnings(both.warnings, ['household_no']).map(w => w.code), ['barangay']);
+assert.deepEqual(unacceptedWarnings(both.warnings, ['barangay', 'household_no']), []);
+assert.deepEqual(unacceptedWarnings(check({ household_no: '202502-' }).warnings, ['household_no']), []);
+
 // End to end through the CSV reader (eCHIMS template): the serial stays in raw.
-const csv = 'child_first_name,child_last_name,child_sex,child_date_of_birth,barangay_name\nAna,Reyes,F,44737,\n';
+const csv = 'child_first_name,child_last_name,child_sex,child_date_of_birth,barangay_name,household_no\nAna,Reyes,F,44737,,202502-192\n';
 const { rows } = readMasterlist(csv, 'template.csv', undefined, TODAY);
 assert.equal(rows[0].raw.child_date_of_birth, '44737');
 r = validateMasterlistRow(rows[0].raw, [BIBIRAO], undefined, TODAY);
 assert.equal(stagingStatus(r).status, 'PENDING'); assert.equal(r.normalized.child_date_of_birth, '2022-06-25');
+assert.deepEqual(r.warnings.map(w => w.code), ['barangay']);
 
 console.log('PASS: masterlist serial dates, defaulted barangays and row messages.');

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { masterlistAccess, masterlistLocations } from '@/lib/masterlist-access'
-import { masterlistRaw, stagingStatus, validateMasterlistRow } from '@/lib/masterlist-roster'
+import { masterlistRaw, REVIEW_WARNINGS, stagingStatus, unacceptedWarnings, validateMasterlistRow, type ReviewWarning } from '@/lib/masterlist-roster'
 
 export async function GET(request: Request) {
   const access = await masterlistAccess()
@@ -30,11 +30,17 @@ export async function PATCH(request: Request) {
   const { supabase } = access
   const body = await request.json().catch(() => null)
   const stagingId = Number(body?.staging_id)
-  // confirm_review accepts a defaulted barangay (PENDING → VALID) without other changes.
+  // confirm_review with accept: [...] marks a PENDING row VALID, but only for the warnings it names.
   const confirmReview = body?.confirm_review === true
+  const accept: unknown = body?.accept
   const patch = body?.patch ?? (confirmReview ? {} : null)
   if (!Number.isSafeInteger(stagingId) || stagingId <= 0 || !patch || typeof patch !== 'object' || Array.isArray(patch)) {
     return NextResponse.json({ error: 'Choose a row and enter the corrected details.' }, { status: 400 })
+  }
+  const accepted = Array.isArray(accept) && accept.length > 0
+    && accept.every(code => (REVIEW_WARNINGS as readonly unknown[]).includes(code)) ? accept as ReviewWarning[] : null
+  if (confirmReview && !accepted) {
+    return NextResponse.json({ error: 'Name the warnings to accept: barangay or household_no.' }, { status: 400 })
   }
 
   const { data: existing } = await supabase.from('masterlist_staging').select('raw,status,scope_barangay_id,updated_at')
@@ -58,6 +64,10 @@ export async function PATCH(request: Request) {
   }
   if (confirmReview && result.errors.length) {
     return NextResponse.json({ error: 'Fix the other errors in this row first.', errors: result.errors }, { status: 409 })
+  }
+  const unaccepted = confirmReview ? unacceptedWarnings(result.warnings, accepted ?? []) : []
+  if (unaccepted.length) {
+    return NextResponse.json({ error: 'This row has another warning to review first.', errors: unaccepted.map(warning => warning.message) }, { status: 409 })
   }
   const { status, errors } = confirmReview ? { status: 'VALID', errors: [] } : stagingStatus(result)
   const update = supabase.from('masterlist_staging').update({
