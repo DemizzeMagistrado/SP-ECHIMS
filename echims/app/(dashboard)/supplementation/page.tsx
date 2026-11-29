@@ -47,6 +47,8 @@ import { Pagination, usePagination } from '@/components/ui/pagination'
 
 type Child = {
   child_id: number;
+  child_code?: string | null;
+  registration_date?: string | null;
   first_name: string;
   middle_name: string | null;
   last_name: string;
@@ -1613,7 +1615,7 @@ export default function SupplementsPage() {
     return (
       <>
         <span className="font-semibold">{c ? name(c) : `Child ${id}`}</span>
-        <span className="block text-xs text-brand-muted">{formatChildId(id)}</span>
+        <span className="block text-xs text-brand-muted">{c?.child_code ?? formatChildId(id, c?.registration_date)}</span>
       </>
     );
   };

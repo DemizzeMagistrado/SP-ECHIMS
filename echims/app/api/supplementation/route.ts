@@ -198,7 +198,7 @@ export async function GET(request: Request) {
       let q = db
         .from('child')
         .select(
-          'child_id,first_name,middle_name,last_name,date_of_birth,sex,barangay_id,status',
+          'child_id,child_code,registration_date,first_name,middle_name,last_name,date_of_birth,sex,barangay_id,status',
         )
         .order('child_id')
         .range(n, n + 999)
