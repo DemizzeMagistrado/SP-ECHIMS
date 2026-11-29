@@ -24,4 +24,14 @@ export function writePageCache<T>(owner: string | null | undefined, key: string,
 export function clearPageCache() {
   store.clear()
   account = null
+  clearStoredUnreadCounts()
+}
+
+// Last notification-bell count per account (top-nav.tsx), in sessionStorage so a full page load
+// shows it at once. The key carries the user id, so another account never reads it; sign-out removes all.
+export const UNREAD_COUNT_PREFIX = 'echims-unread-count:'
+export function clearStoredUnreadCounts() {
+  try {
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith(UNREAD_COUNT_PREFIX)) sessionStorage.removeItem(key)
+  } catch { /* storage unavailable: nothing was stored */ }
 }

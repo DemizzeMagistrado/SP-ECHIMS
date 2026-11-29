@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { TransitionOverlay } from "@/components/brand/loading-gate";
-import { clearPageCache } from "@/lib/page-cache";
+import { clearPageCache, clearStoredUnreadCounts } from "@/lib/page-cache";
 
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 
@@ -512,7 +512,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void reload();
     const { data: listener } = supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
       // Do not await Supabase operations inside its auth callback.
-      if (event === 'SIGNED_OUT') { if (!navigator.onLine && !isOfflineLocked()) window.setTimeout(() => { if(mounted) void loadUser(null); }, 0); else { generation++; void clearActiveIdentity().catch(() => {}); if(mounted){setUser(null);setIsReady(true);} } }
+      if (event === 'SIGNED_OUT') { clearStoredUnreadCounts(); if (!navigator.onLine && !isOfflineLocked()) window.setTimeout(() => { if(mounted) void loadUser(null); }, 0); else { generation++; void clearActiveIdentity().catch(() => {}); if(mounted){setUser(null);setIsReady(true);} } }
       else {
         // A new sign-in (not the token refresh or tab-focus SIGNED_IN for the same user) holds pages
         // on their loader until the profile resolves, instead of rendering a signed-out view.
