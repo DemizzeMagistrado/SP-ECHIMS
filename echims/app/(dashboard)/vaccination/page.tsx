@@ -19,7 +19,7 @@ import { vaccinationKeyMatches } from '@/lib/vaccination-cache'
 import { VaccinationOfflineTools, VaccinationSnapshotNotice } from '@/components/vaccination/vaccination-offline-tools'
 import Link from 'next/link'
 import { usePathname, useRouter } from '@/lib/offline/navigation'
-import { Plus, CalendarClock, CheckCircle2, Syringe, ArrowRight, Search, Download, CalendarX, MessageSquare, Undo2 } from 'lucide-react'
+import { Plus, CalendarClock, CheckCircle2, Syringe, ArrowRight, Search, SearchX, Download, CalendarX, MessageSquare, Undo2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { canPerform, type UserRole } from '@/lib/echims-data'
 import { toast } from '@/components/ui/toast'
@@ -291,9 +291,14 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
               ]} />
             </fieldset>
           }
-          empty={isLoading ? { icon: Syringe, title: 'Loading records…' } : {
+          empty={isLoading ? { icon: Syringe, title: 'Loading records…' } : q.trim() ? {
+            icon: SearchX,
+            title: statusFilter ? `No ${RECORD_STATUS_META[statusFilter as keyof typeof RECORD_STATUS_META]?.label.toLowerCase()} records match your search.` : 'No records match your search.',
+            description: 'Try a different name, Child ID or batch, or clear the search.',
+            action: <Button variant="secondary" size="sm" onClick={() => setQ('')}>Clear search</Button>,
+          } : {
             icon: Syringe,
-            title: statusFilter ? `No ${RECORD_STATUS_META[statusFilter as keyof typeof RECORD_STATUS_META]?.label.toLowerCase()} records` : q.trim() ? 'No records match this search' : 'No vaccination records yet',
+            title: statusFilter ? `No ${RECORD_STATUS_META[statusFilter as keyof typeof RECORD_STATUS_META]?.label.toLowerCase()} records` : 'No vaccination records yet',
             description: canCreate
               ? 'Use “Add new record” to log an administered dose. Records save as pending for PHN approval.'
               : 'Records in your scope will appear here once BHWs or RHMs log administered doses.',

@@ -135,7 +135,9 @@ export default function ChildHealthPage() {
       (ageFilter === 'all' || age(c.dob)))
   }, [records, search, barangayFilter, ageFilter, statusFilter, monitoringFilter, householdFilter])
 
-  const anyFilter = search.trim() !== '' || barangayFilter !== 'all' || ageFilter !== 'all' || statusFilter !== 'all' || monitoringFilter !== 'all' || householdFilter !== 'all'
+  const otherFilter = barangayFilter !== 'all' || ageFilter !== 'all' || statusFilter !== 'all' || monitoringFilter !== 'all' || householdFilter !== 'all'
+  // 'search' = only the search box narrows the list (empty-state wording); truthy like before.
+  const anyFilter = otherFilter ? 'filters' : search.trim() !== '' ? 'search' : false
   function clearFilters() {
     setSearch(''); setBarangayFilter('all'); setAgeFilter('all'); setStatusFilter('all'); setMonitoringFilter('all'); setHouseholdFilter('all')
   }
@@ -265,7 +267,7 @@ export default function ChildHealthPage() {
           onRowClick={(c) => router.push(`/child-profiling/children/${c.child_id}`)}
           rowLabel={(c) => `Open ${c.name}'s profile`}
           empty={anyFilter
-            ? { icon: SearchX, title: 'No children match these filters', description: 'Try a broader search or clear the filters.', action: <Button variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button> }
+            ? { icon: SearchX, title: anyFilter === 'search' ? 'No children match your search.' : 'No children match these filters', description: 'Try a broader search or clear the filters.', action: <Button variant="secondary" size="sm" onClick={clearFilters}>Clear filters</Button> }
             : view === 'archived'
               ? { icon: Baby, title: 'No archived children yet', description: 'Children appear here automatically on their fifth birthday. Their profiles and service histories remain available.' }
               : { icon: Baby, title: 'No children registered yet', description: canRegister ? 'Use Register Child to add the first child in your area.' : 'Registered children in your area will be listed here.' }}
