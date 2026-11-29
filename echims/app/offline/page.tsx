@@ -2,6 +2,7 @@
 // ECHIMS_OFFLINE_TRANSFER_TABS_V1
 import {ChildTransfersPage} from '@/components/children/child-transfers-page'
 import { useEffect, useState } from 'react'
+import { ArrowRight, MonitorSmartphone, X } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { Sidebar } from '@/components/dashboard/sidebar'
 import { TopNav } from '@/components/dashboard/top-nav'
@@ -36,6 +37,32 @@ import { ProfileErrorBoundary } from '@/components/offline/profile-error-boundar
 import { SavedUserManagement } from '@/components/offline/saved-user-management'
 const roles: Record<UserRole, Role> = { Administrator:'Administrator', 'Public Health Nurse':'PHN', 'Rural Health Midwife':'RHM', 'Barangay Health Worker':'BHW', 'Barangay Nutrition Scholar':'BNS' }
 
+// Shortcut above the sign-in form when this device already has a signed-in account. Dismissing only
+// hides it for this view; the link is the same full-page load to /dashboard as before.
+function SignedInShortcut({ name }: { name: string }) {
+  const [hidden, setHidden] = useState(false)
+  if (hidden) return null
+  return (
+    <div className="flex justify-center bg-[#CAF0F8] px-4 pt-5 sm:px-8 sm:pt-8">
+      <section aria-label="Signed-in account on this device" className="flex w-full max-w-6xl items-center gap-3 rounded-2xl border border-[#D5E2EA] bg-white p-3 pr-2 shadow-[0_12px_30px_-20px_rgba(7,7,95,0.35)] animate-in fade-in slide-in-from-top-2 duration-300 sm:gap-4 sm:p-4 sm:pr-3">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#DFF3F9] text-[#07075F]"><MonitorSmartphone size={20} strokeWidth={1.75} /></span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-[#07075F]">Continue as {name || 'this device’s account'}</p>
+          <p className="text-xs text-[#5B6478] sm:text-sm">You have an active session on this device. No need to sign in again.</p>
+        </div>
+        {/* Full page load on purpose, as before: the session check runs on the real /dashboard load. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/dashboard" className="group inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#07075F] px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0C1280] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087DB9] focus-visible:ring-offset-2">
+          Continue<ArrowRight size={15} aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
+        </a>
+        <button type="button" onClick={() => setHidden(true)} aria-label="Dismiss and sign in with another account" className="grid size-9 shrink-0 place-items-center rounded-lg text-[#5B6478] transition-colors hover:bg-[#DFF3F9] hover:text-[#07075F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#087DB9]">
+          <X size={18} aria-hidden />
+        </button>
+      </section>
+    </div>
+  )
+}
+
 export default function OfflinePage() {
   const { user, isReady } = useAuth()
   const [target, setTarget] = useState<string | null>(null)
@@ -55,7 +82,7 @@ export default function OfflinePage() {
   if (path === '/register') return <OfflinePathContext.Provider value={path}><RegisterPage/></OfflinePathContext.Provider>
   if (path === '/forgot-password') return <OfflinePathContext.Provider value={path}><ForgotPasswordPage/></OfflinePathContext.Provider>
   if (path === '/reset-password') return <OfflinePathContext.Provider value={path}><ResetPasswordPage/></OfflinePathContext.Provider>
-  if (path === '/login') return <OfflinePathContext.Provider value={path}>{user && <p className="p-4"><a className="font-semibold underline" href="/dashboard">Continue with this device’s signed-in account</a></p>}<LoginPage/></OfflinePathContext.Provider>
+  if (path === '/login') return <OfflinePathContext.Provider value={path}>{user && <SignedInShortcut name={user.fullName} />}<LoginPage/></OfflinePathContext.Provider>
   if (!isReady || booting) return <LogoLoader size="page" label="Loading this device’s account…" />
   if (!user || user.accountStatus !== 'APPROVED') return <main className="space-y-3 p-8"><Logo size={40} /><h1 className="text-2xl font-bold">Sign in to eCHIMS</h1><p>Your device account is locked or its saved access has expired. Sign in with a previously prepared account to open its saved records and drafts.</p><a className="inline-block rounded-lg border px-4 py-2 font-semibold" href="/offline?path=%2Flogin">Sign in on this device</a><p><a className="underline" href="/">Return to landing page</a></p></main>
   let page
