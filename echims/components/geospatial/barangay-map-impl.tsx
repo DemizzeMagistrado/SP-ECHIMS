@@ -369,7 +369,7 @@ function Legend({ metric, maxValue }: { metric: Metric; maxValue: number }) {
         <LegendRow color="#059669" label="≥ 95 — target" />
         <LegendRow color="#65a30d" label="80–94 — on track" />
         <LegendRow color="#eab308" label="60–79 — watch" />
-        <LegendRow color="#f97316" label="40–59 — at risk" />
+        <LegendRow color="#f97316" label="40–59% coverage" />
         <LegendRow color="#dc2626" label="< 40 — critical" />
       </div>
     </div>
