@@ -7,7 +7,7 @@
 //     { key: 'qty', header: 'Qty', cell: (r) => r.qty, sortValue: (r) => r.qty, align: 'right' },
 //   ]} empty={{ title: 'No stock yet', description: '…' }} toolbar={<SearchInput … />} />
 
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react'
 import { EmptyState } from './empty-state'
 import { PAGE_SIZE, Pagination, usePagination } from './pagination'
@@ -103,10 +103,20 @@ export function DataTable<T>({
   const fixedRows = stableHeight && rowHeight ? rowHeight : null
   const areaStyle = fixedRows ? undefined : listStyle
   const fixed = columns.some((c) => c.width)
+  // A table wider than its card scrolls sideways; that scrollbar's height (0 for overlay scrollbars)
+  // is reserved on every page, or a full page would be taller than a short one.
+  const [scrollBox, setScrollBox] = useState<HTMLDivElement | null>(null)
+  const [xbar, setXbar] = useState(0)
+  useEffect(() => {
+    if (!scrollBox) return
+    const observer = new ResizeObserver(() => setXbar(scrollBox.offsetHeight - scrollBox.clientHeight))
+    observer.observe(scrollBox)
+    return () => observer.disconnect()
+  }, [scrollBox])
   // Header 44px (h-11) and pager 61px (py-3 + 36px buttons + 1px rule) are fixed by their classes.
   const boxStyle = fixedRows ? {
-    '--dt-min': `${(mobile === 'cards' ? size * fixedRows.card : 44 + size * fixedRows.row) + 61}px`,
-    '--dt-min-sm': `${44 + size * fixedRows.row + 61}px`,
+    '--dt-min': `${(mobile === 'cards' ? size * fixedRows.card : 44 + size * fixedRows.row + xbar) + 61}px`,
+    '--dt-min-sm': `${44 + size * fixedRows.row + xbar + 61}px`,
   } as CSSProperties : undefined
 
   const toggle = (key: string) => {
@@ -128,7 +138,7 @@ export function DataTable<T>({
         ) : (<>
           {/* Sticky header: the scroll box is capped in height so the header has something to stick to.
               Fixed rows (5 per page) need no cap: the page scrolls, only narrow screens scroll sideways. */}
-          <div className={cn('scroll-subtle bg-white', fixedRows ? 'overflow-x-auto overflow-y-hidden' : 'max-h-[70vh] overflow-auto', mobile === 'cards' && 'hidden sm:block')}>
+          <div ref={fixedRows ? setScrollBox : undefined} className={cn('scroll-subtle bg-white', fixedRows ? 'overflow-x-auto overflow-y-hidden' : 'max-h-[70vh] overflow-auto', mobile === 'cards' && 'hidden sm:block')}>
             <table className={cn('w-full border-separate border-spacing-0 text-sm', fixed && 'table-fixed')} style={fixed && minWidth ? { minWidth } : undefined}>
               {caption && <caption className="sr-only">{caption}</caption>}
               {fixed && <colgroup>{columns.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}{onRowClick && <col style={{ width: '4rem' }} />}</colgroup>}
