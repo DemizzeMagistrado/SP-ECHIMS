@@ -134,9 +134,11 @@ export function ChildProfileView({childId}: {childId: string}) {
   // After an edit (e.g. a corrected birth date) every section for this child must refetch, not
   // only the profile: the NIP schedule and history are computed from the date of birth.
   const { mutate: mutateAll } = useSWRConfig();
+  // The Children lists (/api/children, ?archived=1, vaccination options) are refreshed too, or going
+  // back to them within the 10s dedupe window shows the old name, age or status.
   const refreshChildSections = () => mutateAll((key) => {
     const k = Array.isArray(key) ? String(key[0]) : String(key ?? "");
-    return k.includes(`child_id=${parsedId}`) || k.includes(`childId=${parsedId}`) || k.startsWith(`/api/children/${parsedId}/`);
+    return new RegExp(`(child_id|childId)=${parsedId}(?!\\d)`).test(k) || k.startsWith(`/api/children/${parsedId}/`) || /^\/api\/children(\?|$)/.test(k);
   });
   const [editOpen, setEditOpen] = useState(false);
 
@@ -378,8 +380,7 @@ export function ChildProfileView({childId}: {childId: string}) {
           onClose={() => setEditOpen(false)}
           onSaved={() => {
             setEditOpen(false);
-            // Refresh the profile and its related sections after saving.
-            mutate();
+            // Refresh the profile, its related sections and the Children lists after saving.
             void refreshChildSections();
             toast.success("Changes saved");
           }}
