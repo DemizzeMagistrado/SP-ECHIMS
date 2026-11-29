@@ -75,8 +75,13 @@ const fetcher = async (url: string) => {
   if (!r.ok) throw new Error(d.error || 'Unable to load immunization history.')
   return d
 }
+// The API marks a dose awaiting PHN approval COMPLETE (so it isn't recorded twice); only an
+// approved dose is shown as Completed and counted.
+const awaiting = (d: DoseRow) => d.status === 'COMPLETE' && Boolean(d.pending_approval)
+const approved = (d: DoseRow) => d.status === 'COMPLETE' && !d.pending_approval
 /** "Missed · rescheduled to Nov 20, 2026", "Pending · moved to …", or the plain status. */
 function doseLabel(r: DoseRow): string {
+  if (awaiting(r)) return 'Awaiting approval'
   const base = STATUS_META[r.status].label
   if (!r.rescheduled_date) return base
   return r.status === 'OVERDUE' ? `${base} · rescheduled to ${formatDate(r.rescheduled_date)}` : `${base} · moved to ${formatDate(r.rescheduled_date)}`
@@ -114,7 +119,7 @@ export function ImmunizationHistorySection({ childId, childName }: { childId: nu
     )
     return flat
       .filter((r) => (vaccineFilter ? r.vaccine_code === vaccineFilter : true))
-      .filter((r) => (statusFilter ? r.status === statusFilter : true))
+      .filter((r) => (statusFilter ? r.status === statusFilter && !(statusFilter === 'COMPLETE' && awaiting(r)) : true))
       .sort((a, b) => {
         // Group by vaccine, then dose number
         if (a.vaccine_type !== b.vaccine_type) return a.vaccine_type.localeCompare(b.vaccine_type)
@@ -130,13 +135,13 @@ export function ImmunizationHistorySection({ childId, childName }: { childId: nu
     }
     return [...byCode.values()].map((g) => {
       const all = data?.vaccine_status.find((x) => x.code === g.code)?.doses ?? g.doses
-      const done = all.filter((d) => d.status === 'COMPLETE').length
+      const done = all.filter(approved).length
       const total = g.total || all.length
       const missed = all.some((d) => d.status === 'OVERDUE')
       const open = all.filter((d) => d.status !== 'COMPLETE' && d.status !== 'NOT_ELIGIBLE')
       const next = open.sort((a, b) => a.due_date.localeCompare(b.due_date))[0] ?? null
       const state: 'COMPLETED' | 'MISSED' | 'PENDING' | 'NOT_ELIGIBLE' =
-        done >= total ? 'COMPLETED' : missed ? 'MISSED' : open.length ? 'PENDING' : 'NOT_ELIGIBLE'
+        done >= total ? 'COMPLETED' : missed ? 'MISSED' : open.length || all.some(awaiting) ? 'PENDING' : 'NOT_ELIGIBLE'
       return { ...g, done, total, state, next, isNextDue: data?.next_due?.vaccine_code === g.code }
     })
   }, [rows, data])
@@ -271,7 +276,7 @@ export function ImmunizationHistorySection({ childId, childName }: { childId: nu
                             {/* Compact next date (the Missed badge is already on the left). */}
                             {g.next
                               ? <NextDose date={g.next.rescheduled_date ?? g.next.due_date} dose={g.next.dose_number} provisional={g.next.provisional} className="sm:items-end sm:text-right" />
-                              : g.state === 'NOT_ELIGIBLE' ? 'Past the age limit' : 'All doses given'}
+                              : g.state === 'NOT_ELIGIBLE' ? 'Past the age limit' : g.state === 'PENDING' ? 'Awaiting approval' : 'All doses given'}
                           </span>
                         </span>
                       </>}
@@ -290,7 +295,7 @@ export function ImmunizationHistorySection({ childId, childName }: { childId: nu
                               </thead>
                               <tbody className="divide-y divide-border/60">
                                 {g.doses.map((r) => {
-                                  const meta = STATUS_META[r.status]
+                                  const meta = awaiting(r) ? STATUS_META.DUE : STATUS_META[r.status]
                                   return (
                                     <tr key={r.dose_number}>
                                       <td className="py-2.5 pr-3 font-medium text-brand-navy">Dose {r.dose_number}</td>
@@ -302,7 +307,7 @@ export function ImmunizationHistorySection({ childId, childName }: { childId: nu
                                       </td>
                                       <td className="py-2.5 pr-3 text-muted-foreground"><BatchLink batch={r.batch_number} canTrace={canTrace} /></td>
                                       <td className="py-2.5 pr-3 text-muted-foreground">{doseRemarks(r)}</td>
-                                      <td className="py-2.5 text-right"><StatusBadge status={r.status} label={doseLabel(r)} icon={meta.icon} /></td>
+                                      <td className="py-2.5 text-right"><StatusBadge status={awaiting(r) ? 'pending' : r.status} label={doseLabel(r)} icon={meta.icon} /></td>
                                     </tr>
                                   )
                                 })}
@@ -311,12 +316,12 @@ export function ImmunizationHistorySection({ childId, childName }: { childId: nu
                             {/* Phones: one mini card per dose */}
                             <ul className="space-y-2 sm:hidden">
                               {g.doses.map((r) => {
-                                const meta = STATUS_META[r.status]
+                                const meta = awaiting(r) ? STATUS_META.DUE : STATUS_META[r.status]
                                 return (
                                   <li key={r.dose_number} className="rounded-lg bg-white p-3 text-sm ring-1 ring-border/70">
                                     <div className="flex items-center justify-between gap-2">
                                       <span className="font-medium text-brand-navy">Dose {r.dose_number}</span>
-                                      <StatusBadge status={r.status} label={doseLabel(r)} icon={meta.icon} />
+                                      <StatusBadge status={awaiting(r) ? 'pending' : r.status} label={doseLabel(r)} icon={meta.icon} />
                                     </div>
                                     <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                                       <dt className="text-brand-muted">Due</dt><dd>{formatDate(r.due_date)}</dd>
