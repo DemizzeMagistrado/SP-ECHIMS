@@ -209,7 +209,7 @@ export function BarangayRankingWidget({ style, size = 'tall' }: WidgetProps) {
         <p className="flex flex-1 items-center justify-center rounded-xl bg-brand-ice/60 p-4 text-center text-sm text-brand-muted">No barangay has {what}.</p>
       ) : (
         <BarList key={by} label={`Barangays by ${what}`} color={by === 'overdue' ? 'var(--tone-danger)' : 'var(--tone-nutrition)'}
-          items={top.map((b) => ({ key: String(b.id), label: b.name, value: b[by], hint: `${b.children.toLocaleString()} children` }))} />
+          items={top.map((b) => ({ key: String(b.id), label: b.name, value: b[by], hint: `${b.children.toLocaleString()} ${b.children === 1 ? 'child' : 'children'}` }))} />
       )}
     </WidgetShell>
   )
