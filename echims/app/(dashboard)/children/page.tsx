@@ -252,6 +252,8 @@ export default function ChildHealthPage() {
         <TabPanel tabKey={view}>
         <DataTable
           stableHeight
+          // Fixed heights: 69px rows (FSN cell is always two lines), 227px phone cards.
+          rowHeight={{ row: 69, card: 227 }}
           minWidth={720}
           rows={filtered}
           columns={columns}

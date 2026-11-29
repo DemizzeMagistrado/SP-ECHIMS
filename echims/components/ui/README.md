@@ -79,9 +79,9 @@ Client-side table with sticky header, sortable columns (give a column `sortValue
 (6 per page, the shared `PAGE_SIZE`; `pageSize={0}` turns it off), right-aligned numbers (`align: 'right'`), `toolbar` slot for
 search/filters, EmptyState when empty (`empty` = EmptyState props), `refreshing` dims rows in place
 while a refetch runs (`isLoading && !!data` with SWR `keepPreviousData`). `mobile="cards"` stacks rows
-as cards below `sm`; default is horizontal scroll. `stableHeight` keeps the rows area as tall as a
-full page (header + tallest row × page size, re-measured, so it also shrinks), also for a one-page
-result and the empty state, so the pagination bar never jumps; keep row content a fixed height
+as cards below `sm`; default is horizontal scroll. `stableHeight` with `rowHeight` (one px height for
+rows and phone cards) keeps the box at header + 5 rows + pager on every page, a one-page result,
+while loading and when empty, so the pagination bar never jumps; cells must be clamped to fit
 (Children, Vaccination records). A column `width` (e.g. `'24%'`) switches to a fixed table layout;
 `minWidth` then scrolls narrow screens instead of squeezing.
 ```tsx

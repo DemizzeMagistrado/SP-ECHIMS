@@ -7,10 +7,10 @@
 //     { key: 'qty', header: 'Qty', cell: (r) => r.qty, sortValue: (r) => r.qty, align: 'right' },
 //   ]} empty={{ title: 'No stock yet', description: '…' }} toolbar={<SearchInput … />} />
 
-import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react'
 import { EmptyState } from './empty-state'
-import { PAGE_SIZE, Pagination, usePagination, useStableHeight } from './pagination'
+import { PAGE_SIZE, Pagination, usePagination } from './pagination'
 import { cn } from '@/lib/utils'
 
 export type Column<T> = {
@@ -43,14 +43,13 @@ type Props<T> = {
   pageSize?: number
   /** scroll = horizontal scroll on narrow screens; cards = one card per row below sm. */
   mobile?: 'scroll' | 'cards'
-  /** Keep the rows area as tall as a full page (header + tallest row × page size, re-measured so it
-   *  also shrinks) on every page, a one-page result and the empty state, so the pager stays put. */
+  /** With rowHeight: the box is always header + page size × row + pager (pure CSS), on every page,
+   *  a one-page result, while loading and when empty, so the pager stays put. */
   stableHeight?: boolean
   /** Fixed layout only (a column has a width): narrower screens scroll instead of squeezing. */
   minWidth?: number
-  /** One fixed height (px) for every table row and phone card; with stableHeight the box is then
-   *  header + page size × row + pager, pure CSS (no measuring), also while loading and when empty.
-   *  Cell content must be clamped to fit. */
+  /** One fixed height (px) for every table row and phone card (with stableHeight). Cell content must
+   *  be clamped to fit. */
   rowHeight?: { row: number; card: number }
   /** Controlled page (0-based), e.g. kept in useSessionState so Back returns to it. */
   page?: number
@@ -100,17 +99,9 @@ export function DataTable<T>({
   const control = useMemo(() => (page !== undefined && onPageChange ? { page, onPageChange } : undefined), [page, onPageChange])
   const { visible, setPage, bindList, listStyle, props: pagerProps } = usePagination(sorted, Math.min(pageSize, PAGE_SIZE), control)
 
-  // stableHeight: header + tallest visible row (or phone card) × page size, so it works on any page
-  // and follows a resize; the empty state keeps the last value (measure returns 0).
   const size = pagerProps.pageSize
-  const fullPage = useCallback((area: HTMLElement) => {
-    const items = [...area.querySelectorAll<HTMLElement>('tbody > tr, ul[data-cards] > li')].filter((el) => el.offsetHeight)
-    if (!items.length) return 0
-    return (area.querySelector('thead')?.offsetHeight ?? 0) + Math.max(...items.map((el) => el.offsetHeight)) * size
-  }, [size])
   const fixedRows = stableHeight && rowHeight ? rowHeight : null
-  const { bindArea: setArea, height: areaMin } = useStableHeight(stableHeight && !fixedRows, true, fullPage)
-  const areaStyle = fixedRows ? undefined : stableHeight ? (areaMin ? { minHeight: areaMin } : undefined) : listStyle
+  const areaStyle = fixedRows ? undefined : listStyle
   const fixed = columns.some((c) => c.width)
   // Header 44px (h-11) and pager 61px (py-3 + 36px buttons + 1px rule) are fixed by their classes.
   const boxStyle = fixedRows ? {
@@ -131,7 +122,7 @@ export function DataTable<T>({
       {toolbar && <div className="flex flex-col gap-3 border-b border-brand-line bg-white p-4 md:flex-row md:items-center">{toolbar}</div>}
 
       <div ref={bindList} style={boxStyle} className={cn('scroll-mt-4 transition-opacity duration-200', refreshing && 'opacity-60', fixedRows && 'flex min-h-[var(--dt-min)] flex-col sm:min-h-[var(--dt-min-sm)]')} aria-busy={refreshing || undefined}>
-        <div ref={setArea} style={areaStyle} className={cn(stableHeight && 'flex flex-col', fixedRows && 'flex-1')}>
+        <div style={areaStyle} className={cn(stableHeight && 'flex flex-col', fixedRows && 'flex-1')}>
         {rows.length === 0 ? (
           <EmptyState {...(empty ?? { title: 'Nothing to show yet' })} className={cn('flex-1 bg-white', empty?.className)} />
         ) : (<>
