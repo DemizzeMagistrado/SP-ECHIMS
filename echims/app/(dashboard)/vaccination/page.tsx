@@ -323,14 +323,15 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
                 const comps = row.companions ?? []
                 const label = `${vaccineLabel(one(row.vaccine))} · Dose ${row.dose_number}`
                 const companionNames = (comps.length > 0 ? comps : row.status === 'PENDING' ? (one(row.vaccine)?.companions ?? []) : []).map((x) => one(x.item)?.item_name).filter(Boolean).join(', ')
-                const detail = [`Batch ${row.batch_number ?? '—'}`, companionNames && (comps.length > 0 ? `with ${companionNames}` : `${companionNames} on approval`), `by ${recorderName(one(row.recorder))}`].filter(Boolean).join(' · ')
+                const detail = [row.batch_number && `Batch ${row.batch_number}`, companionNames && (comps.length > 0 ? `with ${companionNames}` : `${companionNames} on approval`), `by ${recorderName(one(row.recorder))}`].filter(Boolean).join(' · ')
                 return (
                   <span className="flex min-w-0 flex-col items-end sm:items-start">
                     <span title={label} className="max-w-full truncate font-medium">{label}</span>
                     <span title={detail} className="max-w-full truncate text-xs text-muted-foreground">
-                      Batch {row.batch_number ? (canTrace ? <Link href={`/inventory?tab=batches&batch_number=${encodeURIComponent(row.batch_number)}#batch-trace`} className="font-medium text-brand-blue hover:underline">{row.batch_number}</Link> : row.batch_number) : '—'}
-                      {companionNames && <> · {comps.length > 0 ? `with ${companionNames}` : `${companionNames} on approval`}</>}
-                      {' · by '}{recorderName(one(row.recorder))}
+                      {/* No batch number: the line starts at the companions / recorder instead of "Batch —". */}
+                      {row.batch_number && <>Batch {canTrace ? <Link href={`/inventory?tab=batches&batch_number=${encodeURIComponent(row.batch_number)}#batch-trace`} className="font-medium text-brand-blue hover:underline">{row.batch_number}</Link> : row.batch_number} · </>}
+                      {companionNames && <>{comps.length > 0 ? `with ${companionNames}` : `${companionNames} on approval`} · </>}
+                      by {recorderName(one(row.recorder))}
                     </span>
                   </span>
                 )
