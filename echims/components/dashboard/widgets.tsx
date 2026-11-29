@@ -108,7 +108,8 @@ export function WidgetShell({ id, title, note, link, action, style, size, classN
             <AlertCircle size={16} className="mt-0.5 shrink-0" /> {error.message}
           </p>
         ) : empty ? (
-          <EmptyState title={empty} className="flex-1 rounded-xl bg-brand-ice/60 !py-6" />
+          // Sized to its message (not the whole fixed-height card), so one line is not a large tinted box.
+          <EmptyState title={empty} className="rounded-xl bg-brand-ice/60 !py-6" />
         ) : children}
       </div>
     </section>
