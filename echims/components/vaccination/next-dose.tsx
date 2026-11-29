@@ -57,7 +57,8 @@ export function NextDose({ date, vaccine, dose, missed = false, provisional = fa
             <span className="sr-only"> · new date {label}</span>
           </span>
         )}
-        {rel && <span className="text-xs text-muted-foreground">{rel}</span>}
+        {/* A missed dose's date is its new date: "Missed · new date today", not "Missed today". */}
+        {rel && <span className="text-xs text-muted-foreground">{missed ? `new date ${rel}` : rel}</span>}
         {provisional && (
           <span title="Counts a dose that is recorded but not yet approved. Final once the PHN approves it." className="rounded-full bg-slate-100 px-1.5 text-[11px] font-medium leading-4 text-slate-600">
             Pending approval
