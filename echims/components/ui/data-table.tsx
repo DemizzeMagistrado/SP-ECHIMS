@@ -7,7 +7,7 @@
 //     { key: 'qty', header: 'Qty', cell: (r) => r.qty, sortValue: (r) => r.qty, align: 'right' },
 //   ]} empty={{ title: 'No stock yet', description: '…' }} toolbar={<SearchInput … />} />
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react'
 import { EmptyState } from './empty-state'
 import { PAGE_SIZE, Pagination, usePagination, useStableHeight } from './pagination'
@@ -48,6 +48,10 @@ type Props<T> = {
   stableHeight?: boolean
   /** Fixed layout only (a column has a width): narrower screens scroll instead of squeezing. */
   minWidth?: number
+  /** One fixed height (px) for every table row and phone card; with stableHeight the box is then
+   *  header + page size × row + pager, pure CSS (no measuring), also while loading and when empty.
+   *  Cell content must be clamped to fit. */
+  rowHeight?: { row: number; card: number }
   /** Controlled page (0-based), e.g. kept in useSessionState so Back returns to it. */
   page?: number
   onPageChange?: (page: number) => void
@@ -55,7 +59,7 @@ type Props<T> = {
 }
 
 export function DataTable<T>({
-  rows, columns, rowKey, caption, toolbar, empty, refreshing = false, onRowClick, rowLabel, pageSize = PAGE_SIZE, mobile = 'scroll', stableHeight = false, minWidth, page, onPageChange, className,
+  rows, columns, rowKey, caption, toolbar, empty, refreshing = false, onRowClick, rowLabel, pageSize = PAGE_SIZE, mobile = 'scroll', stableHeight = false, minWidth, rowHeight, page, onPageChange, className,
 }: Props<T>) {
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null)
 
@@ -104,9 +108,15 @@ export function DataTable<T>({
     if (!items.length) return 0
     return (area.querySelector('thead')?.offsetHeight ?? 0) + Math.max(...items.map((el) => el.offsetHeight)) * size
   }, [size])
-  const { bindArea: setArea, height: areaMin } = useStableHeight(stableHeight, true, fullPage)
-  const areaStyle = stableHeight ? (areaMin ? { minHeight: areaMin } : undefined) : listStyle
+  const fixedRows = stableHeight && rowHeight ? rowHeight : null
+  const { bindArea: setArea, height: areaMin } = useStableHeight(stableHeight && !fixedRows, true, fullPage)
+  const areaStyle = fixedRows ? undefined : stableHeight ? (areaMin ? { minHeight: areaMin } : undefined) : listStyle
   const fixed = columns.some((c) => c.width)
+  // Header 44px (h-11) and pager 61px (py-3 + 36px buttons + 1px rule) are fixed by their classes.
+  const boxStyle = fixedRows ? {
+    '--dt-min': `${(mobile === 'cards' ? size * fixedRows.card : 44 + size * fixedRows.row) + 61}px`,
+    '--dt-min-sm': `${44 + size * fixedRows.row + 61}px`,
+  } as CSSProperties : undefined
 
   const toggle = (key: string) => {
     setSort((s) => (s?.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : null))
@@ -120,8 +130,8 @@ export function DataTable<T>({
     <div className={cn('overflow-hidden rounded-2xl border border-brand-line shadow-sm', !stableHeight && 'bg-white', className)}>
       {toolbar && <div className="flex flex-col gap-3 border-b border-brand-line bg-white p-4 md:flex-row md:items-center">{toolbar}</div>}
 
-      <div ref={bindList} className={cn('scroll-mt-4 transition-opacity duration-200', refreshing && 'opacity-60')} aria-busy={refreshing || undefined}>
-        <div ref={setArea} style={areaStyle} className={cn(stableHeight && 'flex flex-col')}>
+      <div ref={bindList} style={boxStyle} className={cn('scroll-mt-4 transition-opacity duration-200', refreshing && 'opacity-60', fixedRows && 'flex min-h-[var(--dt-min)] flex-col sm:min-h-[var(--dt-min-sm)]')} aria-busy={refreshing || undefined}>
+        <div ref={setArea} style={areaStyle} className={cn(stableHeight && 'flex flex-col', fixedRows && 'flex-1')}>
         {rows.length === 0 ? (
           <EmptyState {...(empty ?? { title: 'Nothing to show yet' })} className={cn('flex-1 bg-white', empty?.className)} />
         ) : (<>
@@ -139,7 +149,7 @@ export function DataTable<T>({
                         key={c.key}
                         scope="col"
                         aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : c.sortValue ? 'none' : undefined}
-                        className={cn('sticky top-0 z-[1] border-b border-brand-line bg-brand-ice px-4 py-3 text-xs font-semibold uppercase tracking-wide text-brand-muted', align(c), c.className)}
+                        className={cn('sticky top-0 z-[1] border-b border-brand-line bg-brand-ice px-4 py-3 text-xs font-semibold uppercase tracking-wide text-brand-muted', fixedRows && 'h-11 overflow-hidden whitespace-nowrap py-0', align(c), c.className)}
                       >
                         {c.sortValue ? (
                           <button type="button" onClick={() => toggle(c.key)} className={cn('-mx-1 inline-flex items-center gap-1 rounded px-1 uppercase hover:text-brand-navy focus-visible:outline-2 focus-visible:outline-ring', active && 'text-brand-navy')}>
@@ -159,10 +169,11 @@ export function DataTable<T>({
                   <tr
                     key={rowKey(row)}
                     {...rowProps(row)}
+                    style={fixedRows ? { height: fixedRows.row } : undefined}
                     className={cn('transition-colors [&:last-child>td]:border-b-0', onRowClick ? openable : 'hover:bg-brand-ice/60')}
                   >
                     {columns.map((c, i) => (
-                      <td key={c.key} className={cn('border-b border-brand-line/70 px-4 py-3.5 align-middle text-brand-navy', i === 0 && onRowClick && 'border-l-[3px] border-l-transparent group-hover:border-l-primary group-focus-visible:border-l-primary', align(c), c.className)}>{c.cell(row)}</td>
+                      <td key={c.key} className={cn('border-b border-brand-line/70 px-4 py-3.5 align-middle text-brand-navy', fixedRows && 'overflow-hidden', i === 0 && onRowClick && 'border-l-[3px] border-l-transparent group-hover:border-l-primary group-focus-visible:border-l-primary', align(c), c.className)}>{c.cell(row)}</td>
                     ))}
                     {onRowClick && (
                       <td className="border-b border-brand-line/70 px-3 text-right align-middle">
@@ -180,12 +191,12 @@ export function DataTable<T>({
           {mobile === 'cards' && (
             <ul data-cards className="divide-y divide-brand-line bg-white sm:hidden">
               {visible.map((row) => (
-                <li key={rowKey(row)} {...rowProps(row)} className={cn('relative space-y-1.5 p-4', onRowClick && cn(openable, 'pr-10'))}>
+                <li key={rowKey(row)} {...rowProps(row)} style={fixedRows ? { height: fixedRows.card } : undefined} className={cn('relative space-y-1.5 p-4', fixedRows && 'overflow-hidden', onRowClick && cn(openable, 'pr-10'))}>
                   {onRowClick && <ChevronRight size={18} aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-muted group-hover:text-primary" />}
                   {columns.map((c) => (
                     <div key={c.key} className="flex items-start justify-between gap-4 text-sm">
                       <span className="text-xs font-semibold uppercase tracking-wide text-brand-muted">{c.header}</span>
-                      <span className={cn('text-right text-brand-navy', c.align === 'right' && 'tabular-nums')}>{c.cell(row)}</span>
+                      <span className={cn('text-right text-brand-navy', fixedRows && 'min-w-0', c.align === 'right' && 'tabular-nums')}>{c.cell(row)}</span>
                     </div>
                   ))}
                 </li>

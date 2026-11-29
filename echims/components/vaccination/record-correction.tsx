@@ -171,11 +171,14 @@ function HistoryList({ recordId }: { recordId: number }) {
   )
 }
 
-export function RecordHistoryButton({ recordId, title }: { recordId: number; title: string }) {
+/** compact: icon only (accessible name and hover title "History"), for a row with other actions. */
+export function RecordHistoryButton({ recordId, title, compact = false }: { recordId: number; title: string; compact?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}><History size={14} aria-hidden="true" /> History</Button>
+      {compact
+        ? <Button size="sm" variant="ghost" onClick={() => setOpen(true)} aria-label="History" title="History"><History size={14} aria-hidden="true" /></Button>
+        : <Button size="sm" variant="ghost" onClick={() => setOpen(true)}><History size={14} aria-hidden="true" /> History</Button>}
       <Modal open={open} onClose={() => setOpen(false)} size="md" icon={<History />} title="Review history" subtitle={title} cancelLabel="Close" confirmDiscard={false}>
         {open && <HistoryList recordId={recordId} />}
       </Modal>

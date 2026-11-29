@@ -259,9 +259,8 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
 
       <VaccinationOfflineTools />
 
-      {isLoading ? (
-        <LogoLoader size="section" label="Loading records…" />
-      ) : error && !data ? (
+      {/* While loading, the table stays (same fixed height) with a loading message in its body. */}
+      {!isLoading && error && !data ? (
         <LoadError what="vaccination records" error={error} retrying={refreshing} onRetry={() => void mutate()} />
       ) : (
         <DataTable
@@ -271,7 +270,9 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
           refreshing={refreshing}
           mobile="cards"
           stableHeight
-          minWidth={960}
+          // Fixed heights (3 lines per row; one phone card); cells below are clamped to fit.
+          rowHeight={{ row: 88, card: 312 }}
+          minWidth={1120}
           page={page}
           onPageChange={setPage}
           onRowClick={(row) => { const c = one(row.child); if (c) router.push(vaccinationProfileHref(c.child_id)) }}
@@ -290,7 +291,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
               ]} />
             </fieldset>
           }
-          empty={{
+          empty={isLoading ? { icon: Syringe, title: 'Loading records…' } : {
             icon: Syringe,
             title: statusFilter ? `No ${RECORD_STATUS_META[statusFilter as keyof typeof RECORD_STATUS_META]?.label.toLowerCase()} records` : q.trim() ? 'No records match this search' : 'No vaccination records yet',
             description: canCreate
@@ -304,9 +305,9 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
               cell: (row) => {
                 const c = one(row.child)
                 return c ? (
-                  <span className="flex flex-col items-end sm:items-start">
-                    <span className="font-semibold text-brand-navy">{fullName(c)}</span>
-                    <span className="text-xs text-muted-foreground">{c.child_code ?? `#${c.child_id}`}</span>
+                  <span className="flex min-w-0 flex-col items-end sm:items-start">
+                    <span title={fullName(c)} className="line-clamp-2 break-words font-semibold text-brand-navy">{fullName(c)}</span>
+                    <span className="max-w-full truncate text-xs text-muted-foreground">{c.child_code ?? `#${c.child_id}`}</span>
                   </span>
                 ) : <span className="text-muted-foreground">—</span>
               },
@@ -315,52 +316,58 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
               key: 'vaccine', header: 'Vaccine', width: '24%', sortValue: (row) => vaccineLabel(one(row.vaccine)),
               cell: (row) => {
                 const comps = row.companions ?? []
+                const label = `${vaccineLabel(one(row.vaccine))} · Dose ${row.dose_number}`
+                const companionNames = (comps.length > 0 ? comps : row.status === 'PENDING' ? (one(row.vaccine)?.companions ?? []) : []).map((x) => one(x.item)?.item_name).filter(Boolean).join(', ')
+                const detail = [`Batch ${row.batch_number ?? '—'}`, companionNames && (comps.length > 0 ? `with ${companionNames}` : `${companionNames} on approval`), `by ${recorderName(one(row.recorder))}`].filter(Boolean).join(' · ')
                 return (
-                  <span className="flex flex-col items-end sm:items-start">
-                    <span className="font-medium">{vaccineLabel(one(row.vaccine))} · Dose {row.dose_number}</span>
-                    <span className="text-xs text-muted-foreground">
+                  <span className="flex min-w-0 flex-col items-end sm:items-start">
+                    <span title={label} className="max-w-full truncate font-medium">{label}</span>
+                    <span title={detail} className="max-w-full truncate text-xs text-muted-foreground">
                       Batch {row.batch_number ? (canTrace ? <Link href={`/inventory?tab=batches&batch_number=${encodeURIComponent(row.batch_number)}#batch-trace`} className="font-medium text-brand-blue hover:underline">{row.batch_number}</Link> : row.batch_number) : '—'}
-                      {comps.length > 0 && <> · with {comps.map((x) => one(x.item)?.item_name).filter(Boolean).join(', ')}</>}
-                      {comps.length === 0 && row.status === 'PENDING' && (one(row.vaccine)?.companions ?? []).length > 0 && <> · {(one(row.vaccine)?.companions ?? []).map((x) => one(x.item)?.item_name).filter(Boolean).join(', ')} on approval</>}
+                      {companionNames && <> · {comps.length > 0 ? `with ${companionNames}` : `${companionNames} on approval`}</>}
                       {' · by '}{recorderName(one(row.recorder))}
                     </span>
                   </span>
                 )
               },
             },
-            { key: 'date', header: 'Date given', width: '10%', sortValue: (row) => row.vaccination_date, cell: (row) => formatYmd(row.vaccination_date) },
-            { key: 'status', header: 'Status', width: '13%', sortValue: (row) => row.status, cell: (row) => (
-              <span className="flex flex-col items-end gap-1 sm:items-start">
+            { key: 'date', header: 'Date given', width: '8.5rem', className: 'whitespace-nowrap', sortValue: (row) => row.vaccination_date, cell: (row) => formatYmd(row.vaccination_date) },
+            { key: 'status', header: 'Status', width: '9.5rem', sortValue: (row) => row.status, cell: (row) => (
+              <span className="flex min-h-11 min-w-0 flex-col items-end gap-1 sm:items-start">
                 <StatusBadge status={row.status} tone={recordTone(row.status)} label={RECORD_STATUS_META[row.status].label} />
-                {needsCorrection(row.status) && row.review_remarks && <span title={row.review_remarks} className="max-w-[14rem] truncate text-xs text-muted-foreground">PHN: {row.review_remarks}</span>}
+                {needsCorrection(row.status) && row.review_remarks && <span title={row.review_remarks} className="max-w-full truncate text-xs text-muted-foreground">PHN: {row.review_remarks}</span>}
               </span>
             ) },
             {
-              key: 'next', header: 'Next schedule', width: '16%', sortValue: (row) => { const c = one(row.child); const n = c ? nextByChild.get(c.child_id) : undefined; return n ? doseDate(n) : null },
+              key: 'next', header: 'Next schedule', width: '10.5rem', sortValue: (row) => { const c = one(row.child); const n = c ? nextByChild.get(c.child_id) : undefined; return n ? doseDate(n) : null },
               cell: (row) => {
                 const c = one(row.child)
                 const n = c ? nextByChild.get(c.child_id) : undefined
                 if (c && !n && completedIds.has(c.child_id)) return <span className="text-sm font-medium text-good" title="Every routine dose given or past its age limit">Completed</span>
                 if (!c || !n) return <span className="text-muted-foreground" title={schedule.isLoading ? 'Loading the schedule…' : 'No missed or pending dose'}>—</span>
                 const missed = n.status === 'OVERDUE'
-                return <NextDose date={doseDate(n)} vaccine={n.vaccine_type} dose={n.dose_number} missed={missed} provisional={n.provisional} href={vaccinationProfileHref(c.child_id, missed ? n.vaccine_code : null)} />
+                // At most 3 lines in the fixed row height.
+                return <div className="max-h-14 overflow-hidden"><NextDose date={doseDate(n)} vaccine={n.vaccine_type} dose={n.dose_number} missed={missed} provisional={n.provisional} href={vaccinationProfileHref(c.child_id, missed ? n.vaccine_code : null)} /></div>
               },
             },
             {
-              key: 'actions', header: <span className="sr-only">Actions</span>, width: '19%',
+              key: 'actions', header: <span className="sr-only">Actions</span>, width: '14.5rem',
               cell: (row: RecordRow) => {
+                const reviewable = canReview && row.status === 'PENDING'
+                const correctable = !readOnly && row.status === 'NEEDS_CORRECTION' && (one(row.recorder)?.user_id === user?.id || canReview)
+                // One line in a fixed-width column: secondary actions are icon buttons with a name and title.
                 return (
-                  <div className="flex flex-wrap justify-end gap-2 sm:justify-start">
-                    {canReview && row.status === 'PENDING' && <>
+                  <div className="flex flex-nowrap justify-end gap-2 sm:justify-start">
+                    {reviewable && <>
                       <Button size="sm" onClick={() => openReview(row, 'APPROVE')}><CheckCircle2 size={14} aria-hidden="true" /> Approve</Button>
-                      <Button size="sm" variant="tonal" onClick={() => openReview(row, 'RETURN')}><Undo2 size={14} aria-hidden="true" /> Return for correction</Button>
+                      <Button size="sm" variant="tonal" onClick={() => openReview(row, 'RETURN')} aria-label="Return for correction" title="Return for correction"><Undo2 size={14} aria-hidden="true" /></Button>
                     </>}
                     {/* The recorder (or the reviewer) fixes a returned record and sends it back. */}
-                    {!readOnly && row.status === 'NEEDS_CORRECTION' && (one(row.recorder)?.user_id === user?.id || canReview) && (
+                    {correctable && (
                       <CorrectRecordButton record={row} title={`${vaccineLabel(one(row.vaccine))} dose ${row.dose_number}${one(row.child) ? ` for ${fullName(one(row.child)!)}` : ''}`} onDone={revalidateAfterDose} />
                     )}
                     {(row.status !== 'PENDING' || row.review_remarks) && (
-                      <RecordHistoryButton recordId={row.vaccination_record_id} title={`${vaccineLabel(one(row.vaccine))} dose ${row.dose_number}`} />
+                      <RecordHistoryButton compact={reviewable || correctable} recordId={row.vaccination_record_id} title={`${vaccineLabel(one(row.vaccine))} dose ${row.dose_number}`} />
                     )}
                   </div>
                 )
