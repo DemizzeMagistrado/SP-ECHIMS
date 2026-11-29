@@ -18,6 +18,11 @@ const MIN_BELOW = 200
 // The open panel's close function: opening another panel closes it first.
 let closeOpenPanel: (() => void) | null = null
 
+// When a press outside closes a panel, that same press must not also close what is underneath
+// (a modal's backdrop): Modal asks pressClosedPanel(timeStamp) before closing on its backdrop.
+let lastOutsidePress = Number.NEGATIVE_INFINITY
+export const pressClosedPanel = (timeStamp: number) => timeStamp - lastOutsidePress < 500
+
 export function FloatingPanel({ anchor, open, onClose, children, minWidth = 0, maxHeight = 320, width: fixedWidth, fit = false, className, id, sheetOnMobile = false, label }: {
   anchor: RefObject<HTMLElement | null>
   open: boolean
@@ -89,6 +94,7 @@ export function FloatingPanel({ anchor, open, onClose, children, minWidth = 0, m
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node
       if (panel.current?.contains(t) || anchor.current?.contains(t)) return
+      lastOutsidePress = e.timeStamp
       onClose()
     }
     document.addEventListener('pointerdown', onDown, true)

@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { Button } from './button'
 import { useConfirm } from './confirm-dialog'
+import { pressClosedPanel } from './floating-panel'
 import { cn } from '@/lib/utils'
 
 const SIZES = { sm: 'sm:max-w-md', md: 'sm:max-w-lg', form: 'sm:max-w-[640px]', lg: 'sm:max-w-2xl', wide: 'sm:max-w-[760px] sm:rounded-[18px]', xl: 'sm:max-w-4xl' }
@@ -128,7 +129,8 @@ export function Modal({
   return createPortal(
     <div
       className={cn('fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4', 'transition-colors duration-200 motion-reduce:transition-none', shown ? 'bg-[rgba(12,18,96,0.45)] backdrop-blur-[2px]' : 'bg-[rgba(12,18,96,0)]')}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) void requestClose() }}
+      // A press that only closed an open dropdown (FloatingPanel) leaves the modal open.
+      onMouseDown={(e) => { if (e.target === e.currentTarget && !pressClosedPanel(e.nativeEvent.timeStamp)) void requestClose() }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape' || e.defaultPrevented) return
         e.preventDefault() // ModalA11y skips handled keys
