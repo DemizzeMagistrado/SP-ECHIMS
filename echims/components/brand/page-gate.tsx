@@ -6,6 +6,14 @@ import { LogoLoader } from './logo-loader'
 import { afterPaint, useRefreshSignal } from './loader-state'
 
 type Report = (id: symbol, loading: boolean) => void
+
+// Was the last input a key? The loaded page's title shows its focus box after keyboard navigation
+// only; after a click or tap it gets data-quiet-focus (globals.css) and stays quiet.
+let viaKeyboard = false
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', () => { viaKeyboard = true }, true)
+  document.addEventListener('pointerdown', () => { viaKeyboard = false }, true)
+}
 const PendingContext = createContext<Report | null>(null)
 
 /** Holds the page (and the tab panel it is in) while `loading` is true. For data not loaded through SWR. */
@@ -70,6 +78,7 @@ export function PageGate({ children }: { children: ReactNode }) {
     const heading = box.current?.querySelector('h1')
     if (heading) {
       if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1')
+      heading.toggleAttribute('data-quiet-focus', !viaKeyboard)
       heading.focus({ preventScroll: true })
     }
     setAnnounce(`${heading?.textContent?.trim() || document.title} loaded`)
