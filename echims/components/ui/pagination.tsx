@@ -65,14 +65,15 @@ export function usePagination<T>(rows: T[], pageSize = PAGE_SIZE, control?: { pa
  *  full") and kept as the tallest seen, since a short page cannot be measured.
  *  shortcut: that default only grows (a wide-to-narrow resize stays tall), reset on remount.
  *  With `measure` (e.g. collapsedRowsHeight, which works on any page and ignores open rows): the
- *  exact current value, re-measured after every render and on resize, so it also shrinks. */
+ *  exact current value, re-measured after every render and on resize, so it also shrinks; a 0
+ *  (nothing to measure, e.g. an empty result) keeps the last value. */
 export function useStableHeight(enabled: boolean, canMeasure = true, measure?: (el: HTMLElement) => number) {
   const [area, setArea] = useState<HTMLElement | null>(null)
   const [height, setHeight] = useState(0)
   useEffect(() => {
     if (!enabled || !area || !canMeasure) return
     // observe() reports the current size right away, so this also measures after each render.
-    const observer = new ResizeObserver(() => setHeight((h) => measure ? Math.ceil(measure(area)) : Math.max(h, area.offsetHeight)))
+    const observer = new ResizeObserver(() => setHeight((h) => measure ? Math.ceil(measure(area)) || h : Math.max(h, area.offsetHeight)))
     observer.observe(area)
     return () => observer.disconnect()
   })

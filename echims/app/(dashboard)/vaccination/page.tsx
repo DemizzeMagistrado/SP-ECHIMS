@@ -271,6 +271,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
           refreshing={refreshing}
           mobile="cards"
           stableHeight
+          minWidth={960}
           page={page}
           onPageChange={setPage}
           onRowClick={(row) => { const c = one(row.child); if (c) router.push(vaccinationProfileHref(c.child_id)) }}
@@ -299,7 +300,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
           }}
           columns={[
             {
-              key: 'child', header: 'Child', sortValue: (row) => { const c = one(row.child); return c ? fullName(c) : '' },
+              key: 'child', header: 'Child', width: '18%', sortValue: (row) => { const c = one(row.child); return c ? fullName(c) : '' },
               cell: (row) => {
                 const c = one(row.child)
                 return c ? (
@@ -311,7 +312,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
               },
             },
             {
-              key: 'vaccine', header: 'Vaccine', sortValue: (row) => vaccineLabel(one(row.vaccine)),
+              key: 'vaccine', header: 'Vaccine', width: '24%', sortValue: (row) => vaccineLabel(one(row.vaccine)),
               cell: (row) => {
                 const comps = row.companions ?? []
                 return (
@@ -327,15 +328,15 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
                 )
               },
             },
-            { key: 'date', header: 'Date given', sortValue: (row) => row.vaccination_date, cell: (row) => formatYmd(row.vaccination_date) },
-            { key: 'status', header: 'Status', sortValue: (row) => row.status, cell: (row) => (
+            { key: 'date', header: 'Date given', width: '10%', sortValue: (row) => row.vaccination_date, cell: (row) => formatYmd(row.vaccination_date) },
+            { key: 'status', header: 'Status', width: '13%', sortValue: (row) => row.status, cell: (row) => (
               <span className="flex flex-col items-end gap-1 sm:items-start">
                 <StatusBadge status={row.status} tone={recordTone(row.status)} label={RECORD_STATUS_META[row.status].label} />
                 {needsCorrection(row.status) && row.review_remarks && <span title={row.review_remarks} className="max-w-[14rem] truncate text-xs text-muted-foreground">PHN: {row.review_remarks}</span>}
               </span>
             ) },
             {
-              key: 'next', header: 'Next schedule', className: 'w-48', sortValue: (row) => { const c = one(row.child); const n = c ? nextByChild.get(c.child_id) : undefined; return n ? doseDate(n) : null },
+              key: 'next', header: 'Next schedule', width: '16%', sortValue: (row) => { const c = one(row.child); const n = c ? nextByChild.get(c.child_id) : undefined; return n ? doseDate(n) : null },
               cell: (row) => {
                 const c = one(row.child)
                 const n = c ? nextByChild.get(c.child_id) : undefined
@@ -346,7 +347,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
               },
             },
             {
-              key: 'actions', header: <span className="sr-only">Actions</span>,
+              key: 'actions', header: <span className="sr-only">Actions</span>, width: '19%',
               cell: (row: RecordRow) => {
                 return (
                   <div className="flex flex-wrap justify-end gap-2 sm:justify-start">

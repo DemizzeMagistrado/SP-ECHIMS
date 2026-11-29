@@ -140,32 +140,37 @@ export default function ChildHealthPage() {
   }
 
   const columns: Column<Child>[] = [
-    { key: 'id', header: 'Child ID', headerExtra: <InfoTip label="About Child ID">{CHILD_ID_HELP}</InfoTip>, cell: (c) => <span className="font-mono text-xs font-semibold text-brand-navy">{c.id}</span>, sortValue: (c) => c.id, className: 'whitespace-nowrap' },
+    { key: 'id', header: 'Child ID', headerExtra: <InfoTip label="About Child ID">{CHILD_ID_HELP}</InfoTip>, cell: (c) => <span className="font-mono text-xs font-semibold text-brand-navy">{c.id}</span>, sortValue: (c) => c.id, className: 'whitespace-nowrap', width: '14%' },
     {
-      key: 'name', header: 'Name', sortValue: (c) => c.name, className: 'w-[26%]',
+      key: 'name', header: 'Name', sortValue: (c) => c.name, width: '24%',
+      // One line on desktop (full name on hover and on the profile); two on phone cards, always
+      // reserved so every card is the same height.
       cell: (c) => (
-        <Link href={`/child-profiling/children/${c.child_id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-brand-navy underline-offset-4 hover:underline">
+        <Link href={`/child-profiling/children/${c.child_id}`} onClick={(e) => e.stopPropagation()} title={c.name} className="line-clamp-2 min-h-10 break-words font-medium text-brand-navy underline-offset-4 hover:underline sm:line-clamp-1 sm:min-h-0">
           {c.name}
         </Link>
       ),
     },
-    { key: 'age', header: 'Age', cell: (c) => `${Math.max(0, monthsOld(c.dob))} mos`, sortValue: (c) => monthsOld(c.dob), align: 'right', className: 'whitespace-nowrap' },
-    { key: 'barangay', header: 'Barangay', cell: (c) => barangayName(c.barangay), sortValue: (c) => barangayName(c.barangay) },
+    { key: 'age', header: 'Age', cell: (c) => `${Math.max(0, monthsOld(c.dob))} mos`, sortValue: (c) => monthsOld(c.dob), align: 'right', className: 'whitespace-nowrap', width: '8%' },
+    { key: 'barangay', header: 'Barangay', cell: (c) => <span title={barangayName(c.barangay)} className="block truncate">{barangayName(c.barangay)}</span>, sortValue: (c) => barangayName(c.barangay), width: '16%' },
     {
-      key: 'fsn', header: 'FSN / Household', headerExtra: <InfoTip label="About the Family Serial Number (FSN)" align="end">{FSN_HELP}</InfoTip>, sortValue: (c) => c.familySerialNo,
+      key: 'fsn', header: 'FSN / Household', headerExtra: <InfoTip label="About the Family Serial Number (FSN)" align="end">{FSN_HELP}</InfoTip>, sortValue: (c) => c.familySerialNo, width: '18%',
+      // Always two lines (the HH line is reserved when empty), so rows keep one height.
       cell: (c) => (
-        <div>
+        <div className="flex flex-col items-end sm:items-start">
+          <span className="flex h-6 max-w-full items-center">
           {c.familySerialNo ? (
             <button type="button" title="Show this household's children" onClick={(e) => { e.stopPropagation(); setSearch(c.familySerialNo) }}
               className="font-mono text-xs text-brand-navy underline-offset-4 hover:underline">{c.familySerialNo}</button>
           ) : c.householdMissing
             ? <StatusBadge status="household-missing" tone="warn" label="Household not assigned" />
             : <span className="text-muted-foreground">—</span>}
-          {c.householdNo && <span className="block text-xs text-muted-foreground">HH {c.householdNo}</span>}
+          </span>
+          <span className="block h-4 max-w-full truncate text-xs leading-4 text-muted-foreground">{c.householdNo ? `HH ${c.householdNo}` : '\u00a0'}</span>
         </div>
       ),
     },
-    { key: 'status', header: 'Status', cell: (c) => <StatusBadge status={c.status ?? 'ACTIVE'} tone={childStatusTone(c.status)} />, sortValue: (c) => c.status, className: 'whitespace-nowrap' },
+    { key: 'status', header: 'Status', cell: (c) => <StatusBadge status={c.status ?? 'ACTIVE'} tone={childStatusTone(c.status)} />, sortValue: (c) => c.status, className: 'whitespace-nowrap', width: '12%' },
   ]
 
   if (!isReady) return <LogoLoader label="Loading child profiling…" />
@@ -247,6 +252,7 @@ export default function ChildHealthPage() {
         <TabPanel tabKey={view}>
         <DataTable
           stableHeight
+          minWidth={720}
           rows={filtered}
           columns={columns}
           rowKey={(c) => c.child_id}

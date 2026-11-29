@@ -7,7 +7,7 @@
 //     { key: 'qty', header: 'Qty', cell: (r) => r.qty, sortValue: (r) => r.qty, align: 'right' },
 //   ]} empty={{ title: 'No stock yet', description: '…' }} toolbar={<SearchInput … />} />
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react'
 import { EmptyState } from './empty-state'
 import { PAGE_SIZE, Pagination, usePagination, useStableHeight } from './pagination'
@@ -23,6 +23,8 @@ export type Column<T> = {
   sortValue?: (row: T) => string | number | null | undefined
   align?: 'left' | 'right'
   className?: string
+  /** e.g. '24%'; with any width set the table uses table-layout: fixed (widths stay put across pages). */
+  width?: string
 }
 
 type Props<T> = {
@@ -41,9 +43,11 @@ type Props<T> = {
   pageSize?: number
   /** scroll = horizontal scroll on narrow screens; cards = one card per row below sm. */
   mobile?: 'scroll' | 'cards'
-  /** Keep the rows area as tall as a full page on every page (short last page = blank space), so
-   *  the pagination bar stays put at the bottom of the card. */
+  /** Keep the rows area as tall as a full page (header + tallest row × page size, re-measured so it
+   *  also shrinks) on every page, a one-page result and the empty state, so the pager stays put. */
   stableHeight?: boolean
+  /** Fixed layout only (a column has a width): narrower screens scroll instead of squeezing. */
+  minWidth?: number
   /** Controlled page (0-based), e.g. kept in useSessionState so Back returns to it. */
   page?: number
   onPageChange?: (page: number) => void
@@ -51,7 +55,7 @@ type Props<T> = {
 }
 
 export function DataTable<T>({
-  rows, columns, rowKey, caption, toolbar, empty, refreshing = false, onRowClick, rowLabel, pageSize = PAGE_SIZE, mobile = 'scroll', stableHeight = false, page, onPageChange, className,
+  rows, columns, rowKey, caption, toolbar, empty, refreshing = false, onRowClick, rowLabel, pageSize = PAGE_SIZE, mobile = 'scroll', stableHeight = false, minWidth, page, onPageChange, className,
 }: Props<T>) {
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null)
 
@@ -92,9 +96,17 @@ export function DataTable<T>({
   const control = useMemo(() => (page !== undefined && onPageChange ? { page, onPageChange } : undefined), [page, onPageChange])
   const { visible, setPage, bindList, listStyle, props: pagerProps } = usePagination(sorted, Math.min(pageSize, PAGE_SIZE), control)
 
-  // stableHeight: every page gets the height of a full page (shared with card lists).
-  const { bindArea: setArea, height: areaMin } = useStableHeight(stableHeight, visible.length >= pagerProps.pageSize)
-  const areaStyle = stableHeight ? (pagerProps.pageCount > 1 && areaMin ? { minHeight: areaMin } : undefined) : listStyle
+  // stableHeight: header + tallest visible row (or phone card) × page size, so it works on any page
+  // and follows a resize; the empty state keeps the last value (measure returns 0).
+  const size = pagerProps.pageSize
+  const fullPage = useCallback((area: HTMLElement) => {
+    const items = [...area.querySelectorAll<HTMLElement>('tbody > tr, ul[data-cards] > li')].filter((el) => el.offsetHeight)
+    if (!items.length) return 0
+    return (area.querySelector('thead')?.offsetHeight ?? 0) + Math.max(...items.map((el) => el.offsetHeight)) * size
+  }, [size])
+  const { bindArea: setArea, height: areaMin } = useStableHeight(stableHeight, true, fullPage)
+  const areaStyle = stableHeight ? (areaMin ? { minHeight: areaMin } : undefined) : listStyle
+  const fixed = columns.some((c) => c.width)
 
   const toggle = (key: string) => {
     setSort((s) => (s?.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : null))
@@ -108,15 +120,16 @@ export function DataTable<T>({
     <div className={cn('overflow-hidden rounded-2xl border border-brand-line shadow-sm', !stableHeight && 'bg-white', className)}>
       {toolbar && <div className="flex flex-col gap-3 border-b border-brand-line bg-white p-4 md:flex-row md:items-center">{toolbar}</div>}
 
-      {rows.length === 0 ? (
-        <EmptyState {...(empty ?? { title: 'Nothing to show yet' })} className={cn('bg-white', empty?.className)} />
-      ) : (
-        <div ref={bindList} className={cn('scroll-mt-4 transition-opacity duration-200', refreshing && 'opacity-60')} aria-busy={refreshing || undefined}>
-          <div ref={setArea} style={areaStyle}>
+      <div ref={bindList} className={cn('scroll-mt-4 transition-opacity duration-200', refreshing && 'opacity-60')} aria-busy={refreshing || undefined}>
+        <div ref={setArea} style={areaStyle} className={cn(stableHeight && 'flex flex-col')}>
+        {rows.length === 0 ? (
+          <EmptyState {...(empty ?? { title: 'Nothing to show yet' })} className={cn('flex-1 bg-white', empty?.className)} />
+        ) : (<>
           {/* Sticky header: the scroll box is capped in height so the header has something to stick to. */}
           <div className={cn('scroll-subtle max-h-[70vh] overflow-auto bg-white', mobile === 'cards' && 'hidden sm:block')}>
-            <table className="w-full border-separate border-spacing-0 text-sm">
+            <table className={cn('w-full border-separate border-spacing-0 text-sm', fixed && 'table-fixed')} style={fixed && minWidth ? { minWidth } : undefined}>
               {caption && <caption className="sr-only">{caption}</caption>}
+              {fixed && <colgroup>{columns.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}{onRowClick && <col style={{ width: '4rem' }} />}</colgroup>}
               <thead>
                 <tr>
                   {columns.map((c) => {
@@ -165,7 +178,7 @@ export function DataTable<T>({
           </div>
 
           {mobile === 'cards' && (
-            <ul className="divide-y divide-brand-line bg-white sm:hidden">
+            <ul data-cards className="divide-y divide-brand-line bg-white sm:hidden">
               {visible.map((row) => (
                 <li key={rowKey(row)} {...rowProps(row)} className={cn('relative space-y-1.5 p-4', onRowClick && cn(openable, 'pr-10'))}>
                   {onRowClick && <ChevronRight size={18} aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-muted group-hover:text-primary" />}
@@ -179,11 +192,10 @@ export function DataTable<T>({
               ))}
             </ul>
           )}
-
-          </div>
-          {pageSize > 0 && <Pagination {...pagerProps} label="Table pages" />}
+        </>)}
         </div>
-      )}
+        {pageSize > 0 && <Pagination {...pagerProps} label="Table pages" />}
+      </div>
     </div>
   )
 }
