@@ -92,7 +92,17 @@ export function TopNav() {
   const loadController = useRef<AbortController | null>(null)
   const mutationBusy = useRef(false)
 
+  // Full page loads (offline shell, or navigating while offline) remount this bar with a count of 0.
+  // Start from the last count this tab saw for this account so the bell doesn't go blank until (or
+  // unless) /api/notifications answers. Seeded here, not in useState, so hydration still matches.
+  const countKey = user?.id ? `echims-unread-count:${user.id}` : null
+  const seeded = useRef<string | null>(null)
   const loadNotifications = useCallback(async () => {
+    if (countKey && seeded.current !== countKey) {
+      seeded.current = countKey
+      const saved = Number(sessionStorage.getItem(countKey))
+      if (Number.isSafeInteger(saved) && saved > 0) setUnreadCount(saved)
+    }
     loadController.current?.abort()
     const controller = new AbortController()
     loadController.current = controller
@@ -103,13 +113,14 @@ export function TopNav() {
       if (controller.signal.aborted) return
       setNotifications(data.notifications ?? [])
       setUnreadCount(data.unreadCount ?? 0)
+      if (countKey) sessionStorage.setItem(countKey, String(data.unreadCount ?? 0))
     } catch (err) {
       if (controller.signal.aborted) return
       setError(err instanceof Error ? err.message : 'Unable to load notifications.')
     } finally {
       if (!controller.signal.aborted) setLoading(false)
     }
-  }, [])
+  }, [countKey])
 
   useEffect(() => {
     function refresh() {
