@@ -47,6 +47,10 @@
   --color-risk-soft: var(--tone-risk-soft);
   --color-healthy: var(--tone-healthy);
   --color-healthy-soft: var(--tone-healthy-soft);
+  --color-atrisk: var(--tone-atrisk);
+  --color-atrisk-soft: var(--tone-atrisk-soft);
+  --color-atrisk-line: var(--tone-atrisk-line);
+  --color-atrisk-mark: var(--tone-atrisk-mark);
   --font-display: var(--font-jakarta), system-ui, Helvetica, Arial, sans-serif;
   --font-sans: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
   --font-serif: var(--font-caslon), Georgia, 'Times New Roman', serif;
@@ -135,6 +139,12 @@
   --tone-risk-soft: #E6E2FA;
   --tone-healthy: #17694C;
   --tone-healthy-soft: #DDF1E8;
+  /* "At risk" (nutrition), everywhere: orange, between warn amber and danger red. Text on soft 4.88:1;
+     mark = markers / chart fills / legend dots (3.56:1 on white). */
+  --tone-atrisk: #B93E0A;
+  --tone-atrisk-soft: #FFEDD5;
+  --tone-atrisk-line: #FDBA74;
+  --tone-atrisk-mark: #EA580C;
   --background: #CAF0F8;
   --foreground: #03045E;
   --card: #FFFFFF;

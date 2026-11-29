@@ -385,7 +385,8 @@ function LegendRow({ color, label }: { color: string; label: string }) {
   )
 }
 // ── Child markers ─────────────────────────────────────────────────────────────────────────────
-const FOLLOW_UP_COLOR = { missed: '#C0392B', at_risk: '#B9770E', none: '#03045E' } as const
+// Hex, not var(): Leaflet sets these as SVG fill attributes. at_risk = --tone-atrisk-mark (globals.css).
+const FOLLOW_UP_COLOR = { missed: '#C0392B', at_risk: '#EA580C', none: '#03045E' } as const
 const markerColor = (c: ChildPoint) => FOLLOW_UP_COLOR[c.follow_up ?? 'none']
 
 /** Groups pins that fall within ~48px of each other at the current zoom into one cluster. */
@@ -440,7 +441,7 @@ function ChildPopup({ c }: { c: ChildPoint }) {
       {c.child_code !== undefined && <div className="text-xs">Child ID: <span className="font-mono font-semibold">{c.child_code ?? '—'}</span></div>}
       {c.family_serial_no !== undefined && <div className="text-xs">FSN: <span className="font-mono font-semibold">{c.family_serial_no ?? '—'}</span></div>}
       {c.status && <div className="text-xs">Status: {c.status.charAt(0) + c.status.slice(1).toLowerCase()}</div>}
-      {c.follow_up && <div className="text-xs font-semibold" style={{ color: markerColor(c) }}>{c.follow_up === 'missed' ? 'Missed vaccine dose' : 'Nutrition at risk'}</div>}
+      {c.follow_up && <div className="text-xs font-semibold" style={{ color: c.follow_up === 'at_risk' ? 'var(--tone-atrisk)' : markerColor(c) }}>{c.follow_up === 'missed' ? 'Missed vaccine dose' : 'Nutrition at risk'}</div>}
       <div className="text-xs text-gray-500">{c.barangay_name}{c.municipality ? `, ${c.municipality}` : ''}</div>
       {c.href && <Link href={c.href} className="mt-1 inline-block text-xs font-semibold text-[#0077B6] underline">View profile</Link>}
     </div>

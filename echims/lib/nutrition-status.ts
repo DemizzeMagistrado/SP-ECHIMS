@@ -9,10 +9,11 @@ const code = (value: string | null | undefined) => String(value ?? '').trim().to
 const TONE: Record<string, StatusTone> = {
   NORMAL: 'healthy', NOT_UNDERWEIGHT: 'healthy', NOT_STUNTED: 'healthy', HEALTHY: 'healthy', NO_ACUTE_CRITERIA_IDENTIFIED: 'healthy',
   NO_FLAGGED_INDICATORS: 'healthy', NO_LOW_MUAC: 'healthy',
-  UNDERWEIGHT: 'warn', MAM: 'warn', MODERATE_ACUTE_MALNUTRITION: 'warn', AT_RISK: 'warn', NEEDS_VERIFICATION: 'warn', THIN: 'warn', THINNESS: 'warn',
+  UNDERWEIGHT: 'warn', MAM: 'warn', MODERATE_ACUTE_MALNUTRITION: 'warn', NEEDS_VERIFICATION: 'warn', THIN: 'warn', THINNESS: 'warn',
   STUNTED: 'nutrition',
   WASTED: 'severe', WASTING: 'severe', SAM: 'severe', SEVERE_ACUTE_MALNUTRITION: 'severe', INFANT_URGENT_REVIEW: 'severe',
   POSSIBLE_RISK_OF_OVERWEIGHT: 'risk',
+  AT_RISK: 'atRisk',
   OVERWEIGHT: 'info', OBESE: 'info', OBESITY: 'info',
 }
 
@@ -28,13 +29,13 @@ export const NUTRITION_TONE_COLOR: Record<StatusTone, string> = {
   good: 'var(--tone-good)', warn: 'var(--tone-warn)', danger: 'var(--tone-danger)',
   nutrition: 'var(--tone-nutrition)', info: 'var(--brand-blue)', neutral: '#94A3B8',
   severe: 'var(--tone-severe)', risk: 'var(--tone-risk)', healthy: 'var(--tone-healthy)',
-  review: 'var(--tone-review)',
+  review: 'var(--tone-review)', atRisk: 'var(--tone-atrisk-mark)',
 }
 
 /** Text colour for a classification shown inline (same tones as the badges): severe red, review amber,
  *  risk violet, normal green, overweight link-blue, stunted nutrition violet; other codes stay ink. */
 export function nutritionToneText(value: string | null | undefined) {
-  return ({ severe: 'text-severe', warn: 'text-review', risk: 'text-risk', healthy: 'text-healthy', info: 'text-link', nutrition: 'text-nutrition' } as Partial<Record<StatusTone, string>>)[nutritionTone(value)] ?? 'text-brand-navy'
+  return ({ severe: 'text-severe', warn: 'text-review', risk: 'text-risk', healthy: 'text-healthy', info: 'text-link', nutrition: 'text-nutrition', atRisk: 'text-atrisk' } as Partial<Record<StatusTone, string>>)[nutritionTone(value)] ?? 'text-brand-navy'
 }
 
 /** Child profile opened at the Nutrition history section (lands like the NIP links). */

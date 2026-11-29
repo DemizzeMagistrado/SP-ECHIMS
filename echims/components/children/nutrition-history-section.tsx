@@ -80,7 +80,7 @@ function LatestAssessment({ assessment }: { assessment: HistoryAssessment }) {
   return <div className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h3 className="font-semibold">Latest Nutritional Assessment</h3><p className="mt-1 text-sm text-muted-foreground">Assessment #{assessment.assessment_id} · {dateLabel(assessment.assessment_date)}</p></div>
-      <StatusBadge status="nutrition" tone={risk === true ? 'danger' : risk === false ? 'good' : 'warn'} label={risk === true ? 'Nutrition: At risk' : risk === false ? 'Nutrition: No recorded risk' : 'Nutrition: Needs review'} />
+      <StatusBadge status="nutrition" tone={risk === true ? 'atRisk' : risk === false ? 'good' : 'warn'} label={risk === true ? 'Nutrition: At risk' : risk === false ? 'Nutrition: No recorded risk' : 'Nutrition: Needs review'} />
     </div>
     {verificationLabel(assessment.verification_status) && <p className="text-sm font-semibold text-brand-navy">{verificationLabel(assessment.verification_status)}</p>}
     <p className="text-sm text-muted-foreground">{risk === true ? 'The latest saved assessment is flagged for nutrition follow-up. Review its classifications and related alerts.' : risk === false ? 'The latest saved assessment has no recorded nutritional risk. This describes that assessment only.' : 'The stored risk result is unavailable or incomplete. A normal result is not assumed.'}</p>

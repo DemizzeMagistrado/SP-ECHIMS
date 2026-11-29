@@ -33,7 +33,7 @@ export function FilterCard({ children, refresh, extra, below, wide, flush }: {
   )
 }
 
-const COUNT_TONE = { severe: 'text-severe', review: 'text-review', good: 'text-good', info: 'text-[#035C8C]', muted: 'text-brand-muted' } as const
+const COUNT_TONE = { severe: 'text-severe', review: 'text-review', good: 'text-good', info: 'text-[#035C8C]', muted: 'text-brand-muted', atRisk: 'text-atrisk' } as const
 type CountItem = { label: string; value: number | string; tone?: keyof typeof COUNT_TONE; key?: string; hint?: ReactNode }
 const COUNT_GRID: Record<number, string> = {
   3: 'grid-cols-1 sm:grid-cols-3',

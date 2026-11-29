@@ -229,7 +229,7 @@ export function MyBarangayWidget({ style, size = 'tall' }: WidgetProps) {
             <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
               <div><dt className="text-brand-muted">Children</dt><dd className="text-xl font-semibold tabular-nums">{b.children.toLocaleString()}</dd></div>
               <div><dt className="text-brand-muted">Missed</dt><dd className={`text-xl font-semibold tabular-nums ${b.overdue ? 'text-danger' : ''}`}>{b.overdue.toLocaleString()}</dd></div>
-              <div><dt className="text-brand-muted">At risk</dt><dd className={`text-xl font-semibold tabular-nums ${b.at_risk ? 'text-nutrition' : ''}`}>{b.at_risk.toLocaleString()}</dd></div>
+              <div><dt className="text-brand-muted">At risk</dt><dd className={`text-xl font-semibold tabular-nums ${b.at_risk ? 'text-atrisk' : ''}`}>{b.at_risk.toLocaleString()}</dd></div>
             </dl>
           </li>
         ))}

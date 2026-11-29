@@ -55,7 +55,7 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
         refresh={refresh}
         extra={<Checkbox label="Worsened only" checked={worsenedOnly} onChange={(event) => setWorsenedOnly(event.target.checked)} />}
         below={<CountsStrip label="Risk counts" items={[
-          { label: 'At-risk children', value: counts!.at_risk },
+          { label: 'At-risk children', value: counts!.at_risk, tone: 'atRisk' },
           { label: 'Critical', value: counts!.critical, tone: 'severe' },
           { label: 'High priority', value: counts!.high, tone: 'review' },
           { label: 'Worsened', value: counts!.worsened, tone: 'severe' },

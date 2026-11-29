@@ -117,7 +117,7 @@ const quickActions: Record<UserRole, (QuickAction & { module: string })[]> = {
   ],
 }
 
-type Tone = 'danger' | 'warn' | 'nutrition' | 'neutral' | 'brand' | 'good'
+type Tone = 'danger' | 'warn' | 'nutrition' | 'atRisk' | 'neutral' | 'brand' | 'good'
 // info = a plain count (no follow-up), so no accent bar and no "nothing to follow up" note.
 type AttentionItem = { label: string; value: (m: Metrics) => number; note: (m: Metrics) => string; href: string; tone: Tone; icon: ReactNode; info?: boolean }
 
@@ -162,7 +162,7 @@ export function DashboardOverview() {
   const attention = ([
     can('Vaccination') && { label: 'Missed vaccinations', value: (x) => x.vaccinations_overdue, note: () => 'Past their due date', href: '/vaccination/schedule?status=missed', tone: 'danger', icon: <AlertTriangle size={19} strokeWidth={1.75} /> },
     can('Vaccination') && { label: 'Due in 14 days', value: (x) => x.vaccinations_due_soon, note: () => 'Remind guardians early', href: '/vaccination/schedule', tone: 'warn', icon: <CalendarClock size={19} strokeWidth={1.75} /> },
-    can('Nutritional Assessment') && { label: 'At nutritional risk', value: (x) => x.at_risk_children, note: (x) => x.children > 0 ? `${Math.round((x.at_risk_children / x.children) * 100)}% of registered children` : 'From latest assessments', href: '/nutrition', tone: 'nutrition', icon: <Apple size={19} strokeWidth={1.75} /> },
+    can('Nutritional Assessment') && { label: 'At nutritional risk', value: (x) => x.at_risk_children, note: (x) => x.children > 0 ? `${Math.round((x.at_risk_children / x.children) * 100)}% of registered children` : 'From latest assessments', href: '/nutrition', tone: 'atRisk', icon: <Apple size={19} strokeWidth={1.75} /> },
     can('Inventory') && { label: 'Low-stock items', value: (x) => x.low_stock_items, note: () => '10 or fewer on hand', href: '/inventory', tone: 'neutral', icon: <Boxes size={19} strokeWidth={1.75} /> },
   ] as (AttentionItem | false)[]).filter(Boolean) as AttentionItem[]
   // Roles with fewer than four follow-up cards get period counts from modules they use.
@@ -216,7 +216,7 @@ export function DashboardOverview() {
           <>
             {showCoverage && <Donut percentage={vaccPct} label="Vaccine coverage" color="var(--tone-good)" size={104} />}
             {showNutritionDonut && (nb && nb.total > 0 ? (
-              <Donut percentage={Math.round((nb.at_risk / nb.total) * 100)} label={`At risk · ${nb.at_risk} of ${nb.total}`} color="var(--tone-nutrition)" size={104} />
+              <Donut percentage={Math.round((nb.at_risk / nb.total) * 100)} label={`At risk · ${nb.at_risk} of ${nb.total}`} color="var(--tone-atrisk-mark)" size={104} />
             ) : (
               <EmptyState icon={Apple} title="No assessments yet" description="Nutrition risk appears after the first assessment." className="rounded-xl bg-brand-ice/60 !py-4" />
             ))}
@@ -346,6 +346,7 @@ const TONE: Record<Tone, { icon: string; bar: string }> = {
   danger: { icon: 'bg-danger-soft text-danger', bar: 'bg-danger' },
   warn: { icon: 'bg-warn-soft text-warn', bar: 'bg-warn' },
   nutrition: { icon: 'bg-nutrition-soft text-nutrition', bar: 'bg-nutrition' },
+  atRisk: { icon: 'bg-atrisk-soft text-atrisk', bar: 'bg-atrisk-mark' },
   neutral: { icon: 'bg-brand-ice text-brand-navy', bar: 'bg-brand-navy' },
   brand: { icon: 'bg-brand-ice text-brand-blue', bar: 'bg-brand-sky' },
   good: { icon: 'bg-good-soft text-good', bar: 'bg-good' },

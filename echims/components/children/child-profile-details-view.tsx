@@ -124,7 +124,7 @@ function titleCase(value: string | null | undefined) {
   if (!value) return "—";
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
-type Tone = "default" | "success" | "warning" | "danger";
+type Tone = "default" | "success" | "warning" | "danger" | "atRisk";
 function classificationCode(value: string | null | undefined) {
   return String(value ?? "")
     .trim()
@@ -220,9 +220,8 @@ function nutritionSummary(record: Assessment | null): {
   if (record.is_at_risk === true)
     return {
       label: "Nutrition: At risk",
-      tone: codes.some((code) => urgentNutritionCodes.has(code))
-        ? "danger"
-        : "warning",
+      // Always the At risk orange; urgent classifications (SAM…) keep their own severe chips below.
+      tone: "atRisk",
       detail: codes.includes("NOT_INTERPRETABLE_EDEMA")
         ? "The saved assessment is flagged for nutrition follow-up. Weight-based indicators are recorded as not interpretable because of edema."
         : "The latest saved assessment is flagged for nutrition follow-up. Review its classifications and related alerts.",
@@ -244,7 +243,7 @@ function nutritionSummary(record: Assessment | null): {
     reasons: [],
   };
 }
-const badgeTone = { danger: "danger", warning: "warn", success: "good", default: "neutral" } as const;
+const badgeTone = { danger: "danger", warning: "warn", success: "good", default: "neutral", atRisk: "atRisk" } as const;
 /** Latest assessment summary for the Child Information card: date, each indicator, comments. */
 function LatestNutrition({ record, canAdd, canOpenModule, onOpenHistory }: { record: Assessment | null; canAdd: boolean; canOpenModule: boolean; onOpenHistory?: () => void }) {
   const indicators: [string, string | null | undefined][] = record ? [

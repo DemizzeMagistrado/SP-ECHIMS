@@ -302,7 +302,7 @@ export default function GeospatialMapPage() {
                             <span className="block text-xs text-muted-foreground">{r.total} {r.total === 1 ? 'child' : 'children'}</span>
                           </span>
                           {r.missed > 0 && <StatusBadge status="missed" tone="danger" label={`${r.missed} missed`} />}
-                          {r.atRisk > 0 && <StatusBadge status="at-risk" tone="warn" label={`${r.atRisk} at risk`} />}
+                          {r.atRisk > 0 && <StatusBadge status="at-risk" label={`${r.atRisk} at risk`} />}
                         </button>
                       </li>
                     ))}

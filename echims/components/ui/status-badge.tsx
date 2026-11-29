@@ -15,6 +15,8 @@ const TONES = {
   severe: 'bg-severe-soft text-severe ring-severe/20 [&_svg]:text-severe-icon',
   risk: 'bg-risk-soft text-risk ring-risk/20',
   healthy: 'bg-healthy-soft text-healthy ring-healthy/20',
+  // "At risk" (nutrition) only: orange, distinct from warn amber and danger red.
+  atRisk: 'bg-atrisk-soft text-atrisk ring-atrisk-line',
   // Needs review / high priority / pending (amber, the nutrition review token).
   review: 'bg-review-soft text-review ring-review-line/40',
 } as const
@@ -26,8 +28,9 @@ const STATUS_TONE: Record<string, StatusTone> = {
   synced: 'good', done: 'good', resolved: 'good', 'in-stock': 'good', sent: 'good', delivered: 'good', validated: 'good',
   pending: 'warn', 'due-soon': 'warn', due: 'warn', 'low-stock': 'warn', duplicate: 'warn', 'needs-revision': 'warn',
   review: 'warn', draft: 'warn', uncertain: 'warn', queued: 'warn',
-  rejected: 'danger', overdue: 'danger', 'at-risk': 'danger', expired: 'danger', error: 'danger', failed: 'danger',
+  rejected: 'danger', overdue: 'danger', expired: 'danger', error: 'danger', failed: 'danger',
   critical: 'danger', blocked: 'danger', 'out-of-stock': 'danger', suspended: 'danger',
+  'at-risk': 'atRisk',
   upcoming: 'info', scheduled: 'info', ongoing: 'info', 'in-progress': 'info', new: 'info', open: 'info',
   cancelled: 'neutral', canceled: 'neutral', skipped: 'neutral', inactive: 'neutral', unknown: 'neutral', closed: 'neutral',
 }
