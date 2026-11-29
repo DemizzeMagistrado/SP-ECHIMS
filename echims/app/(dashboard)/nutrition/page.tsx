@@ -36,6 +36,7 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { toast } from '@/components/ui/toast'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { canPerform, type UserRole } from '@/lib/echims-data'
+import { formatChildId } from '@/lib/formatters'
 import { MUAC_SOFT_WARNING, muacUnusual, nutritionFlagClass, nutritionLabel, nutritionProfileHref, nutritionTone, verificationLabel, type VerificationStatus } from '@/lib/nutrition-status'
 import { reportSync } from '@/lib/offline/refresh'
 type Relation<T> = T | T[] | null;
@@ -57,6 +58,8 @@ type ChildProfile = { ethnicity: string | null };
 type Child = {
   profile?: ChildProfile | null;
   child_id: number;
+  child_code?: string | null;
+  registration_date?: string | null;
   first_name: string;
   middle_name: string | null;
   last_name: string;
@@ -883,7 +886,7 @@ function ClassificationList({
           <tbody>
             {items.map((item, i) => (
               <tr key={item.child_id} data-zebra={i % 2 === 1 || undefined} className="group">
-                <td className="px-4 py-3.5 align-top transition-[box-shadow] duration-[120ms] group-hover:shadow-[inset_3px_0_0_var(--brand-navy)]">CH-{item.child_id}</td>
+                <td className="px-4 py-3.5 align-top transition-[box-shadow] duration-[120ms] group-hover:shadow-[inset_3px_0_0_var(--brand-navy)]">{one(item.child)?.child_code ?? formatChildId(item.child_id, one(item.child)?.registration_date)}</td>
                 <td className="px-4 py-3.5 align-top">
                   {one(item.child)
                     ? residentLocation(one(item.child)!) || "Not recorded"

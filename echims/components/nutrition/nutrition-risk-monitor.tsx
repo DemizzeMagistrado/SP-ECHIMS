@@ -80,7 +80,7 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
                 return <tr key={row.child_id} data-zebra={i % 2 === 1 || undefined} data-urgent={row.worsening.length > 0 || undefined} className="group">
                   <td className={cn(CELL, 'min-w-44 transition-[box-shadow,background-color] duration-[120ms] group-hover:shadow-[inset_3px_0_0_var(--brand-navy)]')}>
                     <span className="font-semibold">{row.child_name}</span>
-                    <span className="block text-xs text-brand-muted">{formatChildId(row.child_id)}</span>
+                    <span className="block text-xs text-brand-muted">{row.child_code ?? formatChildId(row.child_id)}</span>
                   </td>
                   <td className={CELL}>{row.barangay_name}</td>
                   <td className={cn(CELL, 'whitespace-nowrap')}>

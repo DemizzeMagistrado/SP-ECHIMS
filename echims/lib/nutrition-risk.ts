@@ -2,7 +2,7 @@ import { withHistoryComparisons, type HistoryAssessment, type IndicatorChange } 
 export type RiskSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 export type MonitoringRule = { rule_name: string; severity: RiskSeverity }
 export type RiskRecord = {
-  child_id: number; child_name: string; barangay_id: number; barangay_name: string
+  child_id: number; child_code: string | null; child_name: string; barangay_id: number; barangay_name: string
   assessment_id: number; assessment_date: string; severity: RiskSeverity
   classifications: { field: string; label: string; code: string }[]
   worsening: IndicatorChange[]; previous_assessment_id: number | null; previous_date: string | null
@@ -64,7 +64,7 @@ export function buildRiskMonitoring(assessments: Record<string, unknown>[], rule
     const worsening = latest.history_comparison.changes.filter((change) => change.change === 'Worsened')
     const worseningSeverity = configured.get('NUT_STATUS_WORSENED')
     if (worsening.length && worseningSeverity && severityRank[worseningSeverity] > severityRank[severity]) severity = worseningSeverity
-    records.push({ child_id: childId, child_name: [child.last_name, [child.first_name, child.middle_name].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+    records.push({ child_id: childId, child_code: typeof child.child_code === 'string' ? child.child_code : null, child_name: [child.last_name, [child.first_name, child.middle_name].filter(Boolean).join(' ')].filter(Boolean).join(', '),
       barangay_id: Number(child.barangay_id), barangay_name: typeof barangay?.barangay_name === 'string' ? barangay.barangay_name : 'Barangay unavailable',
       assessment_id: latest.assessment_id, assessment_date: latest.assessment_date, severity, classifications, worsening,
       previous_assessment_id: latest.history_comparison.previous_assessment_id, previous_date: latest.history_comparison.previous_date })

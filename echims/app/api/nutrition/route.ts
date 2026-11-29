@@ -58,7 +58,7 @@ const assessmentFields = `
 
   engine_version, evaluated_at, is_at_risk, remarks, created_at,
 
-  child!inner (child_id, status, first_name, middle_name, last_name,
+  child!inner (child_id, child_code, registration_date, status, first_name, middle_name, last_name,
 
     date_of_birth, sex, barangay_id, address,
 
