@@ -8,7 +8,7 @@ import { FileSpreadsheet } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Input, Select } from '@/components/ui/form'
+import { Field, Input, Select } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 import { FilterChips } from '@/components/ui/module-tabs'
 import { Pagination, usePagination } from '@/components/ui/pagination'
@@ -332,17 +332,16 @@ export function MasterlistUploadPanel() {
                 {uploading ? 'Uploading…' : 'Choose CSV file'}
               </label>
               <div className="mt-3 text-xs text-muted-foreground">.csv only · max 2 MB · UTF-8</div>
-              <label className="mt-4 block text-left text-xs">
-                Barangay for rows with a blank barangay (optional)
-                <select value={barangayId} onChange={event => setBarangayId(event.target.value)} className="mt-1 w-full rounded-lg border border-border bg-white p-2">
+              <Field label="Barangay for rows with a blank barangay (optional)" className="mt-4 text-left">
+                <Select value={barangayId} onChange={event => setBarangayId(event.target.value)}>
                   {locations.length !== 1 && <option value="">Select the barangay on the roster</option>}
                   {locations.map(location => (
-                    <option key={location.barangay_id} value={location.barangay_id}>
-                      {location.barangay_name}, {location.municipality}, {location.province}
+                    <option key={location.barangay_id} value={location.barangay_id} data-description={`${location.municipality}, ${location.province}`}>
+                      {location.barangay_name}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </Field>
             </div>
 
             <div className="rounded-xl border border-border bg-muted/30 p-5">

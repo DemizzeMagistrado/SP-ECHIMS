@@ -7,6 +7,7 @@
 // is a styled panel in a portal (no clipping in cards/modals), flips near screen edges, highlights
 // the selected and active option, supports arrow keys / Home / End / Enter / Esc / type-ahead,
 // and shows a search box for long lists (more than 10 options).
+// <option data-description="…"> adds a muted second line under the label (also searched).
 // An empty-value option that is a prompt ("Select", "Choose a status…", "Loading…") is the
 // placeholder: gray text in the closed field, never an item in the menu. Empty-value options that
 // are real choices ("All vaccines", "Any request", "None", "Not recorded") stay in the menu.
@@ -22,7 +23,7 @@ import { Check, ChevronDown, Search, X } from 'lucide-react'
 import { FloatingPanel } from './floating-panel'
 import { cn } from '@/lib/utils'
 
-type Opt = { value: string; label: string; disabled: boolean; group?: string }
+type Opt = { value: string; label: string; disabled: boolean; group?: string; description?: string }
 
 function text(node: ReactNode): string {
   if (node == null || typeof node === 'boolean') return ''
@@ -35,10 +36,10 @@ function text(node: ReactNode): string {
 function collect(children: ReactNode, out: Opt[] = [], group?: string): Opt[] {
   Children.forEach(children, (child) => {
     if (!isValidElement(child)) return
-    const el = child as ReactElement<{ value?: unknown; children?: ReactNode; disabled?: boolean; label?: string }>
+    const el = child as ReactElement<{ value?: unknown; children?: ReactNode; disabled?: boolean; label?: string; 'data-description'?: string }>
     if (el.type === 'option') {
       const label = text(el.props.children)
-      out.push({ value: el.props.value === undefined ? label : String(el.props.value), label, disabled: Boolean(el.props.disabled), group })
+      out.push({ value: el.props.value === undefined ? label : String(el.props.value), label, disabled: Boolean(el.props.disabled), group, description: el.props['data-description'] || undefined })
     } else if (el.type === 'optgroup') collect(el.props.children, out, el.props.label)
     else if (el.type === Fragment) collect(el.props.children, out, group)
   })
@@ -82,7 +83,7 @@ export function Select({ className, children, value, defaultValue, onChange, dis
   const withSearch = searchable ?? options.length > SEARCH_AFTER
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options
+    return q ? options.filter((o) => `${o.label} ${o.description ?? ''}`.toLowerCase().includes(q)) : options
   }, [options, query])
 
   const openMenu = () => {
@@ -259,7 +260,12 @@ export function Select({ className, children, value, defaultValue, onChange, dis
                     o.disabled && 'cursor-not-allowed opacity-45',
                   )}
                 >
-                  <span className="min-w-0 break-words">{o.label}</span>
+                  {o.description ? (
+                    <span className="min-w-0 break-words">
+                      {o.label}
+                      <span className="block text-xs font-normal text-brand-muted">{o.description}</span>
+                    </span>
+                  ) : <span className="min-w-0 break-words">{o.label}</span>}
                   {isSelected && <Check size={15} aria-hidden="true" className="shrink-0" />}
                 </li>
               </Fragment>
