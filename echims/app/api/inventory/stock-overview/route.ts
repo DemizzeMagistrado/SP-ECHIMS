@@ -41,11 +41,9 @@ export async function GET(request: Request) {
 
   // Compute low-stock threshold once per response from the active LOW_STOCK
   // rules so the UI can draw a badge without round-tripping to alert_rule.
-  const rulesRes = await supabase.from('alert_rule')
-    .select('rule_id, condition_parameters')
-    .eq('evaluator_type', 'INVENTORY_LOW_STOCK')
-    .eq('status', 'ACTIVE')
-  const lowStockRules = rulesRes.data ?? []
+  // alert_rule is Administrator-only; the active thresholds come from inventory_alert_thresholds().
+  const rulesRes = await supabase.rpc('inventory_alert_thresholds')
+  const lowStockRules = ((rulesRes.data ?? []) as { evaluator_type: string }[]).filter((r) => r.evaluator_type === 'INVENTORY_LOW_STOCK')
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rows = (data ?? []).map((inv: any) => {

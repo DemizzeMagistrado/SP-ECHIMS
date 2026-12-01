@@ -165,30 +165,23 @@ export async function POST(request: Request) {
     return invalid('Target barangay not found or outside your scope.', 404)
   }
 
-  const insertRes = await supabase.from('stock_request')
-    .insert({
-      request_type: 'VACCINE_BATCH',
-      request_date: new Date().toISOString().slice(0, 10),
-      requested_quantity: qty,
-      status: 'PENDING',
-      remarks: body.remarks?.trim() || null,
-      batch_number: batchNumber,
-      target_barangay_id: targetBarangayId,
-      requested_by: user.id,
-      item_id: vaccineId,
-    })
-    .select('stock_request_id, status')
-    .maybeSingle()
-
-  if (insertRes.error) {
-    const code = insertRes.error.code
-    if (code === '42501') return invalid('Not authorized to request for this scope.', 403)
-    return invalid(`Unable to save the request. [${code ?? 'unknown'}] ${insertRes.error.message ?? ''}`.trim(), 500)
+  // inv_request_vaccine_batch: assigned RHM only, whole number 1-100,000 (direct inserts are closed).
+  const { data: requestId, error: requestError } = await supabase.rpc('inv_request_vaccine_batch', {
+    p_vaccine_id: vaccineId,
+    p_barangay_id: targetBarangayId,
+    p_quantity: qty,
+    p_batch_number: batchNumber,
+    p_remarks: body.remarks?.trim() || null,
+  })
+  if (requestError) {
+    if (requestError.code === '42501') return invalid(requestError.message || 'Not authorized to request for this scope.', 403)
+    if (requestError.code === '22023' || requestError.code === 'P0002') return invalid(requestError.message, 400)
+    return invalid('Unable to save the request.', 500)
   }
-  if (!insertRes.data) return invalid('Request was not saved.', 500)
+  if (!requestId) return invalid('Request was not saved.', 500)
 
   return NextResponse.json({
-    stock_request_id: insertRes.data.stock_request_id,
-    status: insertRes.data.status,
+    stock_request_id: requestId,
+    status: 'PENDING',
   }, { status: 201 })
 }
