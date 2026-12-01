@@ -1,4 +1,4 @@
--- PROPOSED — PENDING APPROVAL. Do not apply.
+-- APPLIED 2026-12-01 as live version 20261201011310 (workplace_assignment). Only data change: PHN 49e845b1 released RHU 2.
 -- Workplace assignment (Admin only). Rollback: supabase/proposals/workplace_assignment.ROLLBACK.sql
 --
 -- Source of truth: public_health_nurse.rhu_id (PHN) and health_worker_assignment (RHM/BHW/BNS).
@@ -159,8 +159,6 @@ BEGIN
     IF EXISTS (SELECT 1 FROM unnest(v_ids) x WHERE NOT EXISTS (SELECT 1 FROM public.barangay b WHERE b.barangay_id = x)) THEN
       RAISE EXCEPTION 'UNKNOWN_BARANGAY: One of the barangays does not exist.';
     END IF;
-    UPDATE public.health_worker_assignment SET status = 'INACTIVE'
-      WHERE user_id = p_user_id AND status <> 'INACTIVE' AND NOT (barangay_id = ANY (v_ids));
     UPDATE public.health_worker_assignment SET status = CASE WHEN v_status = 'ACTIVE' THEN 'ACTIVE' ELSE 'PENDING' END
       WHERE user_id = p_user_id AND barangay_id = ANY (v_ids)
         AND status IS DISTINCT FROM CASE WHEN v_status = 'ACTIVE' THEN 'ACTIVE' ELSE 'PENDING' END;
@@ -168,6 +166,9 @@ BEGIN
       SELECT p_user_id, x, CASE WHEN v_status = 'ACTIVE' THEN 'ACTIVE' ELSE 'PENDING' END, CURRENT_DATE
       FROM unnest(v_ids) x
       WHERE NOT EXISTS (SELECT 1 FROM public.health_worker_assignment h WHERE h.user_id = p_user_id AND h.barangay_id = x);
+    -- Removed last, so a move never passes through "no barangay" even when checks are immediate.
+    UPDATE public.health_worker_assignment SET status = 'INACTIVE'
+      WHERE user_id = p_user_id AND status <> 'INACTIVE' AND NOT (barangay_id = ANY (v_ids));
   ELSE
     RAISE EXCEPTION 'NOT_A_WORKER: Administrators have no workplace.';
   END IF;
