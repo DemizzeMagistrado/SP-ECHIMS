@@ -94,27 +94,27 @@ export type Permission = 'view' | 'create' | 'edit' | 'approve' | 'export' | 're
 // RLS and the database functions enforce the same rules (scope by barangay / RHU on top).
 const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> = {
   // Oversight of every module (view), the Administrator's own functions (accounts, workplaces,
-  // vaccine catalog, alert rules, masterlist, organization) and only the approved M10 program writes
-  // that the database accepts from an Administrator: child corrections, vaccination review,
-  // schedule review, stock/batch decisions and health activity review. Reports and SMS: view only.
-  // No recording (vaccination, nutrition, supplementation) and no receiving/allocating stock.
+  // vaccine catalog, alert rules, masterlist, organization) and, of the M10 program writes, only
+  // child corrections in the UI. Recording, vaccination/schedule review, stock and batch decisions
+  // and activity review stay possible in the database (documented M10) but have no Admin buttons.
+  // Reports and SMS: view only.
   Administrator: {
     Dashboard: ['view'],
     'User Management': ['view', 'create', 'edit', 'approve'],
     'Masterlist Upload': ['view', 'create', 'edit'],
-    'Child Profiling': ['view', 'create', 'edit', 'export'],    // M10
+    'Child Profiling': ['view', 'create', 'edit', 'export'],    // M10: child corrections
     Geospatial: ['view', 'export'],
-    Vaccination: ['view', 'edit', 'approve', 'export'],         // M10: review, not record
-    'Vaccination Schedule': ['view', 'approve', 'export'],      // M10
+    Vaccination: ['view', 'export'],
+    'Vaccination Schedule': ['view', 'export'],
     'NIP Catalog': ['view', 'create', 'edit'],
-    'Vaccine Batch Requests': ['view', 'approve'],              // M10: stock decisions
+    'Vaccine Batch Requests': ['view'],
     'Nutritional Assessment': ['view', 'export'],
     Supplementation: ['view', 'export'],
-    Inventory: ['view', 'approve', 'export'],                   // M10: stock decisions
+    Inventory: ['view', 'export'],
     'Stock Allocation': ['view'],
     'Inventory Transactions': ['view', 'export'],
     'Batch Trace': ['view'],
-    'Health Activities': ['view', 'approve'],                   // M10
+    'Health Activities': ['view'],
     Alerts: ['view', 'create', 'edit'],                         // alert rules
     Reports: ['view'],                                          // view only (no generate / validate)
     Settings: ['view', 'edit'],

@@ -93,7 +93,7 @@ export async function GET(request: Request) {
     return hay.filter(Boolean).join(' ').toLowerCase().includes(q.toLowerCase())
   })
 
-  const canReview = role === 'Public Health Nurse' || role === 'Administrator'
+  const canReview = canPerform(role, 'Vaccination Schedule', 'approve')  // PHN (the Admin views only)
 
   return NextResponse.json({
     rows,
