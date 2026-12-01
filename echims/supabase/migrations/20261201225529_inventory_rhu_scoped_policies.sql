@@ -1,4 +1,4 @@
--- PROPOSED — PENDING APPROVAL. Do not apply.
+-- APPLIED 2026-12-02 as live version 20261201225529 (inventory_rhu_scoped_policies).
 -- RBAC audit finding H1 + H2: inventory and inventory_transaction.
 -- Rollback: supabase/proposals/inventory_rhu_scoped_policies.ROLLBACK.sql
 --
