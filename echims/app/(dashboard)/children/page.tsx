@@ -158,7 +158,8 @@ export default function ChildHealthPage() {
     { key: 'barangay', header: 'Barangay', cell: (c) => <span title={barangayName(c.barangay)} className="block truncate">{barangayName(c.barangay)}</span>, sortValue: (c) => barangayName(c.barangay), width: '16%' },
     {
       key: 'fsn', header: 'FSN / Household', headerExtra: <InfoTip label="About the Family Serial Number (FSN)" align="end">{FSN_HELP}</InfoTip>, sortValue: (c) => c.familySerialNo, width: '18%',
-      // Always two lines (the HH line is reserved when empty), so rows keep one height.
+      // The HH line only when there is one: the fixed row height keeps rows even, and a lone pill
+      // or FSN centres like the other cells.
       cell: (c) => (
         <div className="flex flex-col items-end sm:items-start">
           <span className="flex h-6 max-w-full items-center">
@@ -169,7 +170,7 @@ export default function ChildHealthPage() {
             ? <StatusBadge status="household-missing" tone="warn" label="Household not assigned" />
             : <span className="text-muted-foreground">—</span>}
           </span>
-          <span className="block h-4 max-w-full truncate text-xs leading-4 text-muted-foreground">{c.householdNo ? householdNoLabel(c.householdNo) : '\u00a0'}</span>
+          {c.householdNo && <span className="block h-4 max-w-full truncate text-xs leading-4 text-muted-foreground">{householdNoLabel(c.householdNo)}</span>}
         </div>
       ),
     },
@@ -257,7 +258,7 @@ export default function ChildHealthPage() {
         <TabPanel tabKey={view}>
         <DataTable
           stableHeight
-          // Fixed heights: 69px rows (FSN cell is always two lines), 227px phone cards.
+          // Fixed heights: 69px rows (room for a two-line FSN cell), 227px phone cards.
           rowHeight={{ row: 69, card: 227 }}
           minWidth={720}
           rows={filtered}

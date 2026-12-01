@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react'
 import { EmptyState } from './empty-state'
+import { RowOpenHint } from './grid-table'
 import { PAGE_SIZE, Pagination, usePagination } from './pagination'
 import { cn } from '@/lib/utils'
 
@@ -39,6 +40,8 @@ type Props<T> = {
   onRowClick?: (row: T) => void
   /** Accessible name for an openable row, e.g. "Open Juan Dela Cruz's profile". */
   rowLabel?: (row: T) => string
+  /** What a row click does, shown on hover / focus at the row's right edge (no column). Default "View". */
+  rowAction?: (row: T) => string
   /** Items per page (default and max: 5, the shared PAGE_SIZE); 0 turns pagination off. */
   pageSize?: number
   /** scroll = horizontal scroll on narrow screens; cards = one card per row below sm. */
@@ -58,7 +61,7 @@ type Props<T> = {
 }
 
 export function DataTable<T>({
-  rows, columns, rowKey, caption, toolbar, empty, refreshing = false, onRowClick, rowLabel, pageSize = PAGE_SIZE, mobile = 'scroll', stableHeight = false, minWidth, rowHeight, page, onPageChange, className,
+  rows, columns, rowKey, caption, toolbar, empty, refreshing = false, onRowClick, rowLabel, rowAction, pageSize = PAGE_SIZE, mobile = 'scroll', stableHeight = false, minWidth, rowHeight, page, onPageChange, className,
 }: Props<T>) {
   const [sort, setSort] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null)
 
@@ -141,7 +144,7 @@ export function DataTable<T>({
           <div ref={fixedRows ? setScrollBox : undefined} className={cn('scroll-subtle bg-white', fixedRows ? 'overflow-x-auto overflow-y-hidden' : 'max-h-[70vh] overflow-auto', mobile === 'cards' && 'hidden sm:block')}>
             <table className={cn('w-full border-separate border-spacing-0 text-sm', fixed && 'table-fixed')} style={fixed && minWidth ? { minWidth } : undefined}>
               {caption && <caption className="sr-only">{caption}</caption>}
-              {fixed && <colgroup>{columns.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}{onRowClick && <col style={{ width: '4rem' }} />}</colgroup>}
+              {fixed && <colgroup>{columns.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}</colgroup>}
               <thead>
                 <tr>
                   {columns.map((c) => {
@@ -163,7 +166,6 @@ export function DataTable<T>({
                       </th>
                     )
                   })}
-                  {onRowClick && <th scope="col" className="sticky top-0 z-[1] w-16 border-b border-brand-line bg-brand-ice"><span className="sr-only">Open</span></th>}
                 </tr>
               </thead>
               <tbody>
@@ -175,15 +177,13 @@ export function DataTable<T>({
                     className={cn('transition-colors [&:last-child>td]:border-b-0', onRowClick ? openable : 'hover:bg-brand-ice/60')}
                   >
                     {columns.map((c, i) => (
-                      <td key={c.key} className={cn('border-b border-brand-line/70 px-4 py-3.5 align-middle text-brand-navy', fixedRows && 'overflow-hidden', i === 0 && onRowClick && 'border-l-[3px] border-l-transparent group-hover:border-l-primary group-focus-visible:border-l-primary', align(c), c.className)}>{c.cell(row)}</td>
-                    ))}
-                    {onRowClick && (
-                      <td className="border-b border-brand-line/70 px-3 text-right align-middle">
-                        <span aria-hidden="true" className="inline-flex items-center gap-0.5 text-xs font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                          View <ChevronRight size={14} />
-                        </span>
+                      // One rule for every cell: 16px × 12px, centered. The first-cell accent is an inset
+                      // shadow so the left edge matches the right; the action floats in the last cell.
+                      <td key={c.key} className={cn('border-b border-brand-line/70 px-4 py-3 align-middle text-brand-navy', fixedRows && 'overflow-hidden', i === 0 && onRowClick && 'group-hover:shadow-[inset_3px_0_0_var(--color-primary)] group-focus-visible:shadow-[inset_3px_0_0_var(--color-primary)]', i === columns.length - 1 && onRowClick && 'relative', align(c), c.className)}>
+                        {c.cell(row)}
+                        {i === columns.length - 1 && onRowClick && <RowOpenHint label={rowAction?.(row)} fade="from-[color-mix(in_srgb,var(--brand-ice)_70%,white)]" />}
                       </td>
-                    )}
+                    ))}
                   </tr>
                 ))}
               </tbody>

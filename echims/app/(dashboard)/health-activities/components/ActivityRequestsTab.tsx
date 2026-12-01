@@ -1,6 +1,6 @@
 'use client'
 import { AlertTriangle, CalendarDays, SearchX } from 'lucide-react'
-import { GridTable, RowButton } from '@/components/ui/grid-table'
+import { GridTable } from '@/components/ui/grid-table'
 import { type Activity, activityCode, activityName, formatDate, formatTimeRange, getBarangay } from './activity-utils'
 import { ActivityStatusBadge } from './StatusBadge'
 import { TypePill } from './TypePill'
@@ -18,6 +18,7 @@ export function ActivityRequestsTab({ activities, empty, onOpen }: {
       rows={activities}
       rowKey={(a) => a.schedule_id}
       onRowClick={onOpen}
+      rowLabel={(a) => `View details for ${activityCode(a)}`}
       pageSize={5}
       minWidth={960}
       empty={empty
@@ -66,10 +67,6 @@ export function ActivityRequestsTab({ activities, empty, onOpen }: {
               </span>
             )}
           </>,
-        },
-        {
-          key: 'actions', header: 'Actions', width: '12%', sticky: true,
-          cell: (a) => <RowButton aria-label={`View details for ${activityCode(a)}`} onClick={(event) => { event.stopPropagation(); onOpen(a) }} />,
         },
       ]}
     />

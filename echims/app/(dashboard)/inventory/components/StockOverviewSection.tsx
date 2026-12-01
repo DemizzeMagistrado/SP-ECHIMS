@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/form'
 import { CountsStrip, FilterCard } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
-import { GridTable, RowButton } from '@/components/ui/grid-table'
+import { GridTable } from '@/components/ui/grid-table'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { LoadError } from '@/components/ui/load-error'
 import { LogoLoader } from '@/components/brand/logo-loader'
@@ -116,6 +116,8 @@ export function StockOverviewSection({ canStockIn, first }: { canStockIn: boolea
           rows={rows}
           rowKey={(r) => r.inventory_id}
           onRowClick={setOpen}
+          rowAction={() => 'View batches'}
+          rowLabel={(r) => `View batches of ${item(r)?.item_name ?? 'item'} in ${barangay(r)?.barangay_name ?? 'barangay'}`}
           empty={{ icon: Package, title: 'No stock to show', description: canStockIn ? 'Use "Record stock-in" to receive your first shipment.' : 'Ask the PHN to record a stock-in for this barangay.' }}
           columns={[
             { key: 'item', header: 'Item', width: '24%', cell: (r) => <><span className="block truncate font-semibold text-[#0C1260]">{item(r)?.item_name ?? '—'}</span><span className="block text-xs text-[#8896B0]">{item(r)?.unit ?? ''}</span></> },
@@ -140,8 +142,7 @@ export function StockOverviewSection({ canStockIn, first }: { canStockIn: boolea
                   {Number(r.quantity_on_hand) > LOW_STOCK && (!exp || exp.tone === 'good') && !r.has_drift && <StatusBadge status="ok" tone="good" label="OK" />}
                 </span>
               },
-            },
-            { key: 'actions', header: 'Actions', width: '14%', sticky: true, cell: (r) => <RowButton aria-label={`View batches of ${item(r)?.item_name ?? 'item'} in ${barangay(r)?.barangay_name ?? 'barangay'}`} onClick={(e) => { e.stopPropagation(); setOpen(r) }}>View batches</RowButton> },
+            },
           ]}
         />
       )}

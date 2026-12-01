@@ -8,7 +8,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { offlineFetch as fetch } from '@/lib/offline/fetch'
 import { cn } from '@/lib/utils'
 import { FilterCard } from '@/components/ui/report-parts'
-import { GridTable, RowButton } from '@/components/ui/grid-table'
+import { GridTable } from '@/components/ui/grid-table'
 import { Modal } from '@/components/ui/modal'
 import { PageHeader } from '@/components/ui/page-header'
 import { Button } from '@/components/ui/button'
@@ -188,6 +188,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
         rows={filtered}
         rowKey={(u) => u.user_id}
         onRowClick={open}
+        rowLabel={(u) => `View details for ${u.full_name}`}
         pageSize={PAGE_SIZE}
         minWidth={820}
         empty={{ icon: UserX, title: 'No users match your search', description: 'Try a different name, role or status.' }}
@@ -202,8 +203,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
               {workplaceRhu(u) && <span className="block truncate text-xs text-[#8896B0]">{workplaceRhu(u)}</span>}
               {hasPendingWorkplace(u) && <StatusBadge status="pending" label="Pending verification" className="mt-1.5" />}
             </>,
-          },
-          { key: 'actions', header: 'Actions', width: '16%', sticky: true, cell: (u) => <RowButton aria-label={`View details for ${u.full_name}`} onClick={(e) => { e.stopPropagation(); open(u) }} /> },
+          },
         ]}
       />
 

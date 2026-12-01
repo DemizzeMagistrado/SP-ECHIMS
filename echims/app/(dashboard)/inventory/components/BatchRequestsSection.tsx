@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/form'
 import { FilterCard } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
-import { GridTable, RowButton } from '@/components/ui/grid-table'
+import { GridTable } from '@/components/ui/grid-table'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { LoadError } from '@/components/ui/load-error'
 import { LogoLoader } from '@/components/brand/logo-loader'
@@ -42,6 +42,8 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
   }, [all, status, search])
   const canCreate = !readOnly && (data?.can_create ?? false)
   const canApprove = !readOnly && (data?.can_approve ?? false)
+  // The requester fixes a returned request; everyone else opens it for review or reading.
+  const mineToFix = (r: (typeof rows)[number]) => r.status === 'NEEDS_REVISION' && r.requested_by === userId && !readOnly
   const refresh = () => void globalMutate((key) => vaccinationKeyMatches(key, URL_))
 
   return (
@@ -88,7 +90,9 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
           pageSize={5}
           rows={rows}
           rowKey={(r) => r.stock_request_id}
-          onRowClick={readOnly ? undefined : setReviewing}
+          onRowClick={readOnly ? undefined : (r) => (mineToFix(r) ? setResubmitting(r) : setReviewing(r))}
+          rowAction={(r) => (mineToFix(r) ? 'Edit and resubmit' : canApprove && r.status === 'PENDING' ? 'Review' : 'View')}
+          rowLabel={(r) => `${mineToFix(r) ? 'Edit and resubmit' : canApprove && r.status === 'PENDING' ? 'Review' : 'View'} request #${r.stock_request_id}`}
           empty={{ icon: Package, title: all.length ? 'No requests match these filters' : 'No batch requests yet', description: canCreate ? 'Use "New request" to request a vaccine batch.' : 'Nothing to review right now.' }}
           columns={[
             {
@@ -107,12 +111,6 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
             { key: 'barangay', header: 'Barangay', width: '17%', cell: (r) => <span className="block truncate">{one(r.target_barangay)?.barangay_name ?? '—'}</span> },
             { key: 'date', header: 'Requested', width: '14%', cell: (r) => formatYmd(r.request_date) },
             { key: 'status', header: 'Status', width: '14%', cell: (r) => <StatusBadge status={r.status} /> },
-            {
-              key: 'actions', header: 'Actions', width: '20%', sticky: true,
-              cell: (r) => r.status === 'NEEDS_REVISION' && r.requested_by === userId && !readOnly
-                ? <RowButton onClick={(e) => { e.stopPropagation(); setResubmitting(r) }}>Edit and resubmit</RowButton>
-                : <RowButton disabled={readOnly} onClick={(e) => { e.stopPropagation(); setReviewing(r) }}>{canApprove && r.status === 'PENDING' ? 'Review' : 'View details'}</RowButton>,
-            },
           ]}
         />
       )}

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/form'
 import { FilterCard } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
-import { GridTable, RowButton } from '@/components/ui/grid-table'
+import { GridTable } from '@/components/ui/grid-table'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { LoadError } from '@/components/ui/load-error'
 import { LogoLoader } from '@/components/brand/logo-loader'
@@ -34,6 +34,8 @@ export function ReplenishmentSection({ userId, canRequest, canReview, first }: {
     return all.filter((r) => (!status || r.status === status) && (!q || [one(r.item)?.item_name, one(r.target_barangay)?.barangay_name, r.requester?.full_name, String(r.stock_request_id), stripReqMarker(r.remarks)].some((v) => v?.toLowerCase().includes(q))))
   }, [all, status, search])
 
+  // The requester fixes a returned request; everyone else opens it for review or reading.
+  const mineToFix = (r: (typeof rows)[number]) => r.status === 'NEEDS_REVISION' && r.requested_by === userId
   const refresh = () => void mutate()
 
   return (
@@ -79,7 +81,9 @@ export function ReplenishmentSection({ userId, canRequest, canReview, first }: {
           pageSize={5}
           rows={rows}
           rowKey={(r) => r.stock_request_id}
-          onRowClick={setReviewing}
+          onRowClick={(r) => (mineToFix(r) ? setResubmitting(r) : setReviewing(r))}
+          rowAction={(r) => (mineToFix(r) ? 'Edit and resubmit' : canReview && r.status === 'PENDING' ? 'Review' : 'View')}
+          rowLabel={(r) => `${mineToFix(r) ? 'Edit and resubmit' : canReview && r.status === 'PENDING' ? 'Review' : 'View'} request #${r.stock_request_id}`}
           empty={{ icon: PackagePlus, title: all.length ? 'No requests match these filters' : canRequest ? 'No replenishment requests yet' : 'No requests to review', description: canRequest ? 'Use "New request" when your stock runs low.' : 'Requests from midwives appear here.' }}
           columns={[
             { key: 'request', header: 'Request', width: '15%', cell: (r) => <><span className="block font-semibold text-[#0C1260]">#{r.stock_request_id}</span><span className="block text-xs text-[#8896B0]">{formatYmd(r.request_date)}</span></> },
@@ -88,12 +92,6 @@ export function ReplenishmentSection({ userId, canRequest, canReview, first }: {
             { key: 'barangay', header: 'Barangay', width: '15%', cell: (r) => <span className="block truncate">{one(r.target_barangay)?.barangay_name ?? '—'}</span> },
             { key: 'by', header: 'Requested by', width: '14%', cell: (r) => <span className="block truncate">{r.requester?.full_name ?? r.requester?.email ?? '—'}</span> },
             { key: 'status', header: 'Status', width: '11%', cell: (r) => <StatusBadge status={r.status} /> },
-            {
-              key: 'actions', header: 'Actions', width: '14%', sticky: true,
-              cell: (r) => r.status === 'NEEDS_REVISION' && r.requested_by === userId
-                ? <RowButton onClick={(e) => { e.stopPropagation(); setResubmitting(r) }}>Edit and resubmit</RowButton>
-                : <RowButton onClick={(e) => { e.stopPropagation(); setReviewing(r) }}>{canReview && r.status === 'PENDING' ? 'Review' : 'View details'}</RowButton>,
-            },
           ]}
         />
       )}
