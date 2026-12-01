@@ -201,7 +201,7 @@ export function ActivityCalendar({ activities, onOpen }: { activities: Activity[
           <span aria-hidden="true" className="h-3 w-4 rounded-sm border border-dashed border-[#55617F] bg-white" />Awaiting approval
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="text-[#8896B0] line-through">Abc</span>Cancelled
+          <span aria-hidden="true" className="text-[#8896B0] line-through">Abc</span>Withdrawn
         </span>
       </div>
 

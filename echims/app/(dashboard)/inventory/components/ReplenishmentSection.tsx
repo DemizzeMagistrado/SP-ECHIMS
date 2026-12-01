@@ -44,9 +44,9 @@ export function ReplenishmentSection({ userId, canRequest, canReview, first }: {
       subtitle="Restock requests from midwives; the PHN reviews them and fulfils approved ones through Allocation."
       about={<InfoContent
         title="Replenishment"
-        description="An RHM asks for more stock for a barangay; the PHN approves it or returns it for revision."
+        description="An RHM asks for more stock for a barangay; the PHN approves it or returns it for correction."
         sections={[
-          { label: 'Values', value: ['Pending = waiting for PHN review', 'Needs revision = the RHM edits and resubmits it', 'Approved = fulfil it through Allocation'] },
+          { label: 'Values', value: ['Pending = waiting for PHN review', 'Returned for correction = the RHM edits and resubmits it', 'Approved = fulfil it through Allocation'] },
           { label: 'Tip', value: 'Use Status to show only one status' },
         ]}
         note="Approving does not move stock by itself; allocate it to the barangay after."
@@ -64,7 +64,7 @@ export function ReplenishmentSection({ userId, canRequest, canReview, first }: {
         <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           <option value="PENDING">Pending</option>
-          <option value="NEEDS_REVISION">Needs revision</option>
+          <option value="NEEDS_REVISION">Returned for correction</option>
           <option value="APPROVED">Approved</option>
         </Select>
       </FilterCard>

@@ -15,7 +15,7 @@ const successMessages: Record<LifecycleAction, string> = {
   RESCHEDULE:
     'Activity rescheduled and returned to pending PHN approval.',
   START: 'Activity marked as ongoing.',
-  CANCEL: 'Activity cancelled.',
+  CANCEL: 'Activity withdrawn.',
   COMPLETE: 'Activity marked as completed.',
 }
 
@@ -159,7 +159,7 @@ export async function PATCH(
       ) {
         return NextResponse.json(
           {
-            error: 'A cancellation reason is required.',
+            error: 'A reason for withdrawal is required.',
           },
           { status: 400 },
         )

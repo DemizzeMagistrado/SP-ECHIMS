@@ -396,7 +396,7 @@ export async function PATCH(
           {
             error:
               status === 500
-                ? 'Unable to return this request for revision.'
+                ? 'Unable to return this request for correction.'
                 : error.message,
           },
           { status },
@@ -404,7 +404,7 @@ export async function PATCH(
       }
 
       return NextResponse.json({
-        message: 'Request returned to its creator for revision.',
+        message: 'Request returned to its creator for correction.',
         activity: data,
       })
     }

@@ -139,7 +139,7 @@ const ACTION: Record<HistoryRow['action'], { label: string; tone: 'warn' | 'info
   RETURNED: { label: 'Returned for correction', tone: 'warn' },
   RESUBMITTED: { label: 'Resubmitted', tone: 'info' },
   APPROVED: { label: 'Approved', tone: 'good' },
-  MIGRATED: { label: 'Needs correction (was Rejected)', tone: 'neutral' },
+  MIGRATED: { label: 'Returned for correction (earlier record)', tone: 'neutral' },
   RECORDED: { label: 'Recorded', tone: 'neutral' },
   RECORDED_PRIOR: { label: 'Recorded (past vaccination)', tone: 'neutral' },
 }

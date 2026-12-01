@@ -2,7 +2,7 @@
 import { offlineFetch as fetch } from '@/lib/offline/fetch'
 
 // NIP-USR010 — PHN review modal for a single batch request.
-// Shows the full request detail and gives Approve / Return for revision (INV-REV01).
+// Shows the full request detail and gives Approve / Return for correction (INV-REV01).
 // Return asks what to change; the RHM edits and resubmits the request.
 
 import { useState } from 'react'
@@ -86,7 +86,7 @@ export function BatchRequestDecisionModal({ open, onClose, onDecided, request, c
       if (!r.ok) throw new Error(d.error || `Decision failed (HTTP ${r.status}).`)
       const msg = decision === 'APPROVE'
         ? `Request #${request!.stock_request_id} approved. ${d.warning ?? 'Inventory updated.'}`
-        : `Request #${request!.stock_request_id} returned for revision.`
+        : `Request #${request!.stock_request_id} returned for correction.`
       toast.success(msg)
       onDecided?.()
       // Reset local UI
@@ -113,13 +113,13 @@ export function BatchRequestDecisionModal({ open, onClose, onDecided, request, c
       cancelLabel={isPending ? 'Cancel' : 'Close'}
       footer={!isPending ? null : mode === 'review' ? (
         <>
-          <Button variant="outline" onClick={() => setMode('return')} disabled={saving}><PencilLine size={14} aria-hidden="true" /> Return for revision</Button>
+          <Button variant="outline" onClick={() => setMode('return')} disabled={saving}><PencilLine size={14} aria-hidden="true" /> Return for correction</Button>
           <Button onClick={() => send('APPROVE')} loading={saving}>{!saving && <CheckCircle2 size={14} aria-hidden="true" />}{saving ? 'Approving…' : 'Approve'}</Button>
         </>
       ) : (
         <>
           <Button variant="secondary" onClick={() => { setMode('review'); setReason(''); setFormError('') }} disabled={saving}>Back</Button>
-          <Button onClick={() => send('RETURN')} loading={saving} disabled={!reason.trim()}>{!saving && <PencilLine size={14} aria-hidden="true" />}{saving ? 'Returning…' : 'Return for revision'}</Button>
+          <Button onClick={() => send('RETURN')} loading={saving} disabled={!reason.trim()}>{!saving && <PencilLine size={14} aria-hidden="true" />}{saving ? 'Returning…' : 'Return for correction'}</Button>
         </>
       )}
     >
@@ -160,7 +160,7 @@ export function BatchRequestDecisionModal({ open, onClose, onDecided, request, c
             </div>
           )}
 
-          {/* What to change, for Return for revision */}
+          {/* What to change, for Return for correction */}
           {isPending && mode === 'return' && (
             <div>
               <label htmlFor="br-reason" className="mb-1 block text-sm font-semibold text-foreground">

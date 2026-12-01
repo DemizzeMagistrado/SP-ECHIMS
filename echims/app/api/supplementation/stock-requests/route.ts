@@ -133,7 +133,7 @@ export async function POST(request: Request) {
             ? "Request saved for PHN review. No stock has been reserved or allocated."
             : body.action === "APPROVE"
               ? "Request approved. Barangay batch stock was increased. Refresh Supplement Inventory to see it. RHU source stock was not deducted."
-              : "Returned to the requester for revision. Stock is unchanged.",
+              : "Returned to the requester for correction. Stock is unchanged.",
       },
       body.action === "REQUEST" && !result.data?.replayed ? 201 : 200,
     );

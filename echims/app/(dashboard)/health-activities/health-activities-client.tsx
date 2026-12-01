@@ -117,7 +117,7 @@ const SECTIONS: Record<Tab, { title: string; subtitle: string; about: React.Reac
       title="Calendar & upcoming"
       description="Your activities on a monthly calendar, with what's next on the right."
       sections={[
-        { label: 'Values', value: ['Solid = approved / ongoing', 'Dashed = pending approval', 'Faded = cancelled'] },
+        { label: 'Values', value: ['Solid = approved / ongoing', 'Dashed = pending approval', 'Faded = withdrawn'] },
         { label: 'Tip', value: 'Select a day to see everything scheduled on it' },
       ]}
       note="Upcoming lists approved and ongoing activities, soonest first."
@@ -373,9 +373,9 @@ function ActivityWorkspace() {
       <GuidanceCard title="How activity requests and approvals work" icon={<Info size={16} aria-hidden="true" className="shrink-0 text-brand-blue" />}>
         <ul className="list-disc space-y-1.5 pl-5 text-brand-muted">
           <li><span className="font-semibold text-brand-navy">Request:</span> a BHW, BNS, RHM or PHN files a request for a barangay they cover, with a date and time. Scheduling rules check it for overlaps when it is submitted.</li>
-          <li><span className="font-semibold text-brand-navy">Review:</span> the PHN approves the request, or returns it for revision with a note on what to change. A returned request is not refused: the requester edits and resubmits it, and it goes back to Pending.</li>
+          <li><span className="font-semibold text-brand-navy">Review:</span> the PHN approves the request, or returns it for correction with a note on what to change. A returned request is not refused: the requester edits and resubmits it, and it goes back to Pending.</li>
           <li><span className="font-semibold text-brand-navy">Approval:</span> every activity type (vaccination, nutritional assessment, supplementation) needs PHN approval before it can start.</li>
-          <li><span className="font-semibold text-brand-navy">Statuses:</span> Pending → Approved (or Needs revision → Pending again) → Ongoing → Completed. A request can be cancelled at any point before it is completed, with a reason.</li>
+          <li><span className="font-semibold text-brand-navy">Statuses:</span> Pending → Approved (or Returned for correction → Pending again) → Ongoing → Completed. A request can be withdrawn at any point before it is completed, with a reason.</li>
           <li><span className="font-semibold text-brand-navy">Conflicts:</span> a worker booked at the same time blocks approval until the schedule changes; an overlap in the same barangay is a warning the PHN may accept.</li>
         </ul>
       </GuidanceCard>
@@ -623,7 +623,7 @@ function UpdateStatusModal({
   onUpdated,
 }: {
   activity: Activity
-  /** Preselects a status (Mark as completed, Cancel request). */
+  /** Preselects a status (Mark as completed, Withdraw activity). */
   initialStatus?: RequesterStatus
   onClose: () => void
   onUpdated: () => void
@@ -651,7 +651,7 @@ function UpdateStatusModal({
     setError('')
 
     if (status === 'CANCELLED' && !reason.trim()) {
-      setError('A cancellation reason is required.')
+      setError('A reason for withdrawal is required.')
       return
     }
 
@@ -769,7 +769,7 @@ function UpdateStatusModal({
         </Field>
 
         {status === 'CANCELLED' && (
-          <Field label="Cancellation reason">
+          <Field label="Reason for withdrawal">
             <textarea
               required
               rows={3}
@@ -778,7 +778,7 @@ function UpdateStatusModal({
                 setReason(event.target.value)
               }
               disabled={submitting}
-              placeholder="Explain why the activity is being cancelled"
+              placeholder="Explain why the activity is being withdrawn"
               className={textareaClass}
             />
           </Field>
@@ -803,7 +803,7 @@ function UpdateStatusModal({
         {(status === 'CANCELLED' ||
           status === 'COMPLETED') && (
           <p className="text-xs text-slate-500">
-            Cancelled and completed activities cannot
+            Withdrawn and completed activities cannot
             be edited or reopened.
           </p>
         )}
@@ -1054,7 +1054,7 @@ function RequestActivityModal({
 }
 /* =========================================================
    PHN REVIEW MODAL
-   Approve, or return for revision (the requester edits and resubmits).
+   Approve, or return for correction with a reason (the requester edits and resubmits).
 ========================================================= */
 
 type ReviewAction = 'APPROVE' | 'RESCHEDULE'
@@ -1106,7 +1106,7 @@ function ReviewActivityModal({
         throw new Error(data.error ?? 'Unable to review activity.')
       }
 
-      onUpdated(data.message ?? (approving ? 'Activity approved.' : 'Returned to the requester for revision.'))
+      onUpdated(data.message ?? (approving ? 'Activity approved.' : 'Returned to the requester for correction.'))
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to review activity.',
@@ -1118,7 +1118,7 @@ function ReviewActivityModal({
 
   return (
     <ModalShell
-      title={approving ? 'Approve activity' : 'Return for revision'}
+      title={approving ? 'Approve activity' : 'Return for correction'}
       subtitle={approving ? 'Scheduling rules are checked again before the approval is saved.' : 'The requester edits the request and resubmits it for your review.'}
       size="form"
       onClose={onClose}
@@ -1128,7 +1128,7 @@ function ReviewActivityModal({
       footer={
         <Button type="submit" loading={submitting}>
           {approving ? <CheckCircle2 size={16} aria-hidden="true" /> : <PencilLine size={16} aria-hidden="true" />}
-          {approving ? 'Approve activity' : 'Return for revision'}
+          {approving ? 'Approve activity' : 'Return for correction'}
         </Button>
       }
     >
@@ -1164,7 +1164,7 @@ function ReviewActivityModal({
         {suggestions.length > 0 && (
           <div>
             <p className="text-sm font-semibold text-brand-navy">Available times you can suggest</p>
-            <p className="mt-1 text-xs text-brand-muted">Return the request for revision and mention one of these.</p>
+            <p className="mt-1 text-xs text-brand-muted">Return the request for correction and mention one of these.</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {suggestions.map((suggestion, index) => (
                 <li key={index} className="rounded-lg border border-brand-line bg-white px-3 py-2 text-xs text-brand-navy">

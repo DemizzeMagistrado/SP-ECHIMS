@@ -47,10 +47,10 @@ export function ActivityDetailModal({ activity, actions, onClose, onAction }: {
   )
 
   const buttons: Record<DetailAction, ReactNode> = {
-    revise: <Button key="revise" variant="secondary" onClick={() => onAction('revise')}><PencilLine size={16} aria-hidden="true" />Return for revision</Button>,
+    revise: <Button key="revise" variant="secondary" onClick={() => onAction('revise')}><PencilLine size={16} aria-hidden="true" />Return for correction</Button>,
     approve: <Button key="approve" onClick={() => onAction('approve')}><CheckCircle2 size={16} aria-hidden="true" />Approve activity</Button>,
     edit: <Button key="edit" onClick={() => onAction('edit')}><PencilLine size={16} aria-hidden="true" />Edit and resubmit</Button>,
-    cancel: <Button key="cancel" variant="secondary" onClick={() => onAction('cancel')}>Cancel request</Button>,
+    cancel: <Button key="cancel" variant="secondary" onClick={() => onAction('cancel')}>Withdraw activity</Button>,
     status: <Button key="status" variant="secondary" onClick={() => onAction('status')}>Update status</Button>,
     complete: <Button key="complete" onClick={() => onAction('complete')}><CheckCircle2 size={16} aria-hidden="true" />Mark as completed</Button>,
   }

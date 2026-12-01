@@ -7,10 +7,10 @@ export type ActivityStatus = 'PENDING' | 'APPROVED' | 'NEEDS_REVISION' | 'ONGOIN
 export const ACTIVITY_STATUS_META: Record<ActivityStatus, { label: string; bg: string; fg: string }> = {
   PENDING: { label: 'Pending', bg: '#FEF3C7', fg: '#92610E' },
   APPROVED: { label: 'Approved', bg: '#DDF1E8', fg: '#17694C' },
-  NEEDS_REVISION: { label: 'Needs revision', bg: '#FFF4DB', fg: '#9C6B10' },
+  NEEDS_REVISION: { label: 'Returned for correction', bg: '#FFF4DB', fg: '#9C6B10' },
   ONGOING: { label: 'Ongoing', bg: '#DFF3F9', fg: '#0B759A' },
   COMPLETED: { label: 'Completed', bg: '#F0F2F5', fg: '#55617F' },
-  CANCELLED: { label: 'Cancelled', bg: '#FEE2E2', fg: '#C42B2B' },
+  CANCELLED: { label: 'Withdrawn', bg: '#FEE2E2', fg: '#C42B2B' },
 }
 
 export const ACTIVITY_STATUSES = Object.keys(ACTIVITY_STATUS_META) as ActivityStatus[]

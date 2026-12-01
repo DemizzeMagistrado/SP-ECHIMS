@@ -52,9 +52,9 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
       subtitle="Vaccine batches requested for a barangay. Approval adds the doses to that barangay's stock."
       about={<InfoContent
         title="Batch requests"
-        description="An RHM requests a vaccine batch for a barangay; the PHN approves it or returns it for revision."
+        description="An RHM requests a vaccine batch for a barangay; the PHN approves it or returns it for correction."
         sections={[
-          { label: 'Values', value: ['Pending = waiting for PHN review', 'Needs revision = the RHM corrects and resubmits it', 'Approved = doses added to the barangay'] },
+          { label: 'Values', value: ['Pending = waiting for PHN review', 'Returned for correction = the RHM corrects and resubmits it', 'Approved = doses added to the barangay'] },
           { label: 'Tip', value: 'Select a batch number to trace where it went' },
         ]}
       />}
@@ -73,7 +73,7 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
         <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           <option value="PENDING">Pending</option>
-          <option value="NEEDS_REVISION">Needs revision</option>
+          <option value="NEEDS_REVISION">Returned for correction</option>
           <option value="APPROVED">Approved</option>
         </Select>
       </FilterCard>

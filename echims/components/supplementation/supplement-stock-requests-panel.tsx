@@ -302,7 +302,7 @@ export function SupplementStockRequestsPanel({
         <div className="w-full sm:w-64">
           <Select aria-label="Request status" value={filter} onChange={(e) => setFilter(e.target.value)}>
             {["ALL", "PENDING", "NEEDS_REVISION", "APPROVED"].map((s) => (
-              <option key={s} value={s}>{s === "ALL" ? "All statuses" : s === "NEEDS_REVISION" ? "Needs revision" : s.charAt(0) + s.slice(1).toLowerCase()}</option>
+              <option key={s} value={s}>{s === "ALL" ? "All statuses" : s === "NEEDS_REVISION" ? "Returned for correction" : s.charAt(0) + s.slice(1).toLowerCase()}</option>
             ))}
           </Select>
         </div>
@@ -422,7 +422,7 @@ export function SupplementStockRequestsPanel({
                                   setError("");
                                 }}
                               >
-                                Return for revision
+                                Return for correction
                               </Button>
                             </div>
                           ) : r.status === "NEEDS_REVISION" && r.requested_by === data.currentUserId ? (
@@ -608,14 +608,14 @@ export function SupplementStockRequestsPanel({
           size="md"
           onClose={() => setReturning(null)}
           busy={busy}
-          title={`Return request #${returning.stock_request_id} for revision`}
+          title={`Return request #${returning.stock_request_id} for correction`}
           subtitle="The RHM sees your note, edits the request and resubmits it."
           bodyClassName="space-y-5"
           onSubmit={(e) => {
             e.preventDefault();
             void submit("RETURN");
           }}
-          footer={<Button type="submit" loading={busy} disabled={!online}>Return for revision</Button>}
+          footer={<Button type="submit" loading={busy} disabled={!online}>Return for correction</Button>}
         >
             <label className="block text-sm">
               What needs to change

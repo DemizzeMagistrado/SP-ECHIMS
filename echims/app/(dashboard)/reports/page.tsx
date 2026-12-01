@@ -340,7 +340,7 @@ export default function ReportsPage() {
             ? "Report saved. Pending PHN validation."
             : action === "VALIDATE"
               ? "Saved report validated."
-              : "Report returned with remarks.",
+              : "Report returned for correction.",
         );
         setReload((v) => v + 1);
       }
@@ -794,7 +794,7 @@ export default function ReportsPage() {
                   disabled={busy || loading}
                   onClick={() => void write("RETURN")}
                 >
-                  Return with Remarks
+                  Return for correction
                 </Button>
               </div>
             </div>

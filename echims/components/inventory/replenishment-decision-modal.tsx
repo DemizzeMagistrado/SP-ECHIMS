@@ -1,7 +1,7 @@
 'use client'
 
-// INV-USR005 — PHN replenishment decision modal: Approve, or Return for revision (INV-REV01).
-// Simple 2-step flow: Review (shows request details + Approve / Return for revision)
+// INV-USR005 — PHN replenishment decision modal: Approve, or Return for correction (INV-REV01).
+// Simple 2-step flow: Review (shows request details + Approve / Return for correction)
 // → Return asks what to change; the RHM edits and resubmits. Approve just flips status; PHN then uses the
 // existing Allocate Stock flow (USR003) to fulfill it, optionally passing the
 // request id for linkage.
@@ -35,7 +35,7 @@ type Props = {
   onClose: () => void
   onDecided?: () => void
   request: ReplenishmentRequest | null
-  /** PHN: Approve / Return for revision. Others see the request read-only. */
+  /** PHN: Approve / Return for correction. Others see the request read-only. */
   canDecide?: boolean
 }
 
@@ -81,7 +81,7 @@ export function ReplenishmentDecisionModal({ open, onClose, onDecided, request, 
       if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
       toast.success(decision === 'APPROVE'
           ? `Request #${request!.stock_request_id} approved — use Stock Allocation to fulfill it.`
-          : `Request #${request!.stock_request_id} returned for revision.`)
+          : `Request #${request!.stock_request_id} returned for correction.`)
       onDecided?.()
       setMode('review'); setReason(''); setFormError('')
       onClose()
@@ -104,13 +104,13 @@ export function ReplenishmentDecisionModal({ open, onClose, onDecided, request, 
       cancelLabel={isPending ? 'Cancel' : 'Close'}
       footer={!isPending ? null : mode === 'review' ? (
         <>
-          <Button variant="outline" onClick={() => setMode('return')} disabled={saving}><PencilLine size={14} aria-hidden="true" /> Return for revision</Button>
+          <Button variant="outline" onClick={() => setMode('return')} disabled={saving}><PencilLine size={14} aria-hidden="true" /> Return for correction</Button>
           <Button onClick={() => send('APPROVE')} loading={saving}>{!saving && <CheckCircle2 size={14} aria-hidden="true" />}{saving ? 'Approving…' : 'Approve'}</Button>
         </>
       ) : (
         <>
           <Button variant="secondary" onClick={() => { setMode('review'); setReason(''); setFormError('') }} disabled={saving}>Back</Button>
-          <Button onClick={() => send('RETURN')} loading={saving} disabled={!reason.trim()}>{!saving && <PencilLine size={14} aria-hidden="true" />}{saving ? 'Returning…' : 'Return for revision'}</Button>
+          <Button onClick={() => send('RETURN')} loading={saving} disabled={!reason.trim()}>{!saving && <PencilLine size={14} aria-hidden="true" />}{saving ? 'Returning…' : 'Return for correction'}</Button>
         </>
       )}
     >

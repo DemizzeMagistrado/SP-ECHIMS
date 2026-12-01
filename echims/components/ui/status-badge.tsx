@@ -60,13 +60,15 @@ const REQUEST_STATUS_COLORS: Record<string, { backgroundColor: string; color: st
 const norm = (s: string) => s.trim().toLowerCase().replace(/[\s_]+/g, '-')
 const titleCase = (s: string) => s.replace(/[-_]+/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())
 
+const STATUS_LABELS: Record<string, string> = { 'needs-revision': 'Returned for correction', returned: 'Returned for correction' }
+
 export function statusTone(status: string): StatusTone {
   return STATUS_TONE[norm(status)] ?? 'neutral'
 }
 
 export function StatusBadge({ status, label, tone, dot = false, icon, className }: {
   status: string
-  /** Defaults to the status in sentence case ("NEEDS_REVISION" → "Needs revision"). */
+  /** Defaults to the status in sentence case ("PARTIALLY_RECEIVED" → "Partially received"). */
   label?: ReactNode
   /** Overrides the tone looked up from the status. */
   tone?: StatusTone
@@ -82,7 +84,7 @@ export function StatusBadge({ status, label, tone, dot = false, icon, className 
     >
       {dot && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}
       {icon}
-      {label ?? titleCase(status)}
+      {label ?? STATUS_LABELS[norm(status)] ?? titleCase(status)}
     </span>
   )
 }

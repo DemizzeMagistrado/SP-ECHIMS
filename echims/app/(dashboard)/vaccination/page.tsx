@@ -112,7 +112,7 @@ type RecordRow = {
   schedule_id: number | null
   /** Edit counter (migration 08), for Keep mine / Keep saved on concurrent edits. */
   revision?: number | null
-  /** REJECTED only on rows saved before migration 07 (shown as Needs correction). */
+  /** REJECTED only on rows saved before migration 07 (shown as Returned for correction). */
   status: 'PENDING' | 'APPROVED' | 'NEEDS_CORRECTION' | 'REJECTED'
   approved_by: string | null
   approved_at: string | null
@@ -137,8 +137,8 @@ const RECORD_STATUS_META = {
   APPROVED: { label: 'Approved' },
   // RHU QA: nothing is rejected; the PHN returns the record with a note, the recorder corrects
   // and resubmits it (migration 07). REJECTED = a row saved before that change.
-  NEEDS_CORRECTION: { label: 'Needs correction' },
-  REJECTED: { label: 'Needs correction' },
+  NEEDS_CORRECTION: { label: 'Returned for correction' },
+  REJECTED: { label: 'Returned for correction' },
 } as const
 const needsCorrection = (s: RecordRow['status']) => s === 'NEEDS_CORRECTION' || s === 'REJECTED'
 // Needs correction = amber; other statuses keep their usual tone.
@@ -287,7 +287,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
                 { value: '', label: 'All' },
                 { value: 'PENDING', label: 'Awaiting approval' },
                 { value: 'APPROVED', label: 'Approved' },
-                { value: 'NEEDS_CORRECTION', label: 'Needs correction' },
+                { value: 'NEEDS_CORRECTION', label: 'Returned for correction' },
               ]} />
             </fieldset>
           }

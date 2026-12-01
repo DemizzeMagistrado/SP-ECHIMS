@@ -334,7 +334,7 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
             {!readOnly && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {status === 'PENDING' && <>
-                  <button type="button" disabled={processing} className={red} onClick={() => onStatus('INACTIVE', 'Registration declined. The account is inactive.')}><Ban size={14} aria-hidden="true" /> Decline registration</button>
+                  <button type="button" disabled={processing} className={red} onClick={() => onStatus('INACTIVE', 'Registration not approved. The account is inactive.')}><Ban size={14} aria-hidden="true" /> Do not approve</button>
                   <button type="button" disabled={processing || !withWorkplace} className={navy} onClick={() => onStatus('ACTIVE', 'Account approved.')}><CheckCircle2 size={14} aria-hidden="true" /> Approve account</button>
                 </>}
                 {status === 'ACTIVE' && <>
