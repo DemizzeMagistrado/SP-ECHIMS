@@ -777,7 +777,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             {
 
-              p_metadata: metadata,
+              // The email only goes to this check (taken username / employee ID / email messages).
+              p_metadata: { ...metadata, email: form.email.trim().toLowerCase() },
 
             },
 
@@ -802,6 +803,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           if (error) {
 
+            // Auth reports a taken email ("User already registered") and any failure of the account
+            // trigger ("Database error saving new user") in its own words; neither should reveal
+            // whether someone is registered, and the second means nothing to the user.
+            if (/already registered|database error saving new user/i.test(error.message)) {
+              return { error: "This email can't be used. Contact the Administrator." };
+            }
             return { error: error.message };
 
           }

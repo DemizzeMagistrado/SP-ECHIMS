@@ -1,5 +1,5 @@
 // echims/components/user-management/user-actions.tsx
-// Profile editor (dialog) and soft-delete (behind the shared ConfirmDialog) for User Management.
+// Profile editor (dialog) and account delete (behind the shared ConfirmDialog) for User Management.
 
 'use client'
 
@@ -84,13 +84,15 @@ export function EditProfileDialog({ user, onClose, onSaved }: { user: UserRow; o
   )
 }
 
-/** Soft delete (account_status = DELETED). Only for inactive accounts, never your own. */
+/** Delete a deactivated account (never your own): removed entirely when it has no records, otherwise
+ *  anonymized so old records keep the name. Either way the email and username can register again. */
 export function DeleteAccountButton({ user, currentUserId, onDeleted, className }: { user: UserRow; currentUserId: string; onDeleted: () => void; className?: string }) {
   const confirm = useConfirm()
   if (user.account_status !== 'INACTIVE') return null
   if (user.user_id === currentUserId) return <span className="text-xs text-[#8896B0]">You cannot delete your own account.</span>
 
   async function requestDelete() {
+    let mode: string | undefined
     try {
       const deleted = await confirm({
         title: 'Delete this account?',
@@ -98,10 +100,11 @@ export function DeleteAccountButton({ user, currentUserId, onDeleted, className 
         confirmLabel: 'Delete account',
         description: (
           <>
-            <span className="font-semibold text-brand-navy">{user.full_name}</span> will no longer appear in the user list and cannot sign in.
+            <span className="font-semibold text-brand-navy">{user.full_name}</span> can no longer sign in and leaves the user list. This cannot be undone.
             <ul className="mt-3 list-inside list-disc space-y-0.5 rounded-xl bg-warn-soft p-3 text-xs text-warn">
-              <li>Account marked as deleted (soft delete).</li>
-              <li>History preserved for audit — records they created remain intact.</li>
+              <li>No records: the account is removed entirely.</li>
+              <li>With records: the name and role stay on those records; the email, username, contact number and employee ID are cleared.</li>
+              <li>The RHU or barangays are released, and the same email can register again.</li>
             </ul>
           </>
         ),
@@ -113,10 +116,11 @@ export function DeleteAccountButton({ user, currentUserId, onDeleted, className 
           })
           const data = await res.json().catch(() => ({}))
           if (!res.ok) throw new Error(data?.error ?? 'Unable to delete account.')
+          mode = data?.mode
         },
       })
       if (!deleted) return
-      toast.success('Account deleted.')
+      toast.success(mode === 'FULL' ? 'Account deleted.' : 'Account deleted. Its name stays on past records.')
       onDeleted()
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Delete failed.')

@@ -59,7 +59,7 @@ type UserRow = {
 
 type AccountStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
 
-const STATUSES = ['PENDING', 'ACTIVE', 'INACTIVE', 'SUSPENDED'] as const
+const STATUSES = ['PENDING', 'ACTIVE', 'INACTIVE', 'SUSPENDED', 'DELETED'] as const
 const ROLES = ['Administrator', 'Public Health Nurse', 'Rural Health Midwife', 'Barangay Health Worker', 'Barangay Nutrition Scholar']
 const PAGE_SIZE = 5
 
@@ -130,7 +130,8 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
     const q = search.trim().toLowerCase()
     return users.filter((u) =>
       (!q || [u.full_name, u.email, u.username].some((v) => v?.toLowerCase().includes(q)))
-      && (statusFilter === 'ALL' || u.account_status === statusFilter)
+      // Deleted accounts only appear when the Deleted status is chosen.
+      && (statusFilter === 'ALL' ? u.account_status !== 'DELETED' : u.account_status === statusFilter)
       && (roleFilter === 'ALL' || u.role === roleFilter))
   }, [users, search, statusFilter, roleFilter])
 
@@ -174,7 +175,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
           <Input aria-label="Search users" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, username or email…" className="pl-9" />
         </div>
         <Select aria-label="Account status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="ALL">All statuses</option>
+          <option value="ALL">All except deleted</option>
           {STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
         </Select>
         <Select aria-label="Role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>

@@ -7,11 +7,11 @@
 //   { userId, workplace: { rhuId } }         → PHN: set or clear the RHU (admin_set_workplace)
 //   { userId, workplace: { barangayIds } }   → RHM/BHW/BNS: the complete set of barangays
 // DELETE:
-//   { userId }                               → soft-delete (set account_status='DELETED', requires INACTIVE)
-//                                              Can't delete self. Can't delete the last Admin.
+//   { userId }                               → delete a deactivated account (admin_delete_account):
+//                                              FULL when it has no records, else ANONYMIZED.
 // A write that changes no row is reported as an error, never as success.
 //
-// NOTE: hard delete is intentionally NOT exposed — too many FKs reference users.
+// Accounts with records are anonymized, never removed, so old records keep their author.
 
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -173,7 +173,7 @@ export async function PATCH(request: Request) {
   }
 }
 
-/* ------------------------- DELETE (soft) ------------------------- */
+/* ------------------------- DELETE ------------------------- */
 
 export async function DELETE(request: Request) {
   try {
@@ -196,33 +196,22 @@ export async function DELETE(request: Request) {
     const supabase = await createClient()
     const info = await fetchTarget(supabase, userId)
     if (!info) return NextResponse.json({ error: 'User not found.' }, { status: 404 })
-
-    // Must currently be INACTIVE
+    // The UI offers Delete for deactivated accounts only.
     if (info.target.account_status !== 'INACTIVE') {
-      return NextResponse.json({ error: 'Only INACTIVE accounts can be deleted. Deactivate first.' }, { status: 400 })
+      return NextResponse.json({ error: 'Only deactivated accounts can be deleted. Deactivate it first.' }, { status: 400 })
     }
 
-    // Last-Admin guard: never leave the system without a working Admin.
-    if (info.isAdmin) {
-      const { data: otherAdmins } = await supabase
-        .from('administrator')
-        .select('user_id, users:user_id(account_status)')
-        .neq('user_id', userId)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const activeOthers = (otherAdmins ?? []).filter((row: any) => {
-        const u = Array.isArray(row.users) ? row.users[0] : row.users
-        return u?.account_status === 'ACTIVE'
-      })
-      if (activeOthers.length === 0) {
-        return NextResponse.json({ error: 'Cannot delete the last active Administrator.' }, { status: 400 })
-      }
+    // admin_delete_account re-checks the Administrator, self and last-admin rules, frees the
+    // workplace, and either deletes everything (FULL) or keeps name and role for old records
+    // while freeing the email, username, contact and employee ID (ANONYMIZED).
+    const { data: mode, error } = await supabase.rpc('admin_delete_account', { p_user_id: userId })
+    if (error) {
+      const code = error.message?.match(/^([A-Z_]+): /)?.[1]
+      if (error.code === '42501') return NextResponse.json({ error: 'Administrator permission is required.' }, { status: 403 })
+      if (code) return NextResponse.json({ error: error.message.slice(code.length + 2), code }, { status: 400 })
+      return NextResponse.json({ error: 'Unable to delete the account.' }, { status: 500 })
     }
-
-    const { data: saved, error } = await supabase.from('users').update({ account_status: 'DELETED' }).eq('user_id', userId).select('user_id')
-    if (error) return NextResponse.json({ error: 'Unable to delete the account.' }, { status: 500 })
-    if (!saved?.length) return notSaved()
-
-    return NextResponse.json({ success: true, userId, accountStatus: 'DELETED' })
+    return NextResponse.json({ success: true, userId, mode })
   } catch (error) {
     console.error('USER MANAGEMENT DELETE ERROR:', error)
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 })
