@@ -82,3 +82,21 @@ export async function loadData<T>(ownerId: string, module: string) {
   const row = await run<{ ownerId: string; module: string; savedAt: string; data: T } | undefined>('snapshots', 'readonly', store => store.get(ownerId + ':' + module))
   return row?.ownerId === ownerId && row.module === module ? row : null
 }
+/** Deletes this owner's saved snapshots taken for another assigned area. Scoped keys embed
+ *  offlineScope() (a JSON array, so they contain '["'); keys without a scope are kept. */
+export async function purgeOtherScopes(ownerId: string, scope: string) {
+  const db = await open()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('snapshots', 'readwrite')
+    const request = tx.objectStore('snapshots').openCursor()
+    request.onsuccess = () => {
+      const cursor = request.result
+      if (!cursor) return
+      const row = cursor.value as { ownerId?: string; module?: string }
+      if (row.ownerId === ownerId && row.module?.includes('["') && !row.module.includes(scope)) cursor.delete()
+      cursor.continue()
+    }
+    tx.oncomplete = () => resolve()
+    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('Offline storage failed.'))
+  })
+}

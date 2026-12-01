@@ -3,7 +3,7 @@
 // system table (5 per page) and a User details modal in the Activity-detail style. Admin only
 // (page.tsx). Status changes go through PATCH /api/admin/users and reload the server data.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Ban, CheckCircle2, Pencil, PowerOff, RefreshCw, RotateCcw, Search, UserX } from 'lucide-react'
+import { Ban, CheckCircle2, MapPin, Pencil, PowerOff, RefreshCw, RotateCcw, Search, UserX } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { offlineFetch as fetch } from '@/lib/offline/fetch'
 import { cn } from '@/lib/utils'
@@ -16,6 +16,7 @@ import { Input, Select } from '@/components/ui/form'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { toast } from '@/components/ui/toast'
 import { DeleteAccountButton, EditProfileDialog } from '@/components/user-management/user-actions'
+import { AssignWorkplaceDialog } from '@/components/user-management/assign-workplace-dialog'
 
 /* =========================================================
    TYPES
@@ -117,6 +118,8 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
 
   const [selected, setSelected] = useState<UserRow | null>(null)
   const [editing, setEditing] = useState<UserRow | null>(null)
+  const [assigning, setAssigning] = useState<UserRow | null>(null)
+  const names = useMemo(() => new Map(users.map((u) => [u.user_id, u.full_name])), [users])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [roleFilter, setRoleFilter] = useState('ALL')
@@ -214,6 +217,20 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
           onClose={() => { if (!processing) { setSelected(null); setError(null) } }}
           onStatus={(status, success) => void updateAccountStatus(selected, status, success)}
           onEdit={() => { setEditing(selected); setSelected(null) }}
+          onAssign={() => { setAssigning(selected); setSelected(null) }}
+        />
+      )}
+
+      {assigning && (
+        <AssignWorkplaceDialog
+          user={{
+            user_id: assigning.user_id, full_name: assigning.full_name, role: assigning.role, account_status: assigning.account_status,
+            phn_rhu_id: assigning.phn_workplace?.rhu_id ?? null, barangay_ids: assigning.assignments.map((a) => a.barangay_id),
+          }}
+          names={names}
+          onClose={() => setAssigning(null)}
+          onSaved={reload}
+          onOpenUser={(id) => { const holder = users.find((u) => u.user_id === id); setAssigning(null); if (holder) open(holder) }}
         />
       )}
 
@@ -233,7 +250,7 @@ const red = cn(actionBase, 'border-[#C42B2B] bg-white text-[#C42B2B] hover:bg-[#
 const navy = cn(actionBase, 'border-[#07075F] bg-[#07075F] text-white hover:bg-[#1A1A80]')
 const navyOutline = cn(actionBase, 'border-[#BFD3DE] bg-white text-[#0C1260] hover:border-[#07075F] hover:bg-[#E6F1F7]')
 
-function UserDetailsModal({ user, currentUserId, readOnly, processing, error, onClose, onStatus, onEdit }: {
+function UserDetailsModal({ user, currentUserId, readOnly, processing, error, onClose, onStatus, onEdit, onAssign }: {
   user: UserRow
   currentUserId: string | null
   readOnly: boolean
@@ -242,6 +259,7 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
   onClose: () => void
   onStatus: (status: AccountStatus, success: string) => void
   onEdit: () => void
+  onAssign: () => void
 }) {
   const withWorkplace = hasWorkplace(user)
   const status = user.account_status
@@ -282,6 +300,9 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
         </DetailSection>
 
         <DetailSection title="Workplace assignment">
+          {!readOnly && user.role !== 'Administrator' && status !== 'DELETED' && (
+            <button type="button" onClick={onAssign} disabled={processing} className={cn(navyOutline, 'mb-3')}><MapPin size={14} aria-hidden="true" /> Assign workplace</button>
+          )}
           {user.role === 'Administrator' ? (
             <InfoGrid><InfoItem label="Access scope" value="System-wide administration" /></InfoGrid>
           ) : user.role === 'Public Health Nurse' ? (
@@ -292,7 +313,7 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
                 <InfoItem label="Province" value={user.phn_workplace.province ?? '—'} />
                 <InfoItem label="Supervisory scope" value="All barangays under this RHU" />
               </InfoGrid>
-            ) : <EmptyCard>No RHU assignment has been submitted.</EmptyCard>
+            ) : <EmptyCard>No RHU assigned.</EmptyCard>
           ) : user.assignments.length > 0 && first ? (
             <>
               <InfoGrid>
@@ -307,17 +328,17 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
                   <li key={a.assignment_id} className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#EAF0F4] bg-white px-3.5 py-2.5">
                     <span className="min-w-0">
                       <span className="block text-sm font-semibold text-[#0C1260]">{a.barangay.barangay_name}</span>
-                      <span className="block text-xs text-[#8896B0]">Requested {a.assigned_date ? new Date(a.assigned_date).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</span>
+                      <span className="block text-xs text-[#8896B0]">Assigned {a.assigned_date ? new Date(a.assigned_date).toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' }) : '—'}</span>
                     </span>
                     <StatusBadge status={a.status} label={statusLabel(a.status)} />
                   </li>
                 ))}
               </ul>
               {user.assignments.some((a) => a.status === 'PENDING') && (
-                <p className="mt-3 rounded-lg border border-[#F3D9A4] bg-[#FFF4DB] px-3.5 py-2.5 text-sm text-[#9C6B10]">The requested workplace assignments are awaiting administrator verification.</p>
+                <p className="mt-3 rounded-lg border border-[#F3D9A4] bg-[#FFF4DB] px-3.5 py-2.5 text-sm text-[#9C6B10]">These barangays become active when the account is active.</p>
               )}
             </>
-          ) : <EmptyCard>No workplace assignment has been submitted.</EmptyCard>}
+          ) : <EmptyCard>No barangays assigned.</EmptyCard>}
         </DetailSection>
 
         <DetailSection title="Account verification">
@@ -325,7 +346,7 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
             <p className="text-sm leading-relaxed text-[#55617F]">
               {status === 'PENDING' ? "Review the user's role and requested workplace before approving the account."
                 : status === 'ACTIVE' ? 'This account is active and authorized according to its assigned role and workplace.'
-                : status === 'SUSPENDED' ? 'This account is suspended. Its workplace assignment is kept.'
+                : status === 'SUSPENDED' ? 'This account is suspended. Barangay assignments are kept; a PHN gives up the RHU.'
                 : 'This account is inactive.'}
             </p>
             {status === 'PENDING' && !withWorkplace && (

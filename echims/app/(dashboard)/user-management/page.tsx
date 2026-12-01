@@ -304,13 +304,10 @@ export default async function UserManagementPage() {
   /* =======================================================
      LOAD HEALTH WORKER ASSIGNMENTS
 
-     We load:
-     PENDING
-     ACTIVE
-     INACTIVE
-
-     because Administrator must be able to inspect pending
-     registrations and reactivate inactive accounts.
+     ACTIVE  = assigned, account active
+     PENDING = assigned, account not active (registration,
+               suspended or deactivated)
+     INACTIVE rows are removed assignments (history only).
   ======================================================= */
 
   const {
@@ -343,7 +340,6 @@ export default async function UserManagementPage() {
       [
         'PENDING',
         'ACTIVE',
-        'INACTIVE',
       ]
     )
     .order(

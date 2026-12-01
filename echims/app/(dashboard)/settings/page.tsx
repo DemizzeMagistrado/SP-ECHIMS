@@ -8,11 +8,11 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Input, Select } from '@/components/ui/form'
 import { TabBar } from '@/components/ui/module-tabs'
 import { TabPanel } from '@/components/brand/page-gate'
+import { WorkplaceDetails } from '@/components/settings/workplace-details'
 
 export default function SettingsPage() {
   const [chosenTab, setActiveTab] = useState('general')
   const { logout, user } = useAuth()
-  const isAdmin = user?.role === 'Administrator'
   // Organization and Notifications follow the role matrix; BHW gets Profile and Security only.
   const role = toUserRole(user?.role)
   const canSeeOrg = Boolean(role && canPerform(role, 'Organization', 'view'))
@@ -46,108 +46,12 @@ export default function SettingsPage() {
       />
 
       <TabPanel tabKey={activeTab} className="space-y-6">
-        {/* General Settings */}
+        {/* Organization: the signed-in user's workplace (read-only; the Administrator assigns it) */}
         {activeTab === 'general' && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-border p-6">
-              <h2 className="text-lg font-semibold text-foreground mb-4">Organization Information</h2>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Unit Name
-                  </label>
-                  <Input
-                    type="text"
-                    defaultValue="Rural Health Unit - Barangay A"
-                      disabled={!isAdmin}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Unit Code
-                  </label>
-                  <Input
-                    type="text"
-                    defaultValue="RHU-001"
-                      disabled={!isAdmin}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Municipality
-                    </label>
-                    <Input
-                      type="text"
-                      defaultValue="San Isidro"
-                      disabled={!isAdmin}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Province
-                    </label>
-                    <Input
-                      type="text"
-                      defaultValue="Laguna"
-                      disabled={!isAdmin}
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Contact Number
-                    </label>
-                    <Input
-                      type="tel"
-                      defaultValue="+63 912 345 6789"
-                      disabled={!isAdmin}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
-                      Email
-                    </label>
-                    <Input
-                      type="email"
-                      defaultValue="admin@rhu.gov.ph"
-                      disabled={!isAdmin}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
-                    Barangays
-                  </label>
-                  <Input
-                    type="text"
-                    defaultValue="San Isidro, Poblacion, Mabini, San Roque"
-                    disabled={!isAdmin}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-border p-6">
-              <h2 className="text-lg font-semibold text-foreground mb-4">System Preferences</h2>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium text-foreground">Data Backup</p>
-                    <p className="text-sm text-muted-foreground">Automatic daily backups</p>
-                  </div>
-                  <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
-                </div>
-                <div className="flex items-center justify-between pt-4 border-t border-border">
-                  <div>
-                    <p className="font-medium text-foreground">Maintenance Mode</p>
-                    <p className="text-sm text-muted-foreground">Disable access for maintenance</p>
-                  </div>
-                  <input type="checkbox" className="w-5 h-5 rounded" />
-                </div>
-              </div>
-            </div>
+          <div className="bg-white rounded-2xl border border-border p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-1">Workplace</h2>
+            <p className="mb-4 text-sm text-muted-foreground">Your Rural Health Unit and barangays. The Administrator assigns them in User Management.</p>
+            <WorkplaceDetails user={user} />
           </div>
         )}
 
@@ -177,14 +81,13 @@ export default function SettingsPage() {
             </div>
 
             <div className="bg-white rounded-2xl border border-border p-6">
+              <h2 className="text-lg font-semibold text-foreground mb-4">Workplace</h2>
+              <WorkplaceDetails user={user} />
+            </div>
+
+            <div className="bg-white rounded-2xl border border-border p-6">
               <h2 className="text-lg font-semibold text-foreground mb-4">Account Actions</h2>
               <div className="space-y-2">
-                <button className="w-full text-left px-4 py-3 border border-border rounded-lg hover:bg-muted transition-colors font-medium text-sm">
-                  Download My Data
-                </button>
-                <button className="w-full text-left px-4 py-3 border border-orange-200 bg-orange-50 hover:bg-orange-100 transition-colors font-medium text-sm text-orange-700 rounded-lg">
-                  Request Account Deletion
-                </button>
                 <button onClick={handleLogout} className="flex w-full items-center gap-2 px-4 py-3 text-left font-medium text-sm text-[#0077B6] border border-[#BDEAF5] bg-[#F0FBFD] hover:bg-[#CAF0F8] transition-colors rounded-lg">
                   <LogOut size={18} />
                   Log Out

@@ -4,6 +4,8 @@
 // PATCH:
 //   { userId, accountStatus }                → change account_status (workplace validated)
 //   { userId, profile: {...} }               → edit full_name / email / contact_number
+//   { userId, workplace: { rhuId } }         → PHN: set or clear the RHU (admin_set_workplace)
+//   { userId, workplace: { barangayIds } }   → RHM/BHW/BNS: the complete set of barangays
 // DELETE:
 //   { userId }                               → soft-delete (set account_status='DELETED', requires INACTIVE)
 //                                              Can't delete self. Can't delete the last Admin.
@@ -22,6 +24,20 @@ type Ctx = NonNullable<Awaited<ReturnType<typeof getAuthorizationContext>>>
 
 const adminOnly = (context: Ctx) => context.role === 'Administrator'
 const notSaved = () => NextResponse.json({ error: 'Nothing was saved. Reload the list and try again.' }, { status: 409 })
+
+// admin_set_workplace and the always-assigned checks raise "CODE: message"; the code picks the
+// status, the message is shown as is. RHU_TAKEN carries the current PHN's user id for "Move".
+function workplaceError(error: { code?: string; message?: string; details?: string | null }) {
+  const message = error.message ?? ''
+  const code = message.match(/^([A-Z_]+): /)?.[1]
+  const text = code ? message.slice(code.length + 2) : ''
+  if (error.code === '42501') return NextResponse.json({ error: 'Administrator permission is required.' }, { status: 403 })
+  if (code === 'RHU_TAKEN') return NextResponse.json({ error: text, code, holderId: error.details ?? null }, { status: 409 })
+  if (code === 'WORKPLACE_REQUIRED') return NextResponse.json({ error: `${text} Deactivate the account first, or keep at least one workplace.`, code }, { status: 400 })
+  if (code) return NextResponse.json({ error: text, code }, { status: 400 })
+  return null
+}
+const positiveInt = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v > 0
 
 // Fetch the target user's role + basic info (used by every write path).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -96,6 +112,24 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: true, userId, updated: Object.keys(updates) })
     }
 
+    // ─────────── WORKPLACE branch ───────────
+    if (body.workplace && typeof body.workplace === 'object' && !Array.isArray(body.workplace)) {
+      const w = body.workplace as Record<string, unknown>
+      const hasRhu = 'rhuId' in w, hasBarangays = 'barangayIds' in w
+      if (hasRhu === hasBarangays) return NextResponse.json({ error: 'Send either rhuId or barangayIds.' }, { status: 400 })
+      if (hasRhu && w.rhuId !== null && !positiveInt(w.rhuId)) return NextResponse.json({ error: 'Choose a valid RHU.' }, { status: 400 })
+      if (hasBarangays && (!Array.isArray(w.barangayIds) || w.barangayIds.length > 200 || !w.barangayIds.every(positiveInt))) {
+        return NextResponse.json({ error: 'Choose valid barangays.' }, { status: 400 })
+      }
+      const { data, error } = await supabase.rpc('admin_set_workplace', {
+        p_user_id: userId,
+        p_rhu_id: hasRhu ? w.rhuId : null,
+        p_barangay_ids: hasBarangays ? w.barangayIds : null,
+      })
+      if (error) return workplaceError(error) ?? NextResponse.json({ error: 'Unable to save the workplace.' }, { status: 500 })
+      return NextResponse.json({ success: true, userId, workplace: data })
+    }
+
     // ─────────── STATUS CHANGE branch (Admin only, with workplace rules) ───────────
     if (body.accountStatus !== undefined) {
       const accountStatus = String(body.accountStatus ?? '').trim().toUpperCase()
@@ -119,27 +153,20 @@ export async function PATCH(request: Request) {
           if (!rhu) return NextResponse.json({ error: 'The assigned RHU no longer exists.' }, { status: 400 })
           if (rhu.account_status !== 'ACTIVE') return NextResponse.json({ error: 'The assigned RHU is not active.' }, { status: 400 })
         } else {
-          const { data: existing } = await supabase.from('health_worker_assignment').select('assignment_id').eq('user_id', userId)
+          const { data: existing } = await supabase.from('health_worker_assignment').select('assignment_id').eq('user_id', userId).neq('status', 'INACTIVE')
           if (!existing || existing.length === 0) return NextResponse.json({ error: 'This health worker does not have a workplace assignment.' }, { status: 400 })
         }
       }
 
       const { data: saved, error: upErr } = await supabase.from('users').update({ account_status: accountStatus as AccountStatus }).eq('user_id', userId).select('user_id')
-      if (upErr) return NextResponse.json({ error: 'Unable to update account status.' }, { status: 500 })
+      // The database moves assignment rows with the status (and frees a PHN's RHU when not active).
+      if (upErr) return workplaceError(upErr) ?? NextResponse.json({ error: 'Unable to update account status.' }, { status: 500 })
       if (!saved?.length) return notSaved()
-
-      // Sync RHM/BHW/BNS assignments
-      if (!info.isAdmin && !info.isPhn && (accountStatus === 'ACTIVE' || accountStatus === 'INACTIVE')) {
-        await supabase.from('health_worker_assignment')
-          .update({ status: accountStatus === 'ACTIVE' ? 'ACTIVE' : 'INACTIVE' })
-          .eq('user_id', userId)
-          .in('status', ['PENDING','ACTIVE','INACTIVE'])
-      }
 
       return NextResponse.json({ success: true, userId, accountStatus })
     }
 
-    return NextResponse.json({ error: 'Nothing to update. Provide `accountStatus` or `profile`.' }, { status: 400 })
+    return NextResponse.json({ error: 'Nothing to update. Provide `accountStatus`, `profile` or `workplace`.' }, { status: 400 })
   } catch (error) {
     console.error('USER MANAGEMENT PATCH ERROR:', error)
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 })

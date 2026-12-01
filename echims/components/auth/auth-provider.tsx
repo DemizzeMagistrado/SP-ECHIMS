@@ -10,8 +10,10 @@ import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import type { UserRole } from "@/lib/echims-data";
 
 import { createClient } from "@/lib/supabase/client";
+import { offlineScope, SCOPE_CHECK_EVENT } from "@/lib/offline/fetch";
+import { refreshOfflineViews } from "@/lib/offline/refresh";
 import { enrollOfflineLogin, unlockOfflineLogin, revokeOfflineLogin } from '@/lib/offline/login-vault';
-import { saveIdentity, loadActiveIdentity, clearActiveIdentity, isOfflineLocked, lockOfflineDevice, unlockOfflineDevice, forgetIdentity, type OfflineIdentity } from "@/lib/offline/store";
+import { saveIdentity, loadActiveIdentity, clearActiveIdentity, isOfflineLocked, lockOfflineDevice, unlockOfflineDevice, forgetIdentity, purgeOtherScopes, type OfflineIdentity } from "@/lib/offline/store";
 
 /* =========================================================
 
@@ -269,16 +271,6 @@ function toAuthUser(user: User, profile: ProfileRow | null): AuthUser {
 
         : "UNKNOWN";
 
-  const barangayIds = Array.isArray(metadata.barangay_ids)
-
-    ? metadata.barangay_ids.map(String)
-
-    : metadata.barangay_id
-
-      ? [String(metadata.barangay_id)]
-
-      : [];
-
   return {
 
     id: user.id,
@@ -311,26 +303,11 @@ function toAuthUser(user: User, profile: ProfileRow | null): AuthUser {
 
     licenseNumber: profile?.license_number ?? metadata.license_number ?? "",
 
-    region_code: metadata.region_psgc_code
-
-      ? String(metadata.region_psgc_code)
-
-      : "",
-
-    province_id: metadata.province_id ? String(metadata.province_id) : "",
-
-    municipality_id: metadata.municipality_id
-
-      ? String(metadata.municipality_id)
-
-      : "",
-
-    rhu_id: metadata.rhu_id ? String(metadata.rhu_id) : "",
-
-    barangay_id: metadata.barangay_id ? String(metadata.barangay_id) : "",
-
-    barangay_ids: barangayIds,
-
+    // Workplace is never read from sign-up metadata (only the *requested* workplace). It stays
+    // empty until /api/offline/context answers from public_health_nurse / health_worker_assignment.
+    rhu_id: "",
+    barangay_id: "",
+    barangay_ids: [],
   };
 
 }
@@ -524,8 +501,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('storage', storageChanged);
     window.addEventListener('online', reload);
     window.addEventListener('offline', reload);
-    return () => {mounted=false;generation++;listener.subscription.unsubscribe();window.removeEventListener('storage',storageChanged);window.removeEventListener('online',reload);window.removeEventListener('offline',reload);};
+    // Re-read the workplace when the tab comes back and when a request was refused, so an
+    // Administrator's change applies without signing out. At most once per 30 s.
+    let lastCheck = Date.now();
+    const recheck = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine || !userRef.current || Date.now() - lastCheck < 30000) return;
+      lastCheck = Date.now();
+      void reload();
+    };
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener(SCOPE_CHECK_EVENT, recheck);
+    return () => {mounted=false;generation++;listener.subscription.unsubscribe();window.removeEventListener('storage',storageChanged);window.removeEventListener('online',reload);window.removeEventListener('offline',reload);document.removeEventListener('visibilitychange',recheck);window.removeEventListener(SCOPE_CHECK_EVENT,recheck);};
   }, [supabase]);
+
+  const scope = user ? offlineScope(user) : null;
+  const scopeRef = useRef<{ id: string; scope: string } | null>(null);
+  useEffect(() => {
+    if (!user || !scope) { scopeRef.current = null; return; }
+    const previous = scopeRef.current;
+    scopeRef.current = { id: user.id, scope };
+    void purgeOtherScopes(user.id, scope).catch(() => {});
+    if (previous?.id === user.id && previous.scope !== scope) {
+      clearPageCache();
+      void refreshOfflineViews(() => true);
+    }
+  }, [user, scope]);
 
   const value = useMemo<AuthContextValue>(
 

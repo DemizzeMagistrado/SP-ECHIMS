@@ -13,6 +13,11 @@ export function offlineScope(user: Pick<AuthUser, 'role' | 'rhu_id' | 'barangay_
   return JSON.stringify([user.role, user.rhu_id ?? '', [...(user.barangay_ids ?? [])].sort()])
 }
 type Snapshot = { scope: string; body: string; savedAt: string }
+/** Fired when the server refuses a request (403): AuthProvider re-reads the user's workplace. */
+export const SCOPE_CHECK_EVENT = 'echims-scope-check'
+function watch(response: Promise<Response>) {
+  return response.then((r) => { if (r.status === 403) window.dispatchEvent(new Event(SCOPE_CHECK_EVENT)); return r })
+}
 class AccessChanged extends Error {}
 async function verify(ownerId: string, scope: string) {
   const response = await fetch('/api/offline/context', { cache: 'no-store', signal: AbortSignal.timeout(10000) })
@@ -29,8 +34,9 @@ export async function offlineFetch(input: RequestInfo | URL, init?: RequestInit)
   const url = new URL(request?.url ?? String(input), window.location.origin)
   const method = (init?.method ?? request?.method ?? 'GET').toUpperCase()
   if (url.origin !== window.location.origin) return fetch(input, init)
+  if (method !== 'GET' && url.pathname.startsWith('/api/') && navigator.onLine) return watch(fetch(input, init))
   if (method !== 'GET' && url.pathname.startsWith('/api/') && !navigator.onLine) return unavailable('Reconnect before submitting this action. No server changes were made.')
-  if (method !== 'GET' || !canSaveOfflineRead(url.pathname)) return fetch(input, init)
+  if (method !== 'GET' || !canSaveOfflineRead(url.pathname)) return watch(fetch(input, init))
   if (isOfflineLocked()) return unavailable('Please sign in to open records.', 401)
   const active = !navigator.onLine ? await loadActiveIdentity().catch(() => null) : null
   const ownerId = navigator.onLine ? (await createClient().auth.getSession()).data.session?.user.id : active?.user.id
@@ -46,7 +52,7 @@ export async function offlineFetch(input: RequestInfo | URL, init?: RequestInit)
       await verify(ownerId, scope)
       const response = await fetch(input, { ...init, cache: 'no-store' })
       // A server denial or validation failure must never reveal an older snapshot.
-      if (!response.ok) return response // Never hide current server failures with older saved data.
+      if (!response.ok) return watch(Promise.resolve(response)) // Never hide current server failures with older saved data.
       if (!response.headers.get('content-type')?.includes('application/json')) return response
       const body = await response.clone().text()
       let data: unknown
@@ -68,7 +74,7 @@ export async function offlineFetch(input: RequestInfo | URL, init?: RequestInit)
       }
       return response
     } catch (error) {
-      if (error instanceof AccessChanged) return unavailable(error.message, 403)
+      if (error instanceof AccessChanged) { window.dispatchEvent(new Event(SCOPE_CHECK_EVENT)); return unavailable(error.message, 403) }
       if (init?.signal?.aborted || request?.signal.aborted) throw error
       // Only transport failures fall through to an owner-scoped saved view.
       // Do not repeat requests or bypass the account/area verification above.
