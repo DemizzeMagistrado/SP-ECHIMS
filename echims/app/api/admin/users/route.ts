@@ -1,14 +1,13 @@
 // echims/app/api/admin/users/route.ts
-// Admin + PHN user administration endpoint.
+// Administrator-only user administration endpoint (RLS admin_all_users also refuses everyone else).
 //
 // PATCH:
-//   { userId, accountStatus }                → change account_status (Admin only, workplace validated)
-//   { userId, profile: {...} }               → edit full_name / email / contact_number (Admin or PHN)
+//   { userId, accountStatus }                → change account_status (workplace validated)
+//   { userId, profile: {...} }               → edit full_name / email / contact_number
 // DELETE:
 //   { userId }                               → soft-delete (set account_status='DELETED', requires INACTIVE)
-//                                              Admin or PHN. Can't delete self. Can't delete the last Admin.
-// GET:
-//   ?includeDeleted=1                        → include soft-deleted users
+//                                              Can't delete self. Can't delete the last Admin.
+// A write that changes no row is reported as an error, never as success.
 //
 // NOTE: hard delete is intentionally NOT exposed — too many FKs reference users.
 
@@ -21,13 +20,8 @@ type AccountStatus = typeof ALLOWED_STATUSES[number]
 
 type Ctx = NonNullable<Awaited<ReturnType<typeof getAuthorizationContext>>>
 
-// Role gate helper — Admin always allowed; PHN allowed for the actions
-// this file enables (profile edit, soft-delete).
-async function allowAdminOrPhn(context: Ctx) {
-  if (context.role === 'Administrator') return { role: 'Administrator' as const }
-  if (context.role === 'PHN') return { role: 'PHN' as const }
-  return null
-}
+const adminOnly = (context: Ctx) => context.role === 'Administrator'
+const notSaved = () => NextResponse.json({ error: 'Nothing was saved. Reload the list and try again.' }, { status: 409 })
 
 // Fetch the target user's role + basic info (used by every write path).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,8 +46,7 @@ export async function PATCH(request: Request) {
     const context = await getAuthorizationContext()
     if (!context) return NextResponse.json({ error: 'Your account is not authorized.' }, { status: 401 })
 
-    const allow = await allowAdminOrPhn(context)
-    if (!allow) return NextResponse.json({ error: 'Administrator or PHN permission is required.' }, { status: 403 })
+    if (!adminOnly(context)) return NextResponse.json({ error: 'Administrator permission is required.' }, { status: 403 })
 
     let payload: unknown
     try { payload = await request.json() } catch { return NextResponse.json({ error: 'Request body must be valid JSON.' }, { status: 400 }) }
@@ -72,11 +65,6 @@ export async function PATCH(request: Request) {
     // ─────────── PROFILE EDIT branch ───────────
     if (body.profile && typeof body.profile === 'object') {
       const profile = body.profile as Record<string, unknown>
-
-      // PHN can't edit an Administrator's profile
-      if (allow.role === 'PHN' && info.isAdmin) {
-        return NextResponse.json({ error: 'PHNs cannot edit Administrator accounts.' }, { status: 403 })
-      }
 
       const updates: Record<string, string> = {}
 
@@ -102,16 +90,14 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: 'No profile fields provided.' }, { status: 400 })
       }
 
-      const { error } = await supabase.from('users').update(updates).eq('user_id', userId)
+      const { data: saved, error } = await supabase.from('users').update(updates).eq('user_id', userId).select('user_id')
       if (error) return NextResponse.json({ error: 'Unable to save profile changes.' }, { status: 500 })
+      if (!saved?.length) return notSaved()
       return NextResponse.json({ success: true, userId, updated: Object.keys(updates) })
     }
 
     // ─────────── STATUS CHANGE branch (Admin only, with workplace rules) ───────────
     if (body.accountStatus !== undefined) {
-      if (allow.role !== 'Administrator') {
-        return NextResponse.json({ error: 'Only Administrators can change account status.' }, { status: 403 })
-      }
       const accountStatus = String(body.accountStatus ?? '').trim().toUpperCase()
       if (!ALLOWED_STATUSES.includes(accountStatus as AccountStatus)) {
         return NextResponse.json({ error: 'Invalid account status.' }, { status: 400 })
@@ -138,8 +124,9 @@ export async function PATCH(request: Request) {
         }
       }
 
-      const { error: upErr } = await supabase.from('users').update({ account_status: accountStatus as AccountStatus }).eq('user_id', userId)
+      const { data: saved, error: upErr } = await supabase.from('users').update({ account_status: accountStatus as AccountStatus }).eq('user_id', userId).select('user_id')
       if (upErr) return NextResponse.json({ error: 'Unable to update account status.' }, { status: 500 })
+      if (!saved?.length) return notSaved()
 
       // Sync RHM/BHW/BNS assignments
       if (!info.isAdmin && !info.isPhn && (accountStatus === 'ACTIVE' || accountStatus === 'INACTIVE')) {
@@ -166,8 +153,7 @@ export async function DELETE(request: Request) {
     const context = await getAuthorizationContext()
     if (!context) return NextResponse.json({ error: 'Your account is not authorized.' }, { status: 401 })
 
-    const allow = await allowAdminOrPhn(context)
-    if (!allow) return NextResponse.json({ error: 'Administrator or PHN permission is required.' }, { status: 403 })
+    if (!adminOnly(context)) return NextResponse.json({ error: 'Administrator permission is required.' }, { status: 403 })
 
     let payload: unknown
     try { payload = await request.json() } catch { return NextResponse.json({ error: 'Request body must be valid JSON.' }, { status: 400 }) }
@@ -189,11 +175,6 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Only INACTIVE accounts can be deleted. Deactivate first.' }, { status: 400 })
     }
 
-    // PHN can't delete Admin
-    if (allow.role === 'PHN' && info.isAdmin) {
-      return NextResponse.json({ error: 'PHNs cannot delete Administrator accounts.' }, { status: 403 })
-    }
-
     // Last-Admin guard: never leave the system without a working Admin.
     if (info.isAdmin) {
       const { data: otherAdmins } = await supabase
@@ -210,8 +191,9 @@ export async function DELETE(request: Request) {
       }
     }
 
-    const { error } = await supabase.from('users').update({ account_status: 'DELETED' }).eq('user_id', userId)
+    const { data: saved, error } = await supabase.from('users').update({ account_status: 'DELETED' }).eq('user_id', userId).select('user_id')
     if (error) return NextResponse.json({ error: 'Unable to delete the account.' }, { status: 500 })
+    if (!saved?.length) return notSaved()
 
     return NextResponse.json({ success: true, userId, accountStatus: 'DELETED' })
   } catch (error) {
