@@ -1,14 +1,20 @@
--- PROPOSED — PENDING APPROVAL. Do not apply. Apply AFTER inventory_rhu_scoped_policies and
+-- APPLIED 2026-12-02 as live version 20261201230424 (security_corrections).
 -- guardian_scoped_policies. Rollback: supabase/proposals/security_corrections.ROLLBACK.sql
 -- RBAC audit 2026-12-01, groups B and L (decisions of 2026-12-02).
 
--- B1. Masterlist upload: Administrator and PHN only. mlu_can_manage() also returned true for RHM
---     and BHW, so they could create upload batches and staging rows directly (import was refused).
+-- B1. Masterlist upload: Administrator, PHN and RHM (decision 2026-12-02); not BHW. The RHM stays
+--     limited to its assigned barangays: mlu_in_scope() already checks the RHM's active assignment
+--     for every staging row and at import (upload batch rows carry no barangay; their staging rows
+--     do). BHW is removed from both functions.
 DO $$
 DECLARE d text := pg_get_functiondef('public.mlu_can_manage()'::regprocedure); n text;
 BEGIN
-  n := replace(d, 'public.is_admin() OR public.is_phn() OR public.is_midwife() OR public.is_bhw()', 'public.is_admin() OR public.is_phn() /* echims:mlu-admin-phn */');
+  n := replace(d, 'public.is_admin() OR public.is_phn() OR public.is_midwife() OR public.is_bhw()', 'public.is_admin() OR public.is_phn() OR public.is_midwife() /* echims:mlu-no-bhw */');
   IF n = d THEN RAISE EXCEPTION 'mlu_can_manage changed since 2026-12-02; patch not applied.'; END IF;
+  EXECUTE n;
+  d := pg_get_functiondef('public.mlu_in_scope(bigint)'::regprocedure);
+  n := replace(d, '(public.is_midwife() OR public.is_bhw()) AND public.is_assigned_to_barangay(p_barangay_id)', 'public.is_midwife() /* echims:mlu-no-bhw */ AND public.is_assigned_to_barangay(p_barangay_id)');
+  IF n = d THEN RAISE EXCEPTION 'mlu_in_scope changed since 2026-12-02; patch not applied.'; END IF;
   EXECUTE n;
 END $$;
 

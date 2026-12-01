@@ -44,7 +44,11 @@ DROP FUNCTION public.inv_request_vaccine_batch(bigint, bigint, numeric, text, te
 DO $$
 DECLARE d text := pg_get_functiondef('public.mlu_can_manage()'::regprocedure); n text;
 BEGIN
-  n := replace(d, 'public.is_admin() OR public.is_phn() /* echims:mlu-admin-phn */', 'public.is_admin() OR public.is_phn() OR public.is_midwife() OR public.is_bhw()');
+  n := replace(d, 'public.is_admin() OR public.is_phn() OR public.is_midwife() /* echims:mlu-no-bhw */', 'public.is_admin() OR public.is_phn() OR public.is_midwife() OR public.is_bhw()');
   IF n = d THEN RAISE EXCEPTION 'mlu_can_manage does not contain the proposed patch.'; END IF;
+  EXECUTE n;
+  d := pg_get_functiondef('public.mlu_in_scope(bigint)'::regprocedure);
+  n := replace(d, 'public.is_midwife() /* echims:mlu-no-bhw */ AND public.is_assigned_to_barangay(p_barangay_id)', '(public.is_midwife() OR public.is_bhw()) AND public.is_assigned_to_barangay(p_barangay_id)');
+  IF n = d THEN RAISE EXCEPTION 'mlu_in_scope does not contain the proposed patch.'; END IF;
   EXECUTE n;
 END $$;
