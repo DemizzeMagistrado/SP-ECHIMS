@@ -93,8 +93,33 @@ export type Permission = 'view' | 'create' | 'edit' | 'approve' | 'export' | 're
 // 'request' = ask someone else to act (schedule, stock/batch request); 'approve' = decide/review.
 // RLS and the database functions enforce the same rules (scope by barangay / RHU on top).
 const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> = {
-  // Everything, incl. account approval, barangay assignment, alert rules, vaccine catalog, masterlist.
-  Administrator: { '*': ['view', 'create', 'edit', 'approve', 'export', 'request'] },
+  // Oversight of every module (view), the Administrator's own functions (accounts, workplaces,
+  // vaccine catalog, alert rules, masterlist, organization) and only the approved M10 program writes
+  // that the database accepts from an Administrator: child corrections, vaccination review,
+  // schedule review, stock/batch decisions and health activity review. Reports and SMS: view only.
+  // No recording (vaccination, nutrition, supplementation) and no receiving/allocating stock.
+  Administrator: {
+    Dashboard: ['view'],
+    'User Management': ['view', 'create', 'edit', 'approve'],
+    'Masterlist Upload': ['view', 'create', 'edit'],
+    'Child Profiling': ['view', 'create', 'edit', 'export'],    // M10
+    Geospatial: ['view', 'export'],
+    Vaccination: ['view', 'edit', 'approve', 'export'],         // M10: review, not record
+    'Vaccination Schedule': ['view', 'approve', 'export'],      // M10
+    'NIP Catalog': ['view', 'create', 'edit'],
+    'Vaccine Batch Requests': ['view', 'approve'],              // M10: stock decisions
+    'Nutritional Assessment': ['view', 'export'],
+    Supplementation: ['view', 'export'],
+    Inventory: ['view', 'approve', 'export'],                   // M10: stock decisions
+    'Stock Allocation': ['view'],
+    'Inventory Transactions': ['view', 'export'],
+    'Batch Trace': ['view'],
+    'Health Activities': ['view', 'approve'],                   // M10
+    Alerts: ['view', 'create', 'edit'],                         // alert rules
+    Reports: ['view'],                                          // view only (no generate / validate)
+    Settings: ['view', 'edit'],
+    Organization: ['view', 'edit'],
+  },
   'Public Health Nurse': {
     Dashboard: ['view'],
     'Child Profiling': ['view', 'create', 'edit', 'export'],   // register children / guardians / households
@@ -119,7 +144,6 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
   },
   'Rural Health Midwife': {
     Dashboard: ['view'],
-    'Masterlist Upload': ['view', 'create', 'edit'],
     'Child Profiling': ['view', 'create', 'edit', 'approve'],
     Geospatial: ['view'],
     Vaccination: ['view', 'create', 'edit'],                    // record vaccinations
@@ -138,7 +162,6 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
     Organization: ['view'],
   },
   'Barangay Health Worker': {
-    'Masterlist Upload': ['view', 'create', 'edit'],
     Dashboard: ['view'],
     'Child Profiling': ['view', 'create', 'edit'],
     Geospatial: ['view'],
@@ -169,7 +192,7 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
 }
 
 export function canPerform(role: UserRole, module: string, permission: Permission) {
-  const permissions = rolePermissions[role]['*'] ?? rolePermissions[role][module] ?? []
+  const permissions = rolePermissions[role][module] ?? []
   return permissions.includes(permission)
 }
 

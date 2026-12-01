@@ -1,6 +1,6 @@
 'use client'
 import { offlineFetch as fetch, offlineScope } from '@/lib/offline/fetch'
-import type { AuthUser } from '@/components/auth/auth-provider'
+import { useAuth, type AuthUser } from '@/components/auth/auth-provider'
 import { listActivityDrafts } from '@/lib/activity-drafts'
 import { listChildDrafts } from '@/lib/child-registration-drafts'
 import { getQueuedUsageCount } from '@/lib/inventory-offline'
@@ -245,6 +245,7 @@ export function MyBarangayWidget({ style, size = 'tall' }: WidgetProps) {
 type Followup = { child_id: number; child_name: string; service_key: string; service_name: string; due_date: string }
 
 export function UpcomingWidget({ programs, style, size = 'tall' }: WidgetProps & { programs: ('VACCINATION' | 'SUPPLEMENTATION')[] }) {
+  const { user } = useAuth()
   const { data, error, isLoading } = useSWR<Followup[]>(programs.length ? ['upcoming', ...programs] : null, async () => {
     const panels = await Promise.all(programs.map((p) => fetcher(`/api/sms/reminders?program=${p}`)))
     return panels.flatMap((p, i) => ((p.rows ?? []) as Followup[]).map((r) => ({ ...r, service_name: `${programs[i] === 'VACCINATION' ? '' : 'Supplement: '}${r.service_name}` })))
@@ -254,9 +255,11 @@ export function UpcomingWidget({ programs, style, size = 'tall' }: WidgetProps &
   // shortcut: the reminders API returns its first 200 follow-ups (oldest due first); a large overdue backlog can hide upcoming ones.
   const upcoming = (data ?? []).filter((r) => r.due_date >= today && r.due_date <= end).sort((a, b) => a.due_date.localeCompare(b.due_date))
   const children = new Set(upcoming.map((r) => r.child_id)).size
+  const canSendSms = user?.role === 'Rural Health Midwife' || user?.role === 'Barangay Health Worker'
   return (
     <WidgetShell id="upcoming" title="Due in the next 7 days" note={data ? `${children} child${children === 1 ? '' : 'ren'}, ${upcoming.length} dose${upcoming.length === 1 ? '' : 's'}` : 'Vaccination and supplementation'}
-      link={{ href: '/vaccination/schedule', label: 'Send SMS reminder' }} style={style} size={size}
+      // Only the RHM and BHW send reminders (sms_staff_can_send); the PHN and Administrator only view them.
+      link={canSendSms ? { href: '/vaccination/schedule', label: 'Send SMS reminder' } : undefined} style={style} size={size}
       loading={isLoading} error={error} empty={data && upcoming.length === 0 && 'Nobody is due in the next 7 days.'}>
       <ul className="divide-y divide-brand-ice">
         {upcoming.slice(0, SHOWN).map((r) => (
