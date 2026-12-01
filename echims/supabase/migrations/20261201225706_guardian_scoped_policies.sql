@@ -1,4 +1,4 @@
--- PROPOSED — PENDING APPROVAL. Do not apply.
+-- APPLIED 2026-12-02 as live version 20261201225706 (guardian_scoped_policies).
 -- RBAC audit finding H3: guardian (names, mobile numbers, addresses).
 -- Rollback: supabase/proposals/guardian_scoped_policies.ROLLBACK.sql
 --
