@@ -1,4 +1,4 @@
--- PROPOSED — PENDING APPROVAL. Do not apply.
+-- APPLIED 2026-12-01 as live version 20261201004225 (account_permissions).
 -- Account permissions (High). Rollback: supabase/proposals/account_permissions.ROLLBACK.sql
 --
 -- Why: policy self_update_users lets every signed-in user UPDATE every column of their own
