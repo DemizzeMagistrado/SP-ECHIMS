@@ -83,3 +83,25 @@ assignment, Organization edit.
   eligibility check) so that doses given during home visits are captured."
 - Also reflect: PHN does not record vaccinations; RHM has Inventory (view assigned barangays, log
   usage, request stock / batches); masterlist upload is PHN / Administrator only.
+
+## RBAC audit decisions (2026-12-01)
+
+Findings from the 2026-11-29 RBAC audit (H = high, M = medium, L = low). Security fixes stay in
+scope: cross-RHU and cross-barangay access, `anon` grants and direct writes that skip the RPCs.
+
+| Finding | Decision |
+|---|---|
+| M4: PHN registers and edits children | **Allowed.** The PHN keeps it; the manuscript will be updated. Removed from the fix list. |
+| M2: `/api/inventory/transactions` without a role check | Documented exception (BHW/BNS read their barangay's ledger). |
+| M3: BNS writes child, household and profile rows directly | Documented exception. |
+| M5: PHN can delete vaccination records in the RHU | Documented exception. |
+| M6: PHN inserts or deletes general alerts | Documented exception. |
+| M7: PHN reads the staff and assignments of every RHU | Documented exception. |
+| M8: PHN writes `vaccination_setting` and `vaccine_companion_item` | Documented exception. |
+| M9: BHW records supplementation | Documented exception (see "Manuscript parts to update"). |
+| L5: BNS requests health activities; BHW views approved reports | Documented exception. |
+| M10: Administrator writes program data | Documented exception (assignments, masterlist import, catalogs, alert rules, corrections). |
+
+Account administration is Administrator-only (profile edit, status, workplace, delete), checked
+by the API and the database; see `supabase/proposals/account_permissions`,
+`workplace_assignment` and `deleted_accounts`.
