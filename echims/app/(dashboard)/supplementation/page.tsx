@@ -2040,7 +2040,8 @@ export default function SupplementsPage() {
             {loading && !data ? (
               <LogoLoader size="section" label="Loading supplementation data…" />
             ) : supplyView === "guidelines" ? (
-              guidelinesPanel
+              // Nothing until the data is in; a failed first load shows the page's LoadError instead.
+              data && guidelinesPanel
             ) : (
               <>
                 {data && (
