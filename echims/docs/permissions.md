@@ -45,7 +45,7 @@ V view · C create · E edit · A approve / review / decide · X export · R req
 | Settings | V E | V E | V E (Profile, Security only) | V E |
 
 Administrator only: alert rules, vaccine add / edit / deactivate, account approval, barangay
-assignment. Settings has Profile (with the workplace), Notifications and Security for every role; the Organization tab was removed on 2026-12-02 (it only repeated the workplace).
+assignment. Settings is one page for every role: profile, workplace and sign-out (read-only). The Organization, Notifications and Security tabs were removed on 2026-12-02: Organization repeated the workplace, and no Notifications or Security control was saved. Staff change a password through "Forgot password".
 
 ## Mismatches found and how they were resolved
 
@@ -61,7 +61,7 @@ assignment. Settings has Profile (with the workplace), Notifications and Securit
 | 8 | PHN matrix said "Inventory Transactions: create" but only the RHM can log usage (`inv_log_usage`). | PHN: view / export. |
 | 9 | RHM matrix said "Nutritional Assessment: create" but the API lets only BNS record assessments (the child profile showed a button that failed). | RHM: view / edit (confirm admissions). PHN: view / export (monitor). |
 | 10 | BHW had no Supplementation although `msp_record_supplementation` already allows assigned BHW, and panel feedback asks for it. | BHW: Supplementation view + record administration (the existing form with the eligibility check). |
-| 11 | BHW Settings showed Organization and Notifications. | Superseded 2026-12-02: every role has Profile (with the workplace), Notifications and Security; the Organization tab is gone. |
+| 11 | BHW Settings showed Organization and Notifications. | Superseded 2026-12-02: Settings has no tabs (profile, workplace, sign-out) for every role. |
 | 12 | Unused `SMS` module / `/sms` route in the matrix. | Removed. SMS reminders are actions on Vaccination › Schedule; history in Alerts. |
 
 | 13 | BHW Reports in the matrix, but the database refused BHW (`list_generated_reports`), so the page errored. | Decision (manuscript "View Approved Reports", barangay-level for BHWs): migration 13. BHW sees VALIDATED reports for modules CHILD, HOUSEHOLD, VACCINATION, SUPPLEMENTATION whose barangays are all theirs; open and print / download. No preview / generate / save / validate, no nutrition or inventory, no other barangays. The Reports page shows only "Approved Reports" for BHW (no Report Preview tab) and "No approved reports for your barangay yet" when empty. RHM, BNS, PHN, Admin unchanged (same totals and report IDs before and after). |
