@@ -27,7 +27,7 @@ export function RecordConflict({ title, description, rows, actions, note }: {
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="w-full text-sm">
           <caption className="sr-only">Your version compared with the saved record</caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead className="bg-table-head text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th scope="col" className="px-4 py-2.5 font-semibold">Field</th>
               <th scope="col" className="px-4 py-2.5 font-semibold">Yours</th>

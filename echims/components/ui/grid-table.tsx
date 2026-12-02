@@ -59,7 +59,7 @@ export function GridTable<T>({ rows, columns, rowKey, onRowClick, rowAction, row
                   key={c.key}
                   scope="col"
                   className={cn(
-                    'border-b-2 border-[#D5E2EA] bg-[#F5F8FA] px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.5px] text-[#55617F]',
+                    'border-b-2 border-[#D5E2EA] bg-table-head px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.5px] text-[#55617F]',
                     c.align === 'right' && 'text-right',
                     c.sticky && 'sticky right-0 z-[2] text-right',
                   )}

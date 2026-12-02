@@ -35,6 +35,7 @@
   --color-control-line: var(--control-line);
   --color-zero: var(--zero-value);
   --color-group-a: var(--group-a);
+  --color-table-head: var(--table-head);
   --color-group-b: var(--group-b);
   --color-rowbtn-line: var(--rowbtn-line);
   --color-rowbtn-hover: var(--rowbtn-hover);
@@ -126,6 +127,7 @@
   --control-line: #BFD3DE;
   --zero-value: #66728F;
   --group-a: #F2F8FB;
+  --table-head: #E3F0F7; /* column header row of every table: opaque (sticky headers), clearly bluer than white rows and brand-ice */
   --group-b: #E8F3F8;
   --row-zebra: #F8FBFD; /* even data rows in .data-grid tables; lighter than hover (brand-ice) and the urgent tint */
   --rowbtn-line: #9DB6C6;
@@ -581,7 +583,7 @@ html[data-navigating] .page-gate { opacity: 0; transition: opacity 120ms var(--e
   /* A sticky first column draws its own right edge; the next cell does not add a second line. */
   .data-grid > :is(thead, tbody, tfoot) > tr > .grid-pin-left + * { border-left-width: 0; }
 
-  .data-grid > thead > tr > * { background-color: var(--group-a); }
+  .data-grid > thead > tr > * { background-color: var(--table-head); }
   .data-grid > thead > tr:not(:last-child) > :not([rowspan]) { border-bottom-width: 1px; }
   .data-grid > thead > tr:last-child > *,
   .data-grid > thead > tr > [rowspan] { border-bottom: 2px solid var(--brand-line); }

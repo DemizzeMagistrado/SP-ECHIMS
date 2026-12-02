@@ -237,7 +237,7 @@ function VaccinationScheduleContent({ childId }: { childId: number }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="fit-table w-full">
-            <thead className="bg-muted/60">
+            <thead className="bg-table-head">
               <tr>
                 {['Vaccine', 'Dose', 'Recommended date', 'Status', 'Route', 'Dose volume'].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h}</th>

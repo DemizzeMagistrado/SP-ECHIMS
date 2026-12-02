@@ -155,7 +155,7 @@ export function DataTable<T>({
                         key={c.key}
                         scope="col"
                         aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : c.sortValue ? 'none' : undefined}
-                        className={cn('sticky top-0 z-[1] border-b border-brand-line bg-brand-ice px-4 py-3 text-xs font-semibold uppercase tracking-wide text-brand-muted', fixedRows && 'h-11 overflow-hidden whitespace-nowrap py-0', align(c), c.className)}
+                        className={cn('sticky top-0 z-[1] border-b border-brand-line bg-table-head px-4 py-3 text-xs font-semibold uppercase tracking-wide text-brand-muted', fixedRows && 'h-11 overflow-hidden whitespace-nowrap py-0', align(c), c.className)}
                       >
                         {c.sortValue ? (
                           <button type="button" onClick={() => toggle(c.key)} className={cn('-mx-1 inline-flex items-center gap-1 rounded px-1 uppercase hover:text-brand-navy focus-visible:outline-2 focus-visible:outline-ring', active && 'text-brand-navy')}>
