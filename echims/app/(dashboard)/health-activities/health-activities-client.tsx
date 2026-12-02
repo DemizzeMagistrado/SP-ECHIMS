@@ -1,6 +1,6 @@
 'use client'
 import { Select, DateInput, Input, FormSection } from '@/components/ui/form'
-import { FilterCard, GuidanceCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
+import { FilterCard, GuidanceCard, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { TabBar } from '@/components/ui/module-tabs'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -319,11 +319,12 @@ function ActivityWorkspace() {
         </div>
       )}
 
-      <TabPanel tabKey={activeTab} className="space-y-4">
+      <TabPanel tabKey={activeTab}>
+        {/* Requests: header, filters and table in one card. Calendar keeps its own cards. */}
+        <div className={cn('space-y-4', activeTab === 'requests' && 'rounded-2xl border border-brand-line bg-white p-5')}>
         <SectionHeader title={section.title} subtitle={section.subtitle} about={section.about} />
 
-        {/* Requests: filters and table in one card, like Child Profiling. Calendar keeps its own cards. */}
-        <div className={activeTab === 'requests' ? REPORT_CARD : 'space-y-4'}>
+        <div className={activeTab === 'requests' ? undefined : 'space-y-4'}>
         <FilterCard
           wide
           flush={activeTab === 'requests'}
@@ -373,6 +374,7 @@ function ActivityWorkspace() {
               : <ActivityRequestsTab activities={filteredActivities} empty={activities.length === 0} onOpen={setSelectedActivity} />}
           </div>
         )}
+        </div>
         </div>
       </TabPanel>
 

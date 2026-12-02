@@ -36,7 +36,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { GradientHeader } from '@/components/ui/gradient-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
-import { CountsStrip, FilterCard, GuidanceCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
+import { CountsStrip, FilterCard, GuidanceCard, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { AccordionCard, useSingleOpen } from '@/components/ui/accordion-card'
 import { formatChildId } from '@/lib/formatters'
@@ -1458,7 +1458,7 @@ export default function SupplementsPage() {
     (!guideQuery || (catalogDetails(p)?.name ?? "").toLowerCase().includes(guideQuery)));
   // One card: search, the accordion rows (divided, no gaps) and the guidance at the bottom.
   const guidelinesPanel = (
-    <div className={REPORT_CARD}>
+    <div>
         <div className="space-y-3 border-b border-brand-line bg-white p-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
             <div className="relative">
@@ -1644,7 +1644,7 @@ export default function SupplementsPage() {
       secondary={secondaryEntries}
     />
   );
-  const head = "px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-navy";
+  const head = "bg-brand-ice px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted";
   const cell = "px-4 py-3.5 align-top";
   const pinned = "relative sm:sticky right-0 w-[208px] min-w-[208px] border-l-brand-line sm:shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]";
   const firstCell = "transition-[box-shadow,background-color] duration-[120ms] group-hover:shadow-[inset_3px_0_0_var(--brand-navy)]";
@@ -1806,7 +1806,7 @@ export default function SupplementsPage() {
 
       <TabPanel tabKey={activeTab} className="space-y-4">
         {activeTab === "records" && (
-          <>
+          <div className="space-y-4 rounded-2xl border border-brand-line bg-white p-5">
             <SectionHeader
               title="Administration and supply records"
               subtitle="Saved administrations, supply issues and supply plans for children in your scope."
@@ -1834,7 +1834,7 @@ export default function SupplementsPage() {
               ]}
             />
             {/* Filters, counts and the table: one card, like Child Profiling. */}
-            <div className={REPORT_CARD}>
+            <div>
             <FilterCard
               flush
               refresh={
@@ -2027,11 +2027,11 @@ export default function SupplementsPage() {
             </TabPanel>
             </div>
             </div>
-          </>
+          </div>
         )}
 
         {activeTab === "supplements" && (
-          <>
+          <div className="space-y-4 rounded-2xl border border-brand-line bg-white p-5">
             <SectionHeader
               title="Supplements"
               subtitle="Stock and batches for your barangays, and the catalog's age limits and administration rules."
@@ -2062,7 +2062,7 @@ export default function SupplementsPage() {
             ) : (
               <>
                 {data && (
-                  <section aria-label="Supplement inventory" className={REPORT_CARD}>
+                  <section aria-label="Supplement inventory">
                     <div className="flex items-center gap-2 border-b border-brand-line px-4 py-3">
                       <Package size={18} aria-hidden="true" className="text-brand-muted" />
                       <h3 className="text-base font-semibold text-brand-navy">Supplement Inventory</h3>
@@ -2126,7 +2126,7 @@ export default function SupplementsPage() {
               </>
             )}
             </TabPanel>
-          </>
+          </div>
         )}
 
         {activeTab === "followup" && owner && (

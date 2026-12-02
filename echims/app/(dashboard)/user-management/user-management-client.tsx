@@ -204,7 +204,10 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
         <PageHeader variant="gradient" title="User Management" subtitle="Manage registered personnel, account verification, and workplace assignments." />
       </GradientHeader>
 
-      <FilterCard
+      {failure && !selected && <RefusedApproval failure={failure} onAssign={() => { setAssigning(failure.user); setFailure(null) }} onDismiss={() => setFailure(null)} />}
+
+      <div className="rounded-2xl border border-brand-line bg-white p-5">
+      <FilterCard flush
         refresh={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" onClick={reload} title="Refresh"><RefreshCw size={16} aria-hidden="true" /></Button>}
       >
         <div className="relative">
@@ -221,10 +224,10 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
         </Select>
       </FilterCard>
 
-      {failure && !selected && <RefusedApproval failure={failure} onAssign={() => { setAssigning(failure.user); setFailure(null) }} onDismiss={() => setFailure(null)} />}
-
       <GridTable
         caption="Users"
+        // Sits inside the filter card: no border or radius of its own.
+        className="rounded-none border-0"
         rows={filtered}
         rowKey={(u) => u.user_id}
         onRowClick={open}
@@ -233,7 +236,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
         minWidth={820}
         empty={{ icon: UserX, title: 'No users match your search', description: 'Try a different name, role or status.' }}
         columns={[
-          { key: 'user', header: 'User', width: '27%', cell: (u) => <><span className="block truncate text-sm font-bold text-[#0C1260]">{u.full_name}</span><span className="block truncate text-xs text-[#8896B0]">{u.email}</span></> },
+          { key: 'user', header: 'User', width: '27%', cell: (u) => <><span className="block truncate text-sm font-bold text-brand-navy">{u.full_name}</span><span className="block truncate text-xs text-brand-muted">{u.email}</span></> },
           { key: 'role', header: 'Role', width: '17%', cell: (u) => u.role },
           {
             key: 'account', header: 'Account', width: '20%',
@@ -247,7 +250,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
             key: 'workplace', header: 'Workplace', width: '20%',
             cell: (u) => <>
               <span className="block truncate">{workplaceSummary(u)}</span>
-              {workplaceRhu(u) && <span className="block truncate text-xs text-[#8896B0]">{workplaceRhu(u)}</span>}
+              {workplaceRhu(u) && <span className="block truncate text-xs text-brand-muted">{workplaceRhu(u)}</span>}
             </>,
           },
           ...(showRowActions ? [{
@@ -261,6 +264,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
           }] : []),
         ]}
       />
+      </div>
 
       {selected && (
         <UserDetailsModal

@@ -12,7 +12,7 @@ import { useRefreshSignal } from '@/components/brand/loader-state'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
-import { FilterCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
+import { FilterCard, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { cn } from '@/lib/utils'
 import { nutritionLabel } from '@/lib/nutrition-status'
@@ -169,10 +169,10 @@ export function SupplementationMonitoringPanel({
   const statuses = Object.keys(labels) as Status[]
   // A supplement type is shown as its product name (codes like VITAMIN_A would read "Vitamin a").
   const typeName = (type: string) => readable(rows.find((row) => row.supplement_type === type && row.supplement_name)?.supplement_name ?? type)
-  const head = 'px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted whitespace-nowrap'
+  const head = 'bg-brand-ice px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted whitespace-nowrap'
   const cell = 'px-4 py-3.5 align-top'
   return (
-    <section aria-label="Compliance monitoring" className="space-y-5">
+    <section aria-label="Compliance monitoring" className="space-y-5 rounded-2xl border border-brand-line bg-white p-5">
       <SectionHeader
         title="Supplementation compliance monitoring"
         subtitle="Missed means a valid saved tracking date has passed. No grace period applies."
@@ -198,7 +198,7 @@ export function SupplementationMonitoringPanel({
       ) : (
         result && (
           <>
-            <FilterCard
+            <FilterCard flush
               refresh={
                 <Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={!online} onClick={refresh}><RefreshCw size={16} aria-hidden="true" className={loading ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>
               }
@@ -239,7 +239,7 @@ export function SupplementationMonitoringPanel({
                 />
               </div>
             </FilterCard>
-            <section aria-label="Tracked schedules" className={REPORT_CARD}>
+            <section aria-label="Tracked schedules">
               <div className="scroll-subtle overflow-x-auto">
                 <table className="data-grid w-full text-sm text-brand-navy">
                   <thead>

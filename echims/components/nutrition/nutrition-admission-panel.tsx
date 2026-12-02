@@ -3,7 +3,7 @@ import { offlineFetch as fetch } from '@/lib/offline/fetch'
 import { Fragment, useEffect, useRef, useState } from "react";
 import { readPageCache, writePageCache } from '@/lib/page-cache'
 import { AlertTriangle, ChevronDown, HeartPulse, RefreshCw, Search } from "lucide-react";
-import { FilterCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
+import { FilterCard, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { cn } from '@/lib/utils'
 import { Pagination, usePagination } from '@/components/ui/pagination'
@@ -296,14 +296,14 @@ export function NutritionAdmissionPanel({
   // One history open at a time (same as the Supplementation records table): opening a row closes the last.
   const { isOpen, toggle } = useSingleOpen<number>();
   // Same table styling as All assessments (.data-grid lines, zebra, hover with a navy bar, pinned Action column).
-  const head = "px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted";
+  const head = "bg-brand-ice px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted";
   const cell = "px-4 py-3.5 align-top";
   const pinned = "relative sm:sticky right-0 w-[208px] min-w-[208px] border-l-brand-line sm:shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]";
   const dash = <span className="text-brand-muted">—</span>;
   const careLabel = (v: string | null | undefined) => (v === "INPATIENT" ? "Inpatient" : v === "OUTPATIENT" ? "Outpatient" : null);
   const statusLabel = (v: string) => (v === "PENDING" ? "Pending confirmation" : v === "ACTIVE" ? "Active" : v === "DONE" ? "Done" : v);
   return (
-    <section className="space-y-5" aria-label="SAM/MAM admission tracking">
+    <section className="space-y-5 rounded-2xl border border-brand-line bg-white p-5" aria-label="SAM/MAM admission tracking">
       <SectionHeader
         title="SAM/MAM admission tracking"
         subtitle="Children flagged SAM or MAM. Confirm the care they are actually receiving and track their checkups."
@@ -331,7 +331,7 @@ export function NutritionAdmissionPanel({
         </p>
       )}
       {/* Filters and the table: one card, like Child Profiling. */}
-      <div className={REPORT_CARD}>
+      <div>
       <FilterCard
         flush
         refresh={

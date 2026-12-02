@@ -18,7 +18,7 @@ import { InfoContent } from '@/components/ui/info-tip'
 
 const PRIORITY_TONE = { CRITICAL: 'severe', HIGH: 'review', MEDIUM: 'neutral', LOW: 'neutral' } as const
 // Same table styling as All assessments (.data-grid lines, zebra, hover with a navy bar, pinned Action column).
-const HEAD = 'px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted'
+const HEAD = 'bg-brand-ice px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted'
 const CELL = 'px-4 py-3.5 align-top'
 const PINNED = 'relative sm:sticky right-0 w-[208px] min-w-[208px] border-l-brand-line sm:shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]'
 
@@ -36,7 +36,7 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
     && (severity === 'All' || row.severity === severity) && (!worsenedOnly || row.worsening.length > 0))
   const { visible: page, bindList, listStyle, props: pager } = usePagination(visible)
   const counts = monitoring?.counts
-  return <section className="nutrition-no-print space-y-5" aria-label="Nutritional risk monitoring">
+  return <section className="nutrition-no-print space-y-5 rounded-2xl border border-brand-line bg-white p-5" aria-label="Nutritional risk monitoring">
     <SectionHeader
       title="Nutritional risk monitoring"
       subtitle="Nutritional risks and measurements needing review. One row per active child based on their latest assessment."
@@ -52,7 +52,7 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}{monitoring && ' Showing the last available results; refresh successfully before treating them as current.'}</p>}
     {loading && !monitoring ? <Spinner showLabel label="Loading risk monitoring…" className="w-full justify-center py-6 text-sm text-muted-foreground" /> : !monitoring ? <p className="rounded-lg bg-muted p-4 text-sm">Risk monitoring data is unavailable. Refresh online after installing the updated API and SQL migration.</p> : <>
       {/* Filters, counts and the table: one card, like Child Profiling. */}
-      <div className={REPORT_CARD}>
+      <div>
       <FilterCard
         flush
         refresh={refresh}
