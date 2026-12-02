@@ -52,7 +52,7 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}{monitoring && ' Showing the last available results; refresh successfully before treating them as current.'}</p>}
     {loading && !monitoring ? <Spinner showLabel label="Loading risk monitoring…" className="w-full justify-center py-6 text-sm text-muted-foreground" /> : !monitoring ? <p className="rounded-lg bg-muted p-4 text-sm">Risk monitoring data is unavailable. Refresh online after installing the updated API and SQL migration.</p> : <>
       {/* Filters, counts and the table: one card, like Child Profiling. */}
-      <div>
+      <div className="overflow-hidden rounded-2xl border border-brand-line">
       <FilterCard
         flush
         refresh={refresh}

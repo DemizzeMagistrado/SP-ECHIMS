@@ -331,7 +331,7 @@ export function NutritionAdmissionPanel({
         </p>
       )}
       {/* Filters and the table: one card, like Child Profiling. */}
-      <div>
+      <div className="overflow-hidden rounded-2xl border border-brand-line">
       <FilterCard
         flush
         refresh={

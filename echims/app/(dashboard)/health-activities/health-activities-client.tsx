@@ -324,7 +324,7 @@ function ActivityWorkspace() {
         <div className={cn('space-y-4', activeTab === 'requests' && 'rounded-2xl border border-brand-line bg-white p-5')}>
         <SectionHeader title={section.title} subtitle={section.subtitle} about={section.about} />
 
-        <div className={activeTab === 'requests' ? undefined : 'space-y-4'}>
+        <div className={activeTab === 'requests' ? 'overflow-hidden rounded-2xl border border-brand-line' : 'space-y-4'}>
         <FilterCard
           wide
           flush={activeTab === 'requests'}

@@ -1458,7 +1458,7 @@ export default function SupplementsPage() {
     (!guideQuery || (catalogDetails(p)?.name ?? "").toLowerCase().includes(guideQuery)));
   // One card: search, the accordion rows (divided, no gaps) and the guidance at the bottom.
   const guidelinesPanel = (
-    <div>
+    <div className="overflow-hidden rounded-2xl border border-brand-line">
         <div className="space-y-3 border-b border-brand-line bg-white p-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
             <div className="relative">
@@ -1834,7 +1834,7 @@ export default function SupplementsPage() {
               ]}
             />
             {/* Filters, counts and the table: one card, like Child Profiling. */}
-            <div>
+            <div className="overflow-hidden rounded-2xl border border-brand-line">
             <FilterCard
               flush
               refresh={
@@ -2062,7 +2062,7 @@ export default function SupplementsPage() {
             ) : (
               <>
                 {data && (
-                  <section aria-label="Supplement inventory">
+                  <section aria-label="Supplement inventory" className="overflow-hidden rounded-2xl border border-brand-line">
                     <div className="flex items-center gap-2 border-b border-brand-line px-4 py-3">
                       <Package size={18} aria-hidden="true" className="text-brand-muted" />
                       <h3 className="text-base font-semibold text-brand-navy">Supplement Inventory</h3>

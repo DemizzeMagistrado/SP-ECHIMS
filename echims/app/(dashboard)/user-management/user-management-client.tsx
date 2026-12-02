@@ -207,6 +207,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
       {failure && !selected && <RefusedApproval failure={failure} onAssign={() => { setAssigning(failure.user); setFailure(null) }} onDismiss={() => setFailure(null)} />}
 
       <div className="rounded-2xl border border-brand-line bg-white p-5">
+      <div className="overflow-hidden rounded-2xl border border-brand-line">
       <FilterCard flush
         refresh={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" onClick={reload} title="Refresh"><RefreshCw size={16} aria-hidden="true" /></Button>}
       >
@@ -264,6 +265,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
           }] : []),
         ]}
       />
+      </div>
       </div>
 
       {selected && (

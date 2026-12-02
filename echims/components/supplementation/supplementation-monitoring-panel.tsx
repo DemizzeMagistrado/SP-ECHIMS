@@ -197,7 +197,7 @@ export function SupplementationMonitoringPanel({
         </div>
       ) : (
         result && (
-          <>
+          <div className="overflow-hidden rounded-2xl border border-brand-line">
             <FilterCard flush
               refresh={
                 <Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={!online} onClick={refresh}><RefreshCw size={16} aria-hidden="true" className={loading ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>
@@ -302,7 +302,7 @@ export function SupplementationMonitoringPanel({
                 children have missed tracking dates. Evaluated on {result.evaluatedOn} (Asia/Manila).
               </p>
             </section>
-          </>
+          </div>
         )
       )}
     </section>
