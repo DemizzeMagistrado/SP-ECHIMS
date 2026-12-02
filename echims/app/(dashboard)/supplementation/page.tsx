@@ -1481,7 +1481,6 @@ export default function SupplementsPage() {
               const details = catalogDetails(p)!;
               const matching = matchingProductProtocols(p, data!.protocols);
               const active = p.item?.status === "ACTIVE";
-              const source = matching.map((r) => r.source_reference.match(/https:\/\/\S+/)?.[0]).find(Boolean);
               return (
                 <AccordionCard
                   key={p.supplement_id}
@@ -1494,6 +1493,7 @@ export default function SupplementsPage() {
                       <span className="font-semibold text-brand-navy">{details.name}</span>
                       <span className="block text-xs text-muted-foreground">
                         {details.formulation} · {details.unit} · {productAgeLabel(p, data!.protocols)}
+                        {!p.dispensing_only && matching.length > 0 && ` · ${matching.length} protocol tier${matching.length === 1 ? "" : "s"}`}
                       </span>
                     </span>
                     <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -1503,8 +1503,16 @@ export default function SupplementsPage() {
                   </>}
                 >
                   <div className="space-y-3">
+                    {/* Same facts as the former product card: age range, formulation, stock unit, pathway. */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-brand-navy">
+                      <StatusBadge status="age" tone="info" label={productAgeLabel(p, data!.protocols)} />
+                      <span>Formulation: {details.formulation} · Stock unit: {details.unit}</span>
+                    </div>
+                    <p className="text-sm font-medium text-brand-navy">
+                      {p.dispensing_only ? "Supply plan and dispensing" : "Actual administration under an eligible protocol"}
+                    </p>
                     {p.dispensing_only ? (
-                      <SupplementGuidelineBox icon={<Info size={10} aria-hidden="true" />} tone="sky" label="Supply plan and dispensing">
+                      <SupplementGuidelineBox icon={<Info size={10} aria-hidden="true" />} tone="sky" label="Dispensing rules">
                         <ul className="list-disc space-y-0.5 pl-4">
                           <li>Both plan dates must stay within this age range.</li>
                           <li>Planned and issued quantities use whole {details.unit} units.</li>
@@ -1519,7 +1527,8 @@ export default function SupplementsPage() {
                       </SupplementGuidelineBox>
                     ) : matching.length ? (
                       matching.map((r) => (
-                        <div key={r.protocol_id} className="grid gap-2 sm:grid-cols-3">
+                        <div key={r.protocol_id} className="space-y-1.5">
+                        <div className="grid gap-2 sm:grid-cols-3">
                           <SupplementGuidelineBox icon={<CheckCircle2 size={10} aria-hidden="true" />} tone="emerald" label="Dosage & tier">
                             <p>{nutritionLabel(r.tier ?? r.purpose)} tier · {r.age_min_months}–{r.age_max_months} months · {r.purpose.toLowerCase()}</p>
                             <p>Configured dose: {r.dose_value} {r.dose_unit} · Stock used: {r.stock_quantity_per_dose} {r.stock_unit}</p>
@@ -1537,16 +1546,17 @@ export default function SupplementsPage() {
                             <p>{r.requires_order ? "Clinical/program order reference required." : "Review administration history before recording."}</p>
                           </SupplementGuidelineBox>
                         </div>
+                        {r.source_reference.match(/https:\/\/\S+/)?.[0] && (
+                          <a href={r.source_reference.match(/https:\/\/\S+/)?.[0]} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+                            Protocol source <ExternalLink size={10} aria-hidden="true" />
+                          </a>
+                        )}
+                        </div>
                       ))
                     ) : (
                       <p className="text-sm font-semibold text-review">
                         No active matching administration protocol. Recording requires a valid protocol.
                       </p>
-                    )}
-                    {source && (
-                      <a href={source} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
-                        Protocol source <ExternalLink size={10} aria-hidden="true" />
-                      </a>
                     )}
                   </div>
                 </AccordionCard>
