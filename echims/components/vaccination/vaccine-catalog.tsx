@@ -25,6 +25,7 @@ import { BatchFormatPanel, CompanionMedicinesPanel } from '@/components/vaccinat
 import { Input, Select } from '@/components/ui/form'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { AccordionCard, useSingleOpen } from '@/components/ui/accordion-card'
+import { HeaderActions } from '@/components/ui/gradient-header'
 import { NoAccess } from '@/components/ui/no-access'
 
 /* ═════════════════════════ Shared helpers ═════════════════════════ */
@@ -137,15 +138,15 @@ export function CatalogSection() {
   return (
     <div className="space-y-4">
       <VaccinationSnapshotNotice savedAt={savedAt} readOnly={readOnly} />
-      {/* Title and subtitle are in the Vaccination page's navy header; the catalog's own actions sit here. */}
-      {(isAdmin || canManage) && <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* Shown in the Vaccination page's navy header, right of the title. */}
+      {(isAdmin || canManage) && <HeaderActions slot="vaccines">
           {canManage && (
             <Button variant="tonal" aria-expanded={settingsOpen} aria-controls="catalog-settings" onClick={() => setSettingsOpen((o) => !o)}>
               <Settings2 size={16} aria-hidden="true" /> Catalog settings
             </Button>
           )}
           {isAdmin && <Button onClick={openCreate}><Plus size={17} aria-hidden="true" /> Add vaccine</Button>}
-      </div>}
+      </HeaderActions>}
 
       {canManage && settingsOpen && (
         <section id="catalog-settings" aria-label="Catalog settings" className="space-y-6 rounded-2xl border border-brand-blue/20 bg-brand-ice/40 p-4 sm:p-5">

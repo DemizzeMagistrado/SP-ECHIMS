@@ -1,4 +1,7 @@
-import type { ReactNode } from 'react'
+'use client'
+
+import { createContext, useContext, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 
 /** Navy page-header box (same look as the Dashboard greeting): wraps tabs, title, subtitle and actions.
@@ -15,4 +18,14 @@ export function GradientHeader({ children, className }: { children: ReactNode; c
 /** 1px divider between the module tabs and the title inside GradientHeader. */
 export function GradientDivider() {
   return <div aria-hidden className="my-3 border-t border-white/12" />
+}
+
+/** Header action slots by name (e.g. one per tab): the page renders the slot elements in its
+ *  PageHeader actions, and each section puts its own buttons there with <HeaderActions>, keeping
+ *  its state and role checks where they are. */
+export const HeaderSlots = createContext<Record<string, HTMLElement | null>>({})
+
+export function HeaderActions({ slot, children }: { slot: string; children: ReactNode }) {
+  const el = useContext(HeaderSlots)[slot]
+  return el ? createPortal(children, el) : null
 }

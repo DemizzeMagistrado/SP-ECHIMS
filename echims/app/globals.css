@@ -634,14 +634,14 @@ html[data-navigating] .page-gate { opacity: 0; transition: opacity 120ms var(--e
 
 /* Action buttons in the navy GradientHeader (PageHeader / SectionHeader variant="gradient"): white-on-dark
    versions of the page's own buttons. Unlayered, so it overrides the Button utilities; icons keep their place. */
-.gradient-header-actions :is(button, a):not([aria-expanded]) {
+.gradient-header-actions :is(button, a):not([data-infotip]) {
   border-color: rgb(255 255 255 / 0.15);
   background-color: rgb(255 255 255 / 0.1);
   color: rgb(255 255 255 / 0.85);
   box-shadow: none;
 }
-.gradient-header-actions :is(button, a):not([aria-expanded]):hover { background-color: rgb(255 255 255 / 0.18); }
-.gradient-header-actions :is(button, a):not([aria-expanded]) svg { color: inherit; }
+.gradient-header-actions :is(button, a):not([data-infotip]):hover { background-color: rgb(255 255 255 / 0.18); }
+.gradient-header-actions :is(button, a):not([data-infotip]) svg { color: inherit; }
 .gradient-header-actions :is(button, a)[class*='bg-primary'] {
   border-color: rgb(255 255 255 / 0.2);
   background-color: rgb(255 255 255 / 0.18);

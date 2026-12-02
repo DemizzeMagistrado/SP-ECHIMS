@@ -31,7 +31,7 @@ import { FilterChips, TabBar } from '@/components/ui/module-tabs'
 import { EmptyState } from '@/components/ui/empty-state'
 import { REPORT_CARD } from '@/components/ui/report-parts'
 import { PageHeader } from '@/components/ui/page-header'
-import { GradientHeader, GradientDivider } from '@/components/ui/gradient-header'
+import { GradientHeader, GradientDivider, HeaderActions, HeaderSlots } from '@/components/ui/gradient-header'
 import { LoadError } from '@/components/ui/load-error'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DateInput, Input, Select, Textarea } from '@/components/ui/form'
@@ -247,8 +247,8 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
   return (
     <div className="space-y-4">
       <VaccinationSnapshotNotice savedAt={savedAt} readOnly={readOnly} />
-      {/* Title and subtitle are in the page's navy header; this section's own actions sit here. */}
-      {(canExport || canCreate) && <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* Shown in the page's navy header, right of the title. */}
+      <HeaderActions slot="records">
           {canExport && (
             <Button variant="tonal" onClick={() => toast.info('CSV export is coming in a later update.')}>
               <Download size={16} aria-hidden="true" /> Export CSV
@@ -259,7 +259,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
               <Plus size={17} aria-hidden="true" /> Add new record
             </Button>
           )}
-      </div>}
+      </HeaderActions>
 
       <VaccinationOfflineTools />
 
@@ -674,12 +674,13 @@ function ScheduleSection() {
             chips={
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <FilterChips label="Show" value={chip} onChange={setChip} options={CHIPS.map((c) => ({ value: c, label: chipLabel[c], count: chipCount[c] }))} />
-                {!readOnly && <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                {/* Shown in the page's navy header, right of the title. */}
+                {!readOnly && <HeaderActions slot="schedule">
                   <Link href="/alerts?tab=SMS_LOGS" className={buttonVariants({ variant: 'tonal' })}>
                     <MessageSquare size={16} aria-hidden="true" /> SMS logs
                   </Link>
                   <BulkReminderButton rows={sms.data?.rows ?? []} data={sms.data} onSent={refreshAll} />
-                </div>}
+                </HeaderActions>}
               </div>
             }
             search={
@@ -854,6 +855,11 @@ export default function VaccinationPage() {
     setTab(t)
     if (window.location.pathname.startsWith('/vaccination')) window.history.replaceState(null, '', `/vaccination/${t}`)
   }
+  // Header action slots, one per tab: each section portals its buttons into its own slot.
+  const [slots, setSlots] = useState<Record<string, HTMLElement | null>>({})
+  const slotRefs = useMemo(() => Object.fromEntries(TABS.map((t) => [t.id, (el: HTMLDivElement | null) => {
+    setSlots((s) => (s[t.id] === el ? s : { ...s, [t.id]: el }))
+  }])), [])
 
   if (!isReady) {
     return <LogoLoader />
@@ -882,15 +888,23 @@ export default function VaccinationPage() {
           : t.label }))}
       />
       <GradientDivider />
-      <PageHeader variant="gradient" title={visible.find((t) => t.id === active)!.label} subtitle={visible.find((t) => t.id === active)!.subtitle} />
+      <PageHeader
+        variant="gradient"
+        title={visible.find((t) => t.id === active)!.label}
+        subtitle={visible.find((t) => t.id === active)!.subtitle}
+        // One slot per tab (opened tabs stay mounted); only the active tab's slot shows.
+        actions={visible.map((t) => <div key={t.id} ref={slotRefs[t.id]} className={t.id === active ? 'contents' : 'hidden'} />)}
+      />
       </GradientHeader>
 
       {/* Holds the previous tab's height and fades the new one in once its data is in. */}
+      <HeaderSlots.Provider value={slots}>
       <TabPanel tabKey={active}>
         {active === 'records' && <RecordsSection key={user?.id} onGoToSchedule={() => chooseTab('schedule')} />}
         {active === 'schedule' && <ScheduleSection key={user?.id} />}
         {active === 'vaccines' && <CatalogSection key={user?.id} />}
       </TabPanel>
+      </HeaderSlots.Provider>
     </div>
   )
 }

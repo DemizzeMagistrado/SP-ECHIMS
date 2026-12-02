@@ -98,6 +98,7 @@ export function InfoTip({ label, children, className, align = 'start', text, var
         aria-label={text ? undefined : label}
         aria-expanded={open}
         aria-controls={open ? id : undefined}
+        data-infotip
         onClick={(e) => { e.stopPropagation(); if (open) close(false); else setOpen(true) }}
         onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(true) } }}
         className={text
