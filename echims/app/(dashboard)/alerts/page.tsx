@@ -212,7 +212,7 @@ function EvaluationMonitoring({
     { code: "INVENTORY", label: "Inventory" },
   ];
   return (
-    <section aria-labelledby="monitoring-title" className="mb-8 space-y-4 rounded-xl border border-[#D5E2EA] bg-white p-5">
+    <section aria-labelledby="monitoring-title" className="rounded-2xl border border-brand-line bg-white p-5 space-y-4">
       <SectionHeader
         title={<span id="monitoring-title">Evaluation monitoring</span>}
         subtitle="Latest recorded run for each hourly evaluator. Use Refresh to check for updates."
@@ -606,7 +606,7 @@ function AlertsWorkspace() {
       {data && view === "ALERTS" && (
         <div role="tabpanel" aria-label="Alerts and evaluation monitoring">
           {data.canConfigure && <EvaluationMonitoring monitoring={data.monitoring} />}
-          <section aria-labelledby="alerts-title" className={data.canConfigure ? "mt-8 space-y-4 border-t-2 border-[#EAF0F4] pt-6" : "mt-8 space-y-4"}>
+          <section aria-labelledby="alerts-title" className={data.canConfigure ? "mt-4 rounded-2xl border border-brand-line bg-white p-5 space-y-4" : "rounded-2xl border border-brand-line bg-white p-5 space-y-4"}>
             <SectionHeader
               title={<span id="alerts-title">Active alerts</span>}
               subtitle="Alerts for the records and programs you can access."
@@ -732,7 +732,7 @@ function AlertsWorkspace() {
       )}
       {data?.canConfigure && view === "RULES" && (
         <div role="tabpanel" aria-label="Rules and change history">
-          <section aria-labelledby="rules-title" className="space-y-4">
+          <section aria-labelledby="rules-title" className="rounded-2xl border border-brand-line bg-white p-5 space-y-4">
             <SectionHeader
               title={<span id="rules-title">Alert rules</span>}
               subtitle="What each evaluator checks, its severity and whether it runs."
@@ -769,7 +769,7 @@ function AlertsWorkspace() {
               ]}
             />
           </section>
-          <section aria-labelledby="history-title" className="mt-10 space-y-4 border-t-2 border-[#EAF0F4] pt-8">
+          <section aria-labelledby="history-title" className="mt-4 rounded-2xl border border-brand-line bg-white p-5 space-y-4">
             <SectionHeader
               title={<span id="history-title">Rule change history</span>}
               subtitle="Latest 50 rule changes. Changes made before installation are not backfilled."

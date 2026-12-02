@@ -73,7 +73,7 @@ export function SmsLogs({ ownerId, childId }: { ownerId: string; childId: string
     setRangeOpen(false)
   }
 
-  return <section className="space-y-4">
+  return <section className="rounded-2xl border border-brand-line bg-white p-5 space-y-4">
     <SectionHeader title="SMS logs" subtitle="Track guardian reminders submitted within your work scope."
       actions={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" onClick={() => setReload((old) => old + 1)}><RefreshCw size={16} aria-hidden="true" /></Button>} />
     {childId && <p className="text-sm text-brand-muted">Filtered to child #{childId}</p>}
@@ -117,7 +117,7 @@ export function SmsLogs({ ownerId, childId }: { ownerId: string; childId: string
       <div className="overflow-x-auto rounded-xl border border-brand-line bg-white">
         <table className="data-grid w-full text-left text-sm">
           <thead><tr>{['Child', 'Program', 'Recipient', 'Status', 'Attempted', 'Provider reference', 'Batch'].map((value) =>
-            <th className="whitespace-nowrap px-3 py-3" key={value} scope="col">{value}</th>)}</tr></thead>
+            <th className="whitespace-nowrap px-3 py-3 text-xs font-semibold text-brand-muted" key={value} scope="col">{value}</th>)}</tr></thead>
           <tbody>
             {data.rows.map((row) => <tr key={row.id}>
               <td className="px-3 py-3"><Link className="text-link hover:underline" href={`/child-profiling/children/${row.child_id}`}>{row.child_name}</Link></td>

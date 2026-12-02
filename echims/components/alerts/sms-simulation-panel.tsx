@@ -101,7 +101,7 @@ export function SmsSimulationPanel({ ownerId }: { ownerId: string }) {
   const tone = (value: string) => /FAIL|ERROR|BLOCK/.test(value) ? "danger" as const : /DELIVER|SENT|SUCCE/.test(value) ? "good" as const : /PEND|QUEUE|WAIT|READY/.test(value) ? "review" as const : "neutral" as const;
   const time = (ts: string) => new Date(ts).toLocaleString("en-PH", { timeZone: "Asia/Manila" });
   return (
-    <section aria-labelledby="sms-title" className="space-y-4">
+    <section aria-labelledby="sms-title" className="rounded-2xl border border-brand-line bg-white p-5 space-y-4">
       <SectionHeader
         title={<span id="sms-title">System SMS overview</span>}
         subtitle="Read-only system view. RHM and BHW handle sending from their program SMS tabs."
@@ -120,7 +120,7 @@ export function SmsSimulationPanel({ ownerId }: { ownerId: string }) {
           <option value="SUPPLEMENTATION">Supplementation</option>
         </Select>
       </FilterCard>
-      {error && <p role="alert" className="text-sm text-[#C42B2B]">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {loading ? <LogoLoader size="section" label="Loading SMS overview…" /> : <>
       <GridTable
         caption="SMS queue"
@@ -130,15 +130,15 @@ export function SmsSimulationPanel({ ownerId }: { ownerId: string }) {
         minWidth={760}
         empty={{ icon: MessageSquare, title: "No queued SMS for this program", description: "Reminders waiting to send will appear here." }}
         columns={[
-          { key: "child", header: "Child", width: "22%", cell: (row) => <><span className="block font-semibold text-[#0C1260]">{row.child_name}</span><span className="block text-xs text-[#8896B0]">{row.masked_number}</span></> },
-          { key: "message", header: "Message", width: "44%", cell: (row) => <span title={row.message} className="line-clamp-2 break-words text-[13px] leading-5 text-[#55617F]">{row.message}</span> },
+          { key: "child", header: "Child", width: "22%", cell: (row) => <><span className="block font-semibold text-brand-navy">{row.child_name}</span><span className="block text-xs text-brand-muted">{row.masked_number}</span></> },
+          { key: "message", header: "Message", width: "44%", cell: (row) => <span title={row.message} className="line-clamp-2 break-words text-[13px] leading-5 text-brand-muted">{row.message}</span> },
           { key: "delivery", header: "Actual delivery", width: "17%", cell: (row) => <StatusBadge status={row.delivery_status} tone={tone(row.delivery_status)} label={label(row.delivery_status)} /> },
           { key: "queue", header: "Queue status", width: "17%", cell: (row) => <StatusBadge status={row.queue_status} tone={tone(row.queue_status)} label={label(row.queue_status)} /> },
         ]}
       />
       <div className="space-y-1 pt-2">
-        <h3 className="text-sm font-semibold text-[#0C1260]">Simulation attempt history</h3>
-        <p className="text-xs text-[#55617F]">
+        <h3 className="text-sm font-semibold text-brand-navy">Simulation attempt history</h3>
+        <p className="text-xs text-brand-muted">
           Historical Administrator demo attempts are retained. New attempts
           require an assigned RHM/BHW. Simulated results do not indicate real
           delivery.
@@ -152,7 +152,7 @@ export function SmsSimulationPanel({ ownerId }: { ownerId: string }) {
         minWidth={720}
         empty={{ icon: MessageSquare, title: "No simulation attempts yet", description: "Simulated sends for this program will be logged here." }}
         columns={[
-          { key: "reminder", header: "Reminder", cell: (row) => <span className="font-semibold text-[#0C1260]">#{row.notification_id}</span> },
+          { key: "reminder", header: "Reminder", cell: (row) => <span className="font-semibold text-brand-navy">#{row.notification_id}</span> },
           { key: "result", header: "Result", cell: (row) => <StatusBadge status={row.outcome} tone={tone(row.outcome)} label={label(row.outcome)} /> },
           { key: "error", header: "Error", cell: (row) => row.error_code ? label(row.error_code) : "—" },
           { key: "by", header: "Performed by", cell: (row) => row.performed_by },

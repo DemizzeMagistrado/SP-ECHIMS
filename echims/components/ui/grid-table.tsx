@@ -46,8 +46,8 @@ export function GridTable<T>({ rows, columns, rowKey, onRowClick, rowAction, row
   const fixed = columns.some((c) => c.width)
 
   return (
-    <section aria-label={caption} className={cn('overflow-hidden rounded-xl border border-[#D5E2EA] bg-white', className)}>
-      {title && <h3 className="flex items-center gap-2 border-b border-[#D5E2EA] px-4 py-2.5 text-sm font-semibold text-[#0C1260]">{title}</h3>}
+    <section aria-label={caption} className={cn('overflow-hidden rounded-xl border border-brand-line bg-white', className)}>
+      {title && <h3 className="flex items-center gap-2 border-b border-brand-line px-4 py-2.5 text-sm font-semibold text-brand-navy">{title}</h3>}
       <div className="scroll-subtle overflow-x-auto">
         <table className={cn('fit-table w-full border-collapse text-sm', fixed && 'table-fixed')} style={{ minWidth }}>
           {caption && <caption className="sr-only">{caption}</caption>}
@@ -59,7 +59,7 @@ export function GridTable<T>({ rows, columns, rowKey, onRowClick, rowAction, row
                   key={c.key}
                   scope="col"
                   className={cn(
-                    'border-b-2 border-[#D5E2EA] bg-table-head px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.5px] text-[#55617F]',
+                    'border-b-2 border-brand-line bg-table-head px-4 py-3 text-left text-[11px] font-bold uppercase tracking-[0.5px] text-brand-muted',
                     c.align === 'right' && 'text-right',
                     c.sticky && 'sticky right-0 z-[2] text-right',
                   )}
