@@ -1454,9 +1454,9 @@ export default function SupplementsPage() {
   const guideRows = guideProducts.filter((p) =>
     (guideStatus === "all" || p.item?.status === guideStatus) &&
     (!guideQuery || (catalogDetails(p)?.name ?? "").toLowerCase().includes(guideQuery)));
+  // One card: search, the accordion rows (divided, no gaps) and the guidance at the bottom.
   const guidelinesPanel = (
-    <div className="space-y-5">
-      <div className={REPORT_CARD}>
+    <div className={REPORT_CARD}>
         <div className="space-y-3 border-b border-brand-line bg-white p-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
             <div className="relative">
@@ -1474,7 +1474,7 @@ export default function SupplementsPage() {
         {guideRows.length === 0 ? (
           <EmptyState icon={SearchX} title="No supplements match these filters" description="Try another name or status." className="bg-white" />
         ) : (
-          <ul className="space-y-2.5 p-3">
+          <ul className="divide-y divide-brand-line">
             {guideRows.map((p) => {
               const details = catalogDetails(p)!;
               const matching = matchingProductProtocols(p, data!.protocols);
@@ -1486,7 +1486,7 @@ export default function SupplementsPage() {
                   id={`supplement-guide-${p.supplement_id}`}
                   open={guide.isOpen(p.supplement_id)}
                   onToggle={() => guide.toggle(p.supplement_id)}
-                  className={active ? undefined : "opacity-80"}
+                  className={cn("rounded-none border-0 shadow-none", !active && "opacity-80")}
                   header={<>
                     <span className="min-w-0 flex-1">
                       <span className="font-semibold text-brand-navy">{details.name}</span>
@@ -1552,8 +1552,7 @@ export default function SupplementsPage() {
             })}
           </ul>
         )}
-      </div>
-      <GuidanceCard title="Before saving or issuing supplies">
+      <GuidanceCard title="Before saving or issuing supplies" className="rounded-none border-0 border-t border-brand-line shadow-none">
         <ul className="list-disc space-y-2 pl-5">
           <li>
             Review the child profile, saved nutrition results and previous
