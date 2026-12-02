@@ -52,11 +52,8 @@ const ALLOWED_ACTIVITIES_BY_ROLE: Record<
   HealthWorkerRole,
   ActivityType[]
 > = {
-  PHN: [
-    'VACCINATION',
-    'NUTRITIONAL_ASSESSMENT',
-    'SUPPLEMENTATION',
-  ],
+  // The PHN reviews requests and does not create them (docs/permissions.md).
+  PHN: [],
 
   RHM: [
     'VACCINATION',

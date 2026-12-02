@@ -201,8 +201,8 @@ function ActivityWorkspace() {
 
   /* PERMISSIONS */
 
-  const canRequest =
-    role === 'PHN' || role === 'RHM' || role === 'BHW' || role === 'BNS'
+  // The PHN reviews requests; RHM, BHW and BNS request (docs/permissions.md).
+  const canRequest = role === 'RHM' || role === 'BHW' || role === 'BNS'
 
   const canReview = role === 'PHN'
 
