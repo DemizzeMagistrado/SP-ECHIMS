@@ -5,6 +5,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import {OfflineUpdateNotice} from '@/components/offline/offline-update-notice'
 import { AutomaticPreparation } from '@/components/offline/automatic-preparation'
 import { offlineScope } from '@/lib/offline/fetch'
+import { setPageCacheScope } from '@/lib/page-cache'
 function AccountRevalidation({children}: {children: ReactNode}) {
   const {mutate} = useSWRConfig()
   useEffect(() => {
@@ -41,6 +42,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
     }
   }, [])
   const accountKey = user ? user.id + ':' + offlineScope(user) : 'signed-out'
+  // Before the pages below read it: cached pages belong to one account and scope (like the SWR cache).
+  setPageCacheScope(accountKey)
   return <><OfflineUpdateNotice/>{error && <div role="alert" className="bg-rose-50 p-2 text-sm text-rose-700">{error}</div>}
     <SWRConfig key={accountKey} value={{ provider: () => new Map() }}><AccountRevalidation><AutomaticPreparation/>{children}</AccountRevalidation></SWRConfig>
   </>

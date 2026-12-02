@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 
 import { getAuthorizationContext } from '@/lib/auth/authorization'
@@ -67,6 +68,16 @@ export default async function UserManagementPage() {
     redirect('/unauthorized')
   }
 
+  // The directory streams in: a revisit shows this session's last list at once (the fallback) and
+  // swaps in the fresh one; a first visit holds the page loader until the list arrives.
+  return (
+    <Suspense fallback={<SavedUserManagement ownerId={context.authUser.id} pending />}>
+      <UserDirectory ownerId={context.authUser.id} />
+    </Suspense>
+  )
+}
+
+async function UserDirectory({ ownerId }: { ownerId: string }) {
   const supabase =
     await createClient()
 
@@ -561,7 +572,7 @@ export default async function UserManagementPage() {
 
   return (
     <SavedUserManagement
-      ownerId={context.authUser.id}
+      ownerId={ownerId}
       users={formattedUsers}
     />
   )

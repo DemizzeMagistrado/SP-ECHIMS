@@ -6,6 +6,8 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import type { AuthUser } from '@/components/auth/auth-provider'
+import { usePageLoading } from '@/components/brand/page-gate'
+import { readPageCache, writePageCache } from '@/lib/page-cache'
 
 type Row = { barangay_id: number; barangay_name: string; rhu: { rhu_id: number; rhu_name: string; municipality: string | null; province: string | null } | null }
 type Group = { rhu: NonNullable<Row['rhu']>; barangays: string[] }
@@ -13,7 +15,13 @@ type Group = { rhu: NonNullable<Row['rhu']>; barangays: string[] }
 export function WorkplaceDetails({ user }: { user: AuthUser | null }) {
   const ids = user?.barangay_ids ?? []
   const key = ids.join(',')
-  const [state, setState] = useState<{ key: string; groups?: Group[]; failed?: boolean } | null>(null)
+  // A revisit in this session shows the last result at once and refreshes it quietly.
+  const [state, setState] = useState<{ key: string; groups?: Group[]; failed?: boolean } | null>(() => {
+    const groups = readPageCache<Group[]>(user?.id, 'workplace:' + key)
+    return groups ? { key, groups } : null
+  })
+  // The page loader holds Settings until the workplace is in (first visit only).
+  usePageLoading(Boolean(key) && user?.role !== 'Administrator' && state?.key !== key)
 
   useEffect(() => {
     if (!key) return
@@ -35,9 +43,10 @@ export function WorkplaceDetails({ user }: { user: AuthUser | null }) {
           groups.set(rhu.rhu_id, group)
         }
         setState({ key, groups: [...groups.values()] })
+        writePageCache(user?.id, 'workplace:' + key, [...groups.values()])
       })
     return () => { active = false }
-  }, [key])
+  }, [key, user?.id])
 
   if (!user) return null
   if (user.role === 'Administrator') return <p className="text-sm text-muted-foreground">Administrators are not assigned to an RHU or barangay.</p>
