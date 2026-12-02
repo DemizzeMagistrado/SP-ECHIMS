@@ -1,8 +1,7 @@
 'use client'
 
-import { canPerform, toUserRole } from '@/lib/echims-data'
-import { useState } from 'react'
-import { Lock, Bell, Shield, User, Building, LogOut } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
+import { Lock, Bell, Shield, User, LogOut } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { PageHeader } from '@/components/ui/page-header'
 import { Input, Select } from '@/components/ui/form'
@@ -10,13 +9,15 @@ import { TabBar } from '@/components/ui/module-tabs'
 import { TabPanel } from '@/components/brand/page-gate'
 import { WorkplaceDetails } from '@/components/settings/workplace-details'
 
+const noSubscribe = () => () => {}
+
 export default function SettingsPage() {
-  const [chosenTab, setActiveTab] = useState('general')
+  // Every role: Profile (with the workplace), Notifications, Security. The old Organization tab only
+  // repeated the workplace, so ?tab=organization (and any unknown tab) opens Profile.
+  const urlTab = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get('tab'), () => null)
+  const [chosenTab, setActiveTab] = useState<string | null>(null)
+  const activeTab = chosenTab ?? (urlTab === 'notifications' || urlTab === 'security' ? urlTab : 'account')
   const { logout, user } = useAuth()
-  // Organization and Notifications follow the role matrix; BHW gets Profile and Security only.
-  const role = toUserRole(user?.role)
-  const canSeeOrg = Boolean(role && canPerform(role, 'Organization', 'view'))
-  const activeTab = !canSeeOrg && (chosenTab === 'general' || chosenTab === 'notifications') ? 'account' : chosenTab
 
   // logout() covers the page with the loader and navigates to the landing page itself.
   function handleLogout() {
@@ -31,11 +32,10 @@ export default function SettingsPage() {
         value={activeTab}
         onChange={setActiveTab}
         items={[
-          { value: 'general', label: 'Organization', icon: Building, org: true },
-          { value: 'account', label: 'Profile', icon: User, org: false },
-          { value: 'notifications', label: 'Notifications', icon: Bell, org: true },
-          { value: 'security', label: 'Security', icon: Lock, org: false },
-        ].filter((t) => !t.org || canSeeOrg).map(({ value, label, icon: Icon }) => ({
+          { value: 'account', label: 'Profile', icon: User },
+          { value: 'notifications', label: 'Notifications', icon: Bell },
+          { value: 'security', label: 'Security', icon: Lock },
+        ].map(({ value, label, icon: Icon }) => ({
           value,
           label: <span className="inline-flex items-center gap-2"><Icon size={16} aria-hidden="true" />{label}</span>,
         }))}
@@ -46,15 +46,6 @@ export default function SettingsPage() {
       />
 
       <TabPanel tabKey={activeTab} className="space-y-6">
-        {/* Organization: the signed-in user's workplace (read-only; the Administrator assigns it) */}
-        {activeTab === 'general' && (
-          <div className="bg-white rounded-2xl border border-border p-6">
-            <h2 className="text-lg font-semibold text-foreground mb-1">Workplace</h2>
-            <p className="mb-4 text-sm text-muted-foreground">Your Rural Health Unit and barangays. The Administrator assigns them in User Management.</p>
-            <WorkplaceDetails user={user} />
-          </div>
-        )}
-
         {/* Account Settings */}
         {activeTab === 'account' && (
           <div className="space-y-6">
@@ -81,7 +72,8 @@ export default function SettingsPage() {
             </div>
 
             <div className="bg-white rounded-2xl border border-border p-6">
-              <h2 className="text-lg font-semibold text-foreground mb-4">Workplace</h2>
+              <h2 className="text-lg font-semibold text-foreground mb-1">Workplace</h2>
+              <p className="mb-4 text-sm text-muted-foreground">Your Rural Health Unit and barangays. The Administrator assigns them in User Management.</p>
               <WorkplaceDetails user={user} />
             </div>
 

@@ -43,10 +43,9 @@ V view · C create · E edit · A approve / review / decide · X export · R req
 | Alerts | V | V | V | V |
 | Reports | V C X A (validate) | V C X | V X: **approved** Child / Household / Vaccination / Supplementation reports of own barangay(s), print / download | V X (nutrition) |
 | Settings | V E | V E | V E (Profile, Security only) | V E |
-| Organization (settings tab) | V | V | — | V |
 
 Administrator only: alert rules, vaccine add / edit / deactivate, account approval, barangay
-assignment, Organization edit.
+assignment. Settings has Profile (with the workplace), Notifications and Security for every role; the Organization tab was removed on 2026-12-02 (it only repeated the workplace).
 
 ## Mismatches found and how they were resolved
 
@@ -62,7 +61,7 @@ assignment, Organization edit.
 | 8 | PHN matrix said "Inventory Transactions: create" but only the RHM can log usage (`inv_log_usage`). | PHN: view / export. |
 | 9 | RHM matrix said "Nutritional Assessment: create" but the API lets only BNS record assessments (the child profile showed a button that failed). | RHM: view / edit (confirm admissions). PHN: view / export (monitor). |
 | 10 | BHW had no Supplementation although `msp_record_supplementation` already allows assigned BHW, and panel feedback asks for it. | BHW: Supplementation view + record administration (the existing form with the eligibility check). |
-| 11 | BHW Settings showed Organization and Notifications. | Shown only with Organization view (BHW: Profile and Security only). |
+| 11 | BHW Settings showed Organization and Notifications. | Superseded 2026-12-02: every role has Profile (with the workplace), Notifications and Security; the Organization tab is gone. |
 | 12 | Unused `SMS` module / `/sms` route in the matrix. | Removed. SMS reminders are actions on Vaccination › Schedule; history in Alerts. |
 
 | 13 | BHW Reports in the matrix, but the database refused BHW (`list_generated_reports`), so the page errored. | Decision (manuscript "View Approved Reports", barangay-level for BHWs): migration 13. BHW sees VALIDATED reports for modules CHILD, HOUSEHOLD, VACCINATION, SUPPLEMENTATION whose barangays are all theirs; open and print / download. No preview / generate / save / validate, no nutrition or inventory, no other barangays. The Reports page shows only "Approved Reports" for BHW (no Report Preview tab) and "No approved reports for your barangay yet" when empty. RHM, BNS, PHN, Admin unchanged (same totals and report IDs before and after). |
@@ -119,5 +118,5 @@ Applied: `inventory_rhu_scoped_policies` (H1/H2), `guardian_scoped_policies` (H3
 | SMS log | RHM, BHW (assigned barangays), PHN, Administrator. Not BNS. Sending: RHM and BHW only. |
 | Vaccine audit log, alert rules | Administrator only; everyone gets the active inventory thresholds through `inventory_alert_thresholds()`. |
 | BHW / BNS inventory (L4) | Supplement items only (batches and ledger), for supplementation recording. No vaccine stock. |
-| Administrator (B9, revised 2026-12-02) | Views every module. Actions: accounts (approve / do not approve, roles, RHU and barangay assignments, activate / deactivate / suspend, delete with references kept), vaccine and supplement catalog, alert rules and configuration audit, masterlist upload, organization settings. Reports and SMS view only. No child registration or edits (child corrections removed), no recording, reviewing, stock-in, allocation, usage or stock / batch decisions, no activity requests or review, no report generation or validation. The UI and API routes refuse these; the database keeps the documented M10 access. |
+| Administrator (B9, revised 2026-12-02) | Views every module. Actions: accounts (approve / decline, roles, RHU and barangay assignments, activate / deactivate / suspend, delete with references kept), vaccine and supplement catalog, alert rules and configuration audit, masterlist upload. Reports and SMS view only. No child registration or edits (child corrections removed), no recording, reviewing, stock-in, allocation, usage or stock / batch decisions, no activity requests or review, no report generation or validation. The UI and API routes refuse these; the database keeps the documented M10 access. |
 | PHN health activities | Reviews requests only; does not create them (UI and `/api/health-activities` POST). |

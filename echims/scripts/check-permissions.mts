@@ -26,7 +26,7 @@ for (const r of [BHW, BNS] as const) assert.ok(!canPerform(r, 'Masterlist Upload
 assert.ok(['Dashboard', 'Health Activities', 'Child Profiling', 'Vaccination', 'Nutritional Assessment', 'Supplementation', 'Inventory', 'Alerts', 'Reports', 'Settings'].every((m) => roleModules.Administrator.includes(m)))
 for (const [m, a] of [['Child Profiling', 'create'], ['Child Profiling', 'edit'], ['Vaccination', 'create'], ['Vaccination', 'approve'], ['Vaccination Schedule', 'approve'], ['Vaccine Batch Requests', 'approve'], ['Nutritional Assessment', 'create'], ['Supplementation', 'create'], ['Inventory', 'create'], ['Inventory', 'approve'], ['Stock Allocation', 'create'], ['Inventory Transactions', 'create'], ['Health Activities', 'create'], ['Health Activities', 'approve'], ['Reports', 'create'], ['Reports', 'approve']] as const)
   assert.ok(!canPerform('Administrator', m, a), `Administrator ${m} ${a}`)
-assert.ok(canPerform('Administrator', 'NIP Catalog', 'edit') && canPerform('Administrator', 'Alerts', 'edit') && canPerform('Administrator', 'Organization', 'edit'))
+assert.ok(canPerform('Administrator', 'NIP Catalog', 'edit') && canPerform('Administrator', 'Alerts', 'edit'))
 
 // Vaccination: PHN never creates; RHM / BHW record
 assert.ok(!canPerform(PHN, 'Vaccination', 'create') && canPerform(PHN, 'Vaccination', 'approve'))
@@ -40,8 +40,7 @@ assert.ok(!canPerform(RHM, 'Stock Allocation', 'view') && !canPerform(RHM, 'Batc
 assert.ok(canPerform(RHM, 'Inventory', 'request') && canPerform(RHM, 'Inventory Transactions', 'create'))
 assert.ok(!canPerform(BHW, 'Vaccine Batch Requests', 'view') && !canAccess(BHW, '/inventory'))
 
-// Settings: BHW Profile / Security only; vaccines tab for every Vaccination role
-assert.ok(!canPerform(BHW, 'Organization', 'view') && canPerform(PHN, 'Organization', 'view'))
+// Vaccines tab for every Vaccination role
 for (const r of [PHN, RHM, BHW] as const) assert.ok(canAccess(r, '/vaccination/vaccines'))
 assert.ok(!canAccess(BNS, '/vaccination/records'))
 

@@ -40,7 +40,7 @@ const PERMISSIONS = {
   'users.view': ['User Management', 'view'],
   'users.manage': ['User Management', 'edit'],
   'security_logs.view': ['User Management', 'view'],
-  'settings.manage': ['Organization', 'edit'],
+  'settings.manage': ['Settings', 'edit'],
 } as const satisfies Record<string, readonly [string, Action]>
 
 export type Permission = keyof typeof PERMISSIONS

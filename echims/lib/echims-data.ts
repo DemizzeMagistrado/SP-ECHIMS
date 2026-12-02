@@ -52,7 +52,7 @@ export const moduleTabs: Record<string, { label: string; href: string; module: s
     { label: 'Vaccines', href: '/vaccination/vaccines', module: 'NIP Catalog' },
   ],
   // Settings deliberately omitted — settings/page.tsx already provides its own in-page
-  // tabs for Profile / Organization / Notifications / Security so a second tab strip
+  // tabs for Profile / Notifications / Security so a second tab strip
   // would be redundant.
 }
 
@@ -83,7 +83,6 @@ export const moduleRoutes: Record<string, string> = {
   Alerts: '/alerts',
   Reports: '/reports',
   Settings: '/settings',
-  Organization: '/settings/organization',
 }
 
 export type Permission = 'view' | 'create' | 'edit' | 'approve' | 'export' | 'request'
@@ -94,7 +93,7 @@ export type Permission = 'view' | 'create' | 'edit' | 'approve' | 'export' | 're
 // RLS and the database functions enforce the same rules (scope by barangay / RHU on top).
 const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> = {
   // Oversight of every module (view) and only the Administrator's own functions: accounts and
-  // workplaces, vaccine/supplement catalog, alert rules, masterlist (with the PHN), organization.
+  // workplaces, vaccine/supplement catalog, alert rules, masterlist (with the PHN).
   // No program writes in the UI or API (database access unchanged). Reports and SMS: view only.
   Administrator: {
     Dashboard: ['view'],
@@ -116,7 +115,6 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
     Alerts: ['view', 'create', 'edit'],                         // alert rules
     Reports: ['view'],                                          // view only (no generate / validate)
     Settings: ['view', 'edit'],
-    Organization: ['view', 'edit'],
   },
   'Public Health Nurse': {
     Dashboard: ['view'],
@@ -138,7 +136,6 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
     Alerts: ['view'],
     Reports: ['view', 'create', 'export', 'approve'],           // validate reports
     Settings: ['view', 'edit'],
-    Organization: ['view'],
   },
   'Rural Health Midwife': {
     Dashboard: ['view'],
@@ -158,7 +155,6 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
     Alerts: ['view'],
     Reports: ['view', 'create', 'export'],
     Settings: ['view', 'edit'],
-    Organization: ['view'],
   },
   'Barangay Health Worker': {
     Dashboard: ['view'],
@@ -174,7 +170,7 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
     // View Approved Reports: own barangay(s), approved Child / Vaccination / Supplementation only,
     // print / download; no generate, save or validate (migration 13).
     Reports: ['view', 'export'],
-    Settings: ['view', 'edit'],                                 // Profile and Security only (no Organization)
+    Settings: ['view', 'edit'],
   },
   'Barangay Nutrition Scholar': {
     Dashboard: ['view'],
@@ -186,7 +182,6 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
     Alerts: ['view'],
     Reports: ['view', 'export'],                                // nutrition reports
     Settings: ['view', 'edit'],
-    Organization: ['view'],
   },
 }
 
@@ -217,7 +212,6 @@ const ROUTE_MODULES: Record<string, string> = {
   '/inventory': 'Inventory',
   '/health-activities': 'Health Activities',
   '/alerts': 'Alerts', '/reports': 'Reports',
-  '/settings/organization': 'Organization', '/organization': 'Organization',
   '/settings': 'Settings',
 }
 const ROUTE_PREFIXES = Object.keys(ROUTE_MODULES).sort((a, b) => b.length - a.length)
