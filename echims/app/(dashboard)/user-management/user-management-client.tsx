@@ -230,15 +230,21 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
         minWidth={820}
         empty={{ icon: UserX, title: 'No users match your search', description: 'Try a different name, role or status.' }}
         columns={[
-          { key: 'user', header: 'User', width: '30%', cell: (u) => <><span className="block truncate text-sm font-bold text-[#0C1260]">{u.full_name}</span><span className="block truncate text-xs text-[#8896B0]">{u.email}</span></> },
-          { key: 'role', header: 'Role', width: '18%', cell: (u) => u.role },
-          { key: 'account', header: 'Account', width: '13%', cell: (u) => <StatusBadge status={u.account_status} label={statusText(u)} /> },
+          { key: 'user', header: 'User', width: '27%', cell: (u) => <><span className="block truncate text-sm font-bold text-[#0C1260]">{u.full_name}</span><span className="block truncate text-xs text-[#8896B0]">{u.email}</span></> },
+          { key: 'role', header: 'Role', width: '17%', cell: (u) => u.role },
           {
-            key: 'workplace', header: 'Workplace', width: '23%',
+            key: 'account', header: 'Account', width: '20%',
+            cell: (u) => <div className="flex flex-col items-start gap-1">
+              <StatusBadge status={u.account_status} label={statusText(u)} />
+              {/* Wraps instead of spilling into Workplace when the column is at its narrowest. */}
+              {hasPendingWorkplace(u) && <StatusBadge status="pending" label="Pending verification" className="max-w-full whitespace-normal px-2 py-0.5 text-[11px] font-medium" />}
+            </div>,
+          },
+          {
+            key: 'workplace', header: 'Workplace', width: '20%',
             cell: (u) => <>
               <span className="block truncate">{workplaceSummary(u)}</span>
               {workplaceRhu(u) && <span className="block truncate text-xs text-[#8896B0]">{workplaceRhu(u)}</span>}
-              {hasPendingWorkplace(u) && <StatusBadge status="pending" label="Pending verification" className="mt-1.5" />}
             </>,
           },
           ...(showRowActions ? [{
