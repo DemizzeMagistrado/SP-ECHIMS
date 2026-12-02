@@ -1,5 +1,5 @@
 'use client'
-import { Select, DateInput, Input } from '@/components/ui/form'
+import { Select, DateInput, Input, FormSection } from '@/components/ui/form'
 import { FilterCard, GuidanceCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { TabBar } from '@/components/ui/module-tabs'
@@ -968,13 +968,14 @@ function RequestActivityModal({
       </>}
     >
       <div className="grid gap-4">
-        <div className="rounded-2xl bg-[#f1fbfd] px-3 py-3">
-          <p className="text-xs font-medium uppercase text-slate-500">
+        <div className="rounded-2xl bg-brand-ice px-3 py-3">
+          <p className="text-xs font-medium uppercase text-brand-muted">
             Requesting as
           </p>
           <p className="mt-1 text-sm font-bold text-brand-navy">{role}</p>
         </div>
 
+        <FormSection label="Activity details">
         <Field label="Activity Type">
           <Select name="activityType" defaultValue={String(draft?.form.activityType??'')} required>
             <option value="">Select activity</option>
@@ -1023,7 +1024,9 @@ function RequestActivityModal({
             </p>
           )}
         </Field>
+        </FormSection>
 
+        <FormSection label="Schedule">
         <Field label="Date">
           <DateInput
             name="scheduleDate" defaultValue={String(draft?.form.scheduleDate??'')}
@@ -1042,7 +1045,9 @@ function RequestActivityModal({
             <input type="time" name="endTime" defaultValue={String(draft?.form.endTime??'')} required className={inputClass} />
           </Field>
         </div>
+        </FormSection>
 
+        <FormSection label="Notes">
         <Field label="Remarks">
           <textarea
             name="remarks" defaultValue={String(draft?.form.remarks??'')}
@@ -1050,6 +1055,7 @@ function RequestActivityModal({
             className={textareaClass}
           />
         </Field>
+        </FormSection>
 
         <p className="text-sm text-amber-800">{online===false?'Save on this device, then review and submit after reconnecting. A draft does not reserve a schedule.':'Requests are checked against current scheduling rules when submitted.'}</p>
         {draft&&online===true&&<label className="flex gap-2 text-sm"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/>I reviewed the date, time, activity and barangay.</label>}
