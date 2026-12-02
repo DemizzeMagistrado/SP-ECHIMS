@@ -45,7 +45,7 @@ V view · C create · E edit · A approve / review / decide · X export · R req
 | Settings | V E | V E | V E (Profile, Security only) | V E |
 
 Administrator only: alert rules, vaccine add / edit / deactivate, account approval, barangay
-assignment. Settings is one page for every role: profile, workplace and sign-out (read-only). The Organization, Notifications and Security tabs were removed on 2026-12-02: Organization repeated the workplace, and no Notifications or Security control was saved. Staff change a password through "Forgot password".
+assignment. Settings for every role: Profile (profile, workplace, sign-out; read-only) and Security (change password with the current password, sign out of other devices, last sign-in). The Organization tab and the unsaved Notifications and Security controls were removed on 2026-12-02.
 
 ## Mismatches found and how they were resolved
 

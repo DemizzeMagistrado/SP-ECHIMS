@@ -1,15 +1,23 @@
 'use client'
 
-import { LogOut } from 'lucide-react'
+import { useState, useSyncExternalStore } from 'react'
+import { Lock, LogOut, User } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { PageHeader } from '@/components/ui/page-header'
+import { TabBar } from '@/components/ui/module-tabs'
+import { TabPanel } from '@/components/brand/page-gate'
 import { WorkplaceDetails } from '@/components/settings/workplace-details'
+import { SecuritySettings } from '@/components/settings/security-settings'
 
-// Settings is the signed-in user's profile and workplace (read-only) and sign-out, for every role.
-// The Notifications and Security tabs were removed: none of their controls was saved anywhere.
-// Staff change a password through "Forgot password" on the sign-in page.
+const noSubscribe = () => () => {}
+
+// Settings for every role: Profile (profile, workplace, sign-out; read-only) and Security (change
+// password, sign out of other devices, last sign-in). Only controls that really save are shown.
 export default function SettingsPage() {
   const { logout, user } = useAuth()
+  const urlTab = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get('tab'), () => null)
+  const [chosenTab, setActiveTab] = useState<string | null>(null)
+  const activeTab = chosenTab ?? (urlTab === 'security' ? 'security' : 'account')
 
   // logout() covers the page with the loader and navigates to the landing page itself.
   function handleLogout() {
@@ -18,10 +26,26 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
+      <TabBar
+        label="Settings sections"
+        group="settings"
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { value: 'account', label: 'Profile', icon: User },
+          { value: 'security', label: 'Security', icon: Lock },
+        ].map(({ value, label, icon: Icon }) => ({
+          value,
+          label: <span className="inline-flex items-center gap-2"><Icon size={16} aria-hidden="true" />{label}</span>,
+        }))}
+      />
       <PageHeader
         title="Settings"
-        subtitle="Your profile and workplace"
+        subtitle="Your profile, workplace and account security"
       />
+
+      <TabPanel tabKey={activeTab} className="space-y-6">
+      {activeTab === 'security' ? <SecuritySettings /> : <>
 
       <div className="bg-white rounded-2xl border border-border p-6">
         <h2 className="text-lg font-semibold text-foreground mb-1">User Profile</h2>
@@ -60,6 +84,8 @@ export default function SettingsPage() {
           </button>
         </div>
       </div>
+      </>}
+      </TabPanel>
     </div>
   )
 }
