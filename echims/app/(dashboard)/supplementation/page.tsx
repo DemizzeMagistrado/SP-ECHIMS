@@ -6,7 +6,7 @@ import { offlineFetch as fetch } from '@/lib/offline/fetch'
 
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Plus, Package, SearchX, ClipboardList, ChevronDown, FileText, RefreshCw, Search, Send } from "lucide-react";
+import { Plus, Package, SearchX, ClipboardList, ChevronDown, FileText, RefreshCw, Search, Send, CheckCircle2, Shield, Info, ExternalLink } from "lucide-react";
 import {
   latestNutrition,
   nutritionReview,
@@ -38,7 +38,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import { CountsStrip, FilterCard, GuidanceCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
-import { useSingleOpen } from '@/components/ui/accordion-card'
+import { AccordionCard, useSingleOpen } from '@/components/ui/accordion-card'
 import { formatChildId } from '@/lib/formatters'
 import { cn } from '@/lib/utils'
 import { nutritionLabel } from '@/lib/nutrition-status'
@@ -173,6 +173,19 @@ type Form = OfflineForm;
  * supplementation workflows reachable (manuscript §4.3.9) without crowding the
  * page header with four separate pills.
  */
+/** Coloured guideline box (same look as the Vaccines catalog's GuidelineBox). */
+function SupplementGuidelineBox({ icon, tone, label, children }: {
+  icon: ReactNode; tone: "emerald" | "rose" | "sky"; label: string; children: ReactNode;
+}) {
+  const bg = { emerald: "bg-emerald-50 border-emerald-100", rose: "bg-rose-50 border-rose-100", sky: "bg-sky-50 border-sky-100" }[tone];
+  return (
+    <div className={`rounded-lg border px-3 py-2 ${bg}`}>
+      <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-foreground">{icon} {label}</p>
+      <div className="mt-1 space-y-0.5 text-xs leading-relaxed text-foreground">{children}</div>
+    </div>
+  );
+}
+
 function RecordEntryMenu({
   primary,
   secondary,
@@ -542,6 +555,9 @@ export default function SupplementsPage() {
   const [tab, setTab] = useState<"records" | "supplements" | "followup">("records");
   const [recordView, setRecordView] = useState<"entries" | "plans">("entries");
   const [supplyView, setSupplyView] = useState<"stock" | "guidelines">("stock");
+  const [guideSearch, setGuideSearch] = useState("");
+  const [guideStatus, setGuideStatus] = useState<"ACTIVE" | "INACTIVE" | "all">("ACTIVE");
+  const guide = useSingleOpen<number>();
   const [tierFilter, setTierFilter] = useState("ALL");
   // One detail open at a time across Entries and Supply plans (the Vaccines tab accordion).
   const { isOpen, toggle } = useSingleOpen<string>();
@@ -1432,105 +1448,110 @@ export default function SupplementsPage() {
         label: `${p.item?.item_name} ${p.dose_strength == null ? "" : `(${p.dose_strength} ${p.dose_unit})`}`,
       })) ?? [];
   // Supplements › Guidelines & eligibility: the catalog's age limits and administration rules.
+  // Guidelines & eligibility: the Vaccines catalog look (search, status filter, one-open accordion).
+  const guideQuery = guideSearch.trim().toLowerCase();
+  const guideProducts = (data?.products ?? []).filter((p) => p.catalog_code);
+  const guideRows = guideProducts.filter((p) =>
+    (guideStatus === "all" || p.item?.status === guideStatus) &&
+    (!guideQuery || (catalogDetails(p)?.name ?? "").toLowerCase().includes(guideQuery)));
   const guidelinesPanel = (
     <div className="space-y-5">
-      <div className="grid gap-4 md:grid-cols-2">
-        {data?.products
-          .filter((p) => p.catalog_code && p.item?.status === "ACTIVE")
-          .map((p) => {
-            const details = catalogDetails(p)!;
-            const matching = matchingProductProtocols(p, data.protocols);
-            return (
-              <article key={p.supplement_id} className={cn(REPORT_CARD, "p-5")}>
-                <h3 className="text-base font-semibold text-brand-navy">{details.name}</h3>
-                <StatusBadge status="age" tone="info" label={productAgeLabel(p, data.protocols)} className="mt-2" />
-                <p className="mt-3 text-sm text-brand-navy">
-                  Formulation: {details.formulation} · Stock unit:{" "}
-                  {details.unit}
-                </p>
-                <p className="mt-1 text-sm text-brand-navy">
-                  {p.dispensing_only
-                    ? "Supply plan and dispensing"
-                    : "Actual administration under an eligible protocol"}
-                </p>
-                {p.dispensing_only ? (
-                  <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-brand-muted">
-                    <li>Both plan dates must stay within this age range.</li>
-                    <li>
-                      Planned and issued quantities use whole {details.unit}{" "}
-                      units.
-                    </li>
-                    <li>
-                      Issuing supplies is not an administered dose or completed
-                      course.
-                    </li>
-                    {["MNP", "LNS_SQ"].includes(p.supplement_type) && (
-                      <li>
-                        SAM, MAM or infant urgent-review screening requires
-                        clinical review; this routine pathway rejects the plan.
-                      </li>
+      <div className={REPORT_CARD}>
+        <div className="space-y-3 border-b border-brand-line bg-white p-4">
+          <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} aria-hidden="true" />
+              <Input aria-label="Search supplements" value={guideSearch} onChange={(e) => setGuideSearch(e.target.value)} placeholder="Search by name…" className="pl-9" />
+            </div>
+            <Select aria-label="Status" value={guideStatus} onChange={(e) => setGuideStatus(e.target.value as "ACTIVE" | "INACTIVE" | "all")}>
+              <option value="ACTIVE">Active</option>
+              <option value="all">All supplements</option>
+              <option value="INACTIVE">Inactive</option>
+            </Select>
+          </div>
+          <span className="block text-xs text-muted-foreground">{guideRows.length} of {guideProducts.length} supplements</span>
+        </div>
+        {guideRows.length === 0 ? (
+          <EmptyState icon={SearchX} title="No supplements match these filters" description="Try another name or status." className="bg-white" />
+        ) : (
+          <ul className="space-y-2.5 p-3">
+            {guideRows.map((p) => {
+              const details = catalogDetails(p)!;
+              const matching = matchingProductProtocols(p, data!.protocols);
+              const active = p.item?.status === "ACTIVE";
+              const source = matching.map((r) => r.source_reference.match(/https:\/\/\S+/)?.[0]).find(Boolean);
+              return (
+                <AccordionCard
+                  key={p.supplement_id}
+                  id={`supplement-guide-${p.supplement_id}`}
+                  open={guide.isOpen(p.supplement_id)}
+                  onToggle={() => guide.toggle(p.supplement_id)}
+                  className={active ? undefined : "opacity-80"}
+                  header={<>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-semibold text-brand-navy">{details.name}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {details.formulation} · {details.unit} · {productAgeLabel(p, data!.protocols)}
+                      </span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <span className="text-xs text-muted-foreground">{p.dispensing_only ? "Dispensing" : "Administration"}</span>
+                      <StatusBadge status={active ? "active" : "inactive"} label={active ? "Active" : "Inactive"} />
+                    </span>
+                  </>}
+                >
+                  <div className="space-y-3">
+                    {p.dispensing_only ? (
+                      <SupplementGuidelineBox icon={<Info size={10} aria-hidden="true" />} tone="sky" label="Supply plan and dispensing">
+                        <ul className="list-disc space-y-0.5 pl-4">
+                          <li>Both plan dates must stay within this age range.</li>
+                          <li>Planned and issued quantities use whole {details.unit} units.</li>
+                          <li>Issuing supplies is not an administered dose or completed course.</li>
+                          {["MNP", "LNS_SQ"].includes(p.supplement_type) && (
+                            <li>SAM, MAM or infant urgent-review screening requires clinical review; this routine pathway rejects the plan.</li>
+                          )}
+                          {p.supplement_type === "IRON" && (
+                            <li>The system does not calculate an iron dose or infer a missing concentration.</li>
+                          )}
+                        </ul>
+                      </SupplementGuidelineBox>
+                    ) : matching.length ? (
+                      matching.map((r) => (
+                        <div key={r.protocol_id} className="grid gap-2 sm:grid-cols-3">
+                          <SupplementGuidelineBox icon={<CheckCircle2 size={10} aria-hidden="true" />} tone="emerald" label="Dosage & tier">
+                            <p>{nutritionLabel(r.tier ?? r.purpose)} tier · {r.age_min_months}–{r.age_max_months} months · {r.purpose.toLowerCase()}</p>
+                            <p>Configured dose: {r.dose_value} {r.dose_unit} · Stock used: {r.stock_quantity_per_dose} {r.stock_unit}</p>
+                          </SupplementGuidelineBox>
+                          <SupplementGuidelineBox icon={<Info size={10} aria-hidden="true" />} tone="sky" label="Interval & course">
+                            <p>{r.interval_months ? `Minimum configured interval: ${r.interval_months} months.` : "No interval stored in this protocol."}</p>
+                            {r.tier === "CLINICAL" && (
+                              <p>
+                                Indication: {r.clinical_indication ? nutritionLabel(r.clinical_indication) : "Not configured"} · Course days:{" "}
+                                {r.clinical_dose_offsets_days?.join(", ") ?? "Not configured"}
+                              </p>
+                            )}
+                          </SupplementGuidelineBox>
+                          <SupplementGuidelineBox icon={<Shield size={10} aria-hidden="true" />} tone="rose" label="Requirements">
+                            <p>{r.requires_order ? "Clinical/program order reference required." : "Review administration history before recording."}</p>
+                          </SupplementGuidelineBox>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-sm font-semibold text-review">
+                        No active matching administration protocol. Recording requires a valid protocol.
+                      </p>
                     )}
-                    {p.supplement_type === "IRON" && (
-                      <li>
-                        The system does not calculate an iron dose or infer a
-                        missing concentration.
-                      </li>
+                    {source && (
+                      <a href={source} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+                        Protocol source <ExternalLink size={10} aria-hidden="true" />
+                      </a>
                     )}
-                  </ul>
-                ) : matching.length ? (
-                  <div className="mt-3 space-y-3">
-                    {matching.map((r) => (
-                      <div key={r.protocol_id} className="rounded-xl border border-brand-line/70 bg-group-a p-3 text-sm text-brand-navy">
-                        <p className="font-semibold">
-                          {nutritionLabel(r.tier ?? r.purpose)} tier · {r.age_min_months}–
-                          {r.age_max_months} months · {r.purpose.toLowerCase()}
-                        </p>
-                        <p>
-                          Configured dose: {r.dose_value} {r.dose_unit} · Stock
-                          used: {r.stock_quantity_per_dose} {r.stock_unit}
-                        </p>
-                        {r.tier === "CLINICAL" && (
-                          <p>
-                            Indication:{" "}
-                            {r.clinical_indication ? nutritionLabel(r.clinical_indication) :
-                              "Not configured"}{" "}
-                            · Course days:{" "}
-                            {r.clinical_dose_offsets_days?.join(", ") ??
-                              "Not configured"}
-                          </p>
-                        )}
-                        <p>
-                          {r.interval_months
-                            ? `Minimum configured interval: ${r.interval_months} months.`
-                            : "No interval stored in this protocol."}
-                        </p>
-                        <p>
-                          {r.requires_order
-                            ? "Clinical/program order reference required."
-                            : "Review administration history before recording."}
-                        </p>
-                        {r.source_reference.match(/https:\/\/\S+/)?.[0] && (
-                          <a
-                            className="mt-1 inline-block font-semibold text-link underline underline-offset-2"
-                            href={r.source_reference.match(/https:\/\/\S+/)?.[0]}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            Protocol source
-                          </a>
-                        )}
-                      </div>
-                    ))}
                   </div>
-                ) : (
-                  <p className="mt-3 text-sm font-semibold text-review">
-                    No active matching administration protocol. Recording
-                    requires a valid protocol.
-                  </p>
-                )}
-              </article>
-            );
-          })}
+                </AccordionCard>
+              );
+            })}
+          </ul>
+        )}
       </div>
       <GuidanceCard title="Before saving or issuing supplies">
         <ul className="list-disc space-y-2 pl-5">
