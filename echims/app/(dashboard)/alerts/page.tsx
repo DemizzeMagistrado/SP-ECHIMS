@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/lib/utils";
 import { FilterCard, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { GridTable, RowButton } from '@/components/ui/grid-table'
@@ -124,6 +125,16 @@ const parameterKey = (kind: string) =>
         : null;
 const formatTime = (value: string) =>
   new Date(value).toLocaleString("en-PH", { timeZone: "Asia/Manila" });
+/** Evaluation run times, to the minute: "Dec 2, 10:00 PM" (Manila). */
+const formatRunTime = (value: string) =>
+  new Date(value).toLocaleString("en-US", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+/** A failed run's reason in plain words; the database message and code stay as a detail line. */
+function runFailureText(module: string, code: string | null) {
+  if (code === "42501" && module === "INVENTORY")
+    return "The hourly stock check was not allowed to update existing stock alerts, so this run stopped and created no new inventory alerts.";
+  if (code === "42501") return "The hourly check was blocked by a permission rule, so this run stopped and created no new alerts.";
+  return "This run stopped before it finished and created no new alerts.";
+}
 async function jsonResponse(response: Response) {
   if (!response.headers.get("content-type")?.includes("application/json"))
     throw new Error(
@@ -225,24 +236,50 @@ function EvaluationMonitoring({
               run?.status === "FAILED" ? "danger" : run?.status === "SUCCEEDED" ? "good" : run?.status === "RUNNING" ? "info" : "neutral";
             const status =
               run?.status === "SUCCEEDED" ? "Succeeded" : run?.status === "FAILED" ? "Failed" : run?.status === "RUNNING" ? "Running" : "Not yet run";
+            const failed = run?.status === "FAILED";
+            const started = run ? formatRunTime(run.started_at) : "";
+            const completed = run?.completed_at ? formatRunTime(run.completed_at) : null;
             return (
-              <div key={code} className="rounded-xl border border-[#D5E2EA] bg-white p-4">
+              <div
+                key={code}
+                className={cn(
+                  "rounded-xl border p-4",
+                  failed ? "border-[#F5C2C2] border-l-4 border-l-[#C42B2B] bg-[#FFF8F8]" : "border-[#D5E2EA] bg-white",
+                )}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[#0C1260]">{label}</h3>
-                  <StatusBadge status={run?.status ?? "not_run"} tone={tone} label={status} />
+                  <StatusBadge
+                    status={run?.status ?? "not_run"}
+                    tone={tone}
+                    label={status}
+                    // Succeeded is the normal state: a quiet outline, so a failure stands out.
+                    className={run?.status === "SUCCEEDED" ? "bg-white font-medium text-[#1F7A4D] ring-[#BFE3CF]" : undefined}
+                  />
                 </div>
                 {run ? (
                   <>
                     <dl className="mt-3 space-y-2 text-sm text-[#1E2A55]">
-                      <div><dt className="text-xs text-[#8896B0]">Started · Manila time</dt><dd>{formatTime(run.started_at)}</dd></div>
-                      <div><dt className="text-xs text-[#8896B0]">Completed · Manila time</dt><dd>{run.completed_at ? formatTime(run.completed_at) : "Not recorded"}</dd></div>
-                      <div><dt className="text-xs text-[#8896B0]">Alerts created</dt><dd>{run.alerts_created ?? "Unavailable"}</dd></div>
+                      {completed === started ? (
+                        <div><dt className="text-xs text-[#8896B0]">Manila time</dt><dd>Ran · {started}</dd></div>
+                      ) : (
+                        <>
+                          <div><dt className="text-xs text-[#8896B0]">Started · Manila time</dt><dd>{started}</dd></div>
+                          <div><dt className="text-xs text-[#8896B0]">Completed · Manila time</dt><dd>{completed ?? "Not recorded"}</dd></div>
+                        </>
+                      )}
+                      <div>
+                        <dt className="text-xs text-[#8896B0]">Alerts created</dt>
+                        <dd>{failed ? <><span aria-hidden="true">—</span><span className="sr-only">None, the run failed</span></> : run.alerts_created ?? "—"}</dd>
+                      </div>
                     </dl>
-                    {run.status === "FAILED" && (
-                      <p className="mt-3 break-words rounded-lg bg-[#FFF5F5] p-3 text-xs text-[#C42B2B]">
-                        {run.error_message ?? "Evaluation failed."}
-                        {run.error_code ? ` (${run.error_code})` : ""}
-                      </p>
+                    {failed && (
+                      <div className="mt-3 rounded-lg bg-white/70 p-3 text-xs">
+                        <p className="text-sm text-[#9B1C1C]">{runFailureText(code, run.error_code)}</p>
+                        {(run.error_message || run.error_code) && (
+                          <p className="mt-1.5 break-words text-[#8896B0]">Detail: {run.error_message ?? "Evaluation failed."}{run.error_code ? ` (${run.error_code})` : ""}</p>
+                        )}
+                      </div>
                     )}
                   </>
                 ) : (
