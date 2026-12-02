@@ -17,10 +17,16 @@ assert.ok(roleModules[BHW].includes('Supplementation'), 'BHW sees Supplementatio
 assert.ok(roleModules[PHN].includes('Health Activities'))
 for (const r of [PHN, RHM, BHW, BNS] as const) assert.ok(!roleModules[r].includes('User Management'))
 
-// Masterlist: PHN and Admin only
+// Masterlist: PHN, Admin and RHM (assigned barangays, enforced in the database); never BHW / BNS
 // (The upload is a popup in Children now; the role rule is the 'Masterlist Upload' permission.)
-assert.ok(canPerform(PHN, 'Masterlist Upload', 'view') && canPerform('Administrator', 'Masterlist Upload', 'view'))
-for (const r of [RHM, BHW, BNS] as const) assert.ok(!canPerform(r, 'Masterlist Upload', 'view'), `${r} masterlist`)
+for (const r of [PHN, 'Administrator', RHM] as const) assert.ok(canPerform(r, 'Masterlist Upload', 'create'), `${r} masterlist`)
+for (const r of [BHW, BNS] as const) assert.ok(!canPerform(r, 'Masterlist Upload', 'view'), `${r} masterlist`)
+
+// Administrator: views every sidebar module, but records, registers, reviews and decides nothing
+assert.ok(['Dashboard', 'Health Activities', 'Child Profiling', 'Vaccination', 'Nutritional Assessment', 'Supplementation', 'Inventory', 'Alerts', 'Reports', 'Settings'].every((m) => roleModules.Administrator.includes(m)))
+for (const [m, a] of [['Child Profiling', 'create'], ['Child Profiling', 'edit'], ['Vaccination', 'create'], ['Vaccination', 'approve'], ['Vaccination Schedule', 'approve'], ['Vaccine Batch Requests', 'approve'], ['Nutritional Assessment', 'create'], ['Supplementation', 'create'], ['Inventory', 'create'], ['Inventory', 'approve'], ['Stock Allocation', 'create'], ['Inventory Transactions', 'create'], ['Health Activities', 'create'], ['Health Activities', 'approve'], ['Reports', 'create'], ['Reports', 'approve']] as const)
+  assert.ok(!canPerform('Administrator', m, a), `Administrator ${m} ${a}`)
+assert.ok(canPerform('Administrator', 'NIP Catalog', 'edit') && canPerform('Administrator', 'Alerts', 'edit') && canPerform('Administrator', 'Organization', 'edit'))
 
 // Vaccination: PHN never creates; RHM / BHW record
 assert.ok(!canPerform(PHN, 'Vaccination', 'create') && canPerform(PHN, 'Vaccination', 'approve'))

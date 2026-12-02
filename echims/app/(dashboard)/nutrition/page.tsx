@@ -1155,11 +1155,9 @@ export default function NutritionPage() {
   const { visible: recordRows, page: recordPage, props: recordPager } = usePagination(visible);
   const { bindArea: bindRecords, height: recordsMin } = useStableHeight(recordPager.pageCount > 1, recordRows.length >= recordPager.pageSize);
   const urgent = latest.filter(isUrgent);
-  // Same rule as edit_nutritional_assessment: only the BNS who recorded it; administrators for
-  // support / data fixes. PHN and RHM view (incl. History). The RPC re-checks.
+  // Only the BNS who recorded it. PHN, RHM and Administrator view (incl. History). The RPC re-checks.
   const canEditAssessment = (item: Assessment) =>
-    data?.role === "Administrator" ||
-    (data?.role === "BNS" && item.assessed_by === data.currentUserId);
+    data?.role === "BNS" && item.assessed_by === data.currentUserId;
   const countCategories = [
     "MAM",
     "SAM",

@@ -95,7 +95,7 @@ function nextScheduledDose(history: HistoryPayload, extra: { code: string; dose:
 
 export function RecordVaccinationModal({ open, onClose, onSaved, ownerId, prefillChildId }: Props) {
   const { user } = useAuth()
-  const canEditOthers = user?.role === 'Public Health Nurse' || user?.role === 'Administrator'
+  const canEditOthers = user?.role === 'Public Health Nurse'
   const [isOnline, setIsOnline] = useState(true)
   const [childId, setChildId] = useState<number | ''>('')
   const [childQuery, setChildQuery] = useState('')

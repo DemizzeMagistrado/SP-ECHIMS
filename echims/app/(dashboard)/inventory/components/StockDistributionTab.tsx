@@ -7,7 +7,6 @@ import { AllocationSection } from './AllocationSection'
 import { UsageLogSection } from './UsageLogSection'
 
 export function StockDistributionTab({ role, onTrace }: { role: UserRole; onTrace: (batch: string) => void }) {
-  const phn = role === 'Public Health Nurse' || role === 'Administrator'
   const sections = [
     canPerform(role, 'Inventory', 'view') && { id: 'stock-overview', label: 'Stock overview' },
     canPerform(role, 'Stock Allocation', 'view') && { id: 'allocation', label: 'Allocation' },
@@ -21,9 +20,9 @@ export function StockDistributionTab({ role, onTrace }: { role: UserRole; onTrac
       {sections.length > 1 && <StickySubnav label="Stock & distribution sections" items={sections} />}
       <div className="mt-4">
         {sections.map((s) => s.id === 'stock-overview'
-          ? <StockOverviewSection key={s.id} first={s.id === firstId} canStockIn={phn} />
+          ? <StockOverviewSection key={s.id} first={s.id === firstId} canStockIn={canPerform(role, 'Inventory', 'create')} />
           : s.id === 'allocation'
-            ? <AllocationSection key={s.id} first={s.id === firstId} canAllocate={phn} canTrace={canTrace} onTrace={onTrace} />
+            ? <AllocationSection key={s.id} first={s.id === firstId} canAllocate={canPerform(role, 'Stock Allocation', 'create')} canTrace={canTrace} onTrace={onTrace} />
             : <UsageLogSection key={s.id} first={s.id === firstId} canLog={role === 'Rural Health Midwife'} canTrace={canTrace} onTrace={onTrace} />)}
       </div>
     </div>

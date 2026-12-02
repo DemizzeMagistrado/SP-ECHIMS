@@ -63,9 +63,9 @@ export async function POST(request: Request) {
 
   const role = await trustedRole(supabase)
 
-  if (role !== 'Public Health Nurse' && role !== 'Administrator') {
+  if (role !== 'Public Health Nurse') {
     return invalid(
-      'Only Public Health Nurses or Administrators can review vaccination records.',
+      'Only Public Health Nurses can review vaccination records.',
       403,
     )
   }

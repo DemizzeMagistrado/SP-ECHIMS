@@ -41,8 +41,8 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return invalid('Please sign in before reviewing a request.', 401)
   const role = await trustedRole(supabase)
-  if (role !== 'Public Health Nurse' && role !== 'Administrator') {
-    return invalid('Only Public Health Nurses or Administrators can review schedule requests.', 403)
+  if (role !== 'Public Health Nurse') {
+    return invalid('Only Public Health Nurses can review schedule requests.', 403)
   }
 
   const body = await request.json().catch(() => null) as { schedule_id?: number; action?: string; review_remarks?: string } | null

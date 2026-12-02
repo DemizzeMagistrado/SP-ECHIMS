@@ -93,16 +93,14 @@ export type Permission = 'view' | 'create' | 'edit' | 'approve' | 'export' | 're
 // 'request' = ask someone else to act (schedule, stock/batch request); 'approve' = decide/review.
 // RLS and the database functions enforce the same rules (scope by barangay / RHU on top).
 const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> = {
-  // Oversight of every module (view), the Administrator's own functions (accounts, workplaces,
-  // vaccine catalog, alert rules, masterlist, organization) and, of the M10 program writes, only
-  // child corrections in the UI. Recording, vaccination/schedule review, stock and batch decisions
-  // and activity review stay possible in the database (documented M10) but have no Admin buttons.
-  // Reports and SMS: view only.
+  // Oversight of every module (view) and only the Administrator's own functions: accounts and
+  // workplaces, vaccine/supplement catalog, alert rules, masterlist (with the PHN), organization.
+  // No program writes in the UI or API (database access unchanged). Reports and SMS: view only.
   Administrator: {
     Dashboard: ['view'],
     'User Management': ['view', 'create', 'edit', 'approve'],
     'Masterlist Upload': ['view', 'create', 'edit'],
-    'Child Profiling': ['view', 'create', 'edit', 'export'],    // M10: child corrections
+    'Child Profiling': ['view', 'export'],
     Geospatial: ['view', 'export'],
     Vaccination: ['view', 'export'],
     'Vaccination Schedule': ['view', 'export'],

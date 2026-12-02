@@ -68,7 +68,8 @@ export async function PATCH(request: Request) {
   if (!EDITABLE_STATUSES.includes(existing.data.status)) {
     return invalid(`This record is already ${existing.data.status.toLowerCase()} and can no longer be edited.`)
   }
-  const isReviewer = role === 'Public Health Nurse' || role === 'Administrator'
+  if (role === 'Administrator') return invalid('Administrators can view vaccination records but cannot edit them.', 403)
+  const isReviewer = role === 'Public Health Nurse'
   if (!isReviewer && existing.data.recorded_by !== user.id) {
     return invalid('You can only edit records you yourself recorded.', 403)
   }

@@ -41,6 +41,8 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user }, error: authError } = await supabase.auth.getUser()
   if (authError || !user) return fail('Sign in again to edit this assessment.', 401)
+  const { data: admin } = await supabase.from('administrator').select('user_id').eq('user_id', user.id).maybeSingle()
+  if (admin) return fail('Administrators can view assessments but cannot edit them.', 403)
 
   let body: Record<string, unknown>
   try { body = await request.json() } catch { return fail('Send the edit as JSON.', 400) }
