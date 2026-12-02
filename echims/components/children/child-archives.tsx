@@ -6,6 +6,7 @@ import useSWR from 'swr'
 import { RefreshCw, Search } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { ModuleTabs } from '@/components/dashboard/module-tabs'
+import { GradientHeader, GradientDivider } from '@/components/ui/gradient-header'
 import { InfoTip } from '@/components/ui/info-tip'
 import { Input } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
@@ -30,11 +31,14 @@ export function ChildArchives() {
   const query = search.trim().toLocaleLowerCase()
   const shown = (page?.records ?? []).filter(row => [row.name, String(row.child_id), row.barangay_name, row.date_of_birth, row.archived_effective_on].join(' ').toLocaleLowerCase().includes(query))
   return <div className="space-y-5">
+    <GradientHeader>
     <ModuleTabs parent="Child Profiling" role={user!.role}/>
+    <GradientDivider />
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold text-primary">Archived Children</h1><p className="mt-1 text-sm text-muted-foreground">Children who have reached their fifth birthday.</p></div>
-      <InfoTip label="About this view" text="About this view" align="end">Children leave the under-five program on their fifth birthday. Profiles, service histories and continuing care remain available in your authorized area. This does not mark a child inactive or lost to follow-up. Transfer requests and completed transfers are in Transfer Inbox. Search filters the current page; use Older records to review earlier pages. Offline results use the last saved view.</InfoTip>
+      <div><h1 className="text-2xl font-semibold text-white">Archived Children</h1><p className="mt-1 text-sm text-white/60">Children who have reached their fifth birthday.</p></div>
+      <InfoTip label="About this view" text="About this view" align="end" variant="gradient">Children leave the under-five program on their fifth birthday. Profiles, service histories and continuing care remain available in your authorized area. This does not mark a child inactive or lost to follow-up. Transfer requests and completed transfers are in Transfer Inbox. Search filters the current page; use Older records to review earlier pages. Offline results use the last saved view.</InfoTip>
     </div>
+    </GradientHeader>
     <div className="space-y-2 rounded-2xl border border-border bg-white p-4">
       <label className="relative block"><span className="sr-only">Search archived children on this page</span><Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 text-muted-foreground"/><Input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search this page by child name, ID or barangay…" className="pl-10"/></label>
       <div className="flex flex-wrap items-center justify-between gap-2"><p role="status" className="text-xs text-muted-foreground">{page ? `${shown.length} of ${page.records.length} records on this page` : 'Search the current page'}</p><Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" title="Refresh" disabled={isLoading} onClick={() => void mutate()}><RefreshCw size={16} aria-hidden="true" className={isLoading ? 'animate-spin motion-reduce:animate-none' : undefined} /></Button></div>

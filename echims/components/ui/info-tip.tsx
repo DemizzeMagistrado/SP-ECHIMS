@@ -21,7 +21,7 @@ const WIDTH = 320
 const MARGIN = 16
 const GAP = 10
 
-export function InfoTip({ label, children, className, align = 'start', text }: {
+export function InfoTip({ label, children, className, align = 'start', text, variant }: {
   /** Accessible name of the button, e.g. "About Child ID". */
   label: string
   children: ReactNode
@@ -30,6 +30,8 @@ export function InfoTip({ label, children, className, align = 'start', text }: {
   align?: 'start' | 'end'
   /** Visible text after the icon, e.g. "About this view" (link colour, 13px semibold). It is then the button's name. */
   text?: string
+  /** gradient: on the navy GradientHeader (white/50 text). */
+  variant?: 'gradient'
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -99,7 +101,7 @@ export function InfoTip({ label, children, className, align = 'start', text }: {
         onClick={(e) => { e.stopPropagation(); if (open) close(false); else setOpen(true) }}
         onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(true) } }}
         className={text
-          ? 'inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded text-[13px] font-semibold text-link outline-none hover:underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-link'
+          ? cn('inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded text-[13px] font-semibold outline-none hover:underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2', variant === 'gradient' ? 'text-white/50 hover:text-white/70 focus-visible:outline-white/70' : 'text-link focus-visible:outline-link')
           : 'inline-flex size-5 items-center justify-center rounded-full text-brand-muted hover:text-brand-navy focus-visible:outline-2 focus-visible:outline-ring'}
       >
         <Info size={14} aria-hidden="true" />

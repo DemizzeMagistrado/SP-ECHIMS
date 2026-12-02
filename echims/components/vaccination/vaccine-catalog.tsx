@@ -19,7 +19,6 @@ import { VaccineFormModal, type VaccineCatalogRow } from '@/components/vaccinati
 import { LogoLoader } from '@/components/brand/logo-loader'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
-import { SectionHeader } from '@/components/ui/report-parts'
 import { LoadError } from '@/components/ui/load-error'
 import { Button } from '@/components/ui/button'
 import { BatchFormatPanel, CompanionMedicinesPanel } from '@/components/vaccination/vaccine-settings-panels'
@@ -138,18 +137,15 @@ export function CatalogSection() {
   return (
     <div className="space-y-4">
       <VaccinationSnapshotNotice savedAt={savedAt} readOnly={readOnly} />
-      <SectionHeader
-        title="Vaccination: Vaccines"
-        subtitle="The DOH immunization catalog and schedule rules. Open a vaccine for eligibility and guidelines; every change is logged."
-        actions={(isAdmin || canManage) && <>
+      {/* Title and subtitle are in the Vaccination page's navy header; the catalog's own actions sit here. */}
+      {(isAdmin || canManage) && <div className="flex flex-wrap items-center justify-end gap-2">
           {canManage && (
             <Button variant="tonal" aria-expanded={settingsOpen} aria-controls="catalog-settings" onClick={() => setSettingsOpen((o) => !o)}>
               <Settings2 size={16} aria-hidden="true" /> Catalog settings
             </Button>
           )}
           {isAdmin && <Button onClick={openCreate}><Plus size={17} aria-hidden="true" /> Add vaccine</Button>}
-        </>}
-      />
+      </div>}
 
       {canManage && settingsOpen && (
         <section id="catalog-settings" aria-label="Catalog settings" className="space-y-6 rounded-2xl border border-brand-blue/20 bg-brand-ice/40 p-4 sm:p-5">

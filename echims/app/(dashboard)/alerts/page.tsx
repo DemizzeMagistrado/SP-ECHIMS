@@ -18,6 +18,7 @@ import { readPageCache, writePageCache } from '@/lib/page-cache'
 import { FilterChips, TabBar } from '@/components/ui/module-tabs'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader } from '@/components/ui/gradient-header'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { Select } from '@/components/ui/form'
@@ -550,9 +551,10 @@ function AlertsWorkspace() {
     "mt-1 w-full rounded-lg border border-[#D5E2EA] bg-white px-3 py-2 text-sm";
   return (
     <div className="space-y-5">
-      {/* Header block: title and subtitle, then the tabs (Administrators); one divider below. */}
-      <div className="space-y-4">
+      {/* Navy header: title and subtitle, then the tabs. */}
+      <GradientHeader className="space-y-4">
         <PageHeader
+          variant="gradient"
           title="Alert Management"
           subtitle="Monitor system alerts and configure evaluation rules"
           actions={
@@ -562,7 +564,7 @@ function AlertsWorkspace() {
         />
         {owner && ready && (
           <TabBar
-            className="pb-5"
+            variant="gradient"
             label="Alert sections"
             group="alerts"
             value={view}
@@ -577,7 +579,7 @@ function AlertsWorkspace() {
             ]}
           />
         )}
-      </div>
+      </GradientHeader>
       {error && !draft && !resolveTarget && (
         <p role="alert" className="rounded-xl border border-[#F5C2C2] bg-[#FFF5F5] p-4 text-sm text-[#C42B2B]">
           {error}

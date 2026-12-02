@@ -33,6 +33,7 @@ import { toast } from '@/components/ui/toast'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader } from '@/components/ui/gradient-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge'
 import { CountsStrip, FilterCard, GuidanceCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
@@ -1673,15 +1674,16 @@ export default function SupplementsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header block: title and subtitle, then the module tabs; one divider below. */}
-      <div className="space-y-4">
+      {/* Navy header: title and subtitle, then the module tabs. */}
+      <GradientHeader className="space-y-4">
         <PageHeader
+          variant="gradient"
           title="Vitamin Supplementation"
           subtitle="Child administration records and batch inventory"
           actions={recordActions}
         />
         <TabBar
-          className="pb-5"
+          variant="gradient"
           label="Supplementation views"
           group="supplementation"
           value={activeTab}
@@ -1692,7 +1694,7 @@ export default function SupplementsPage() {
             ...(showFollowUp ? [{ value: "followup" as const, label: "Follow-up" }] : []),
           ]}
         />
-      </div>
+      </GradientHeader>
 
       {!online && cacheDate && (
         <p role="status" className="rounded-2xl border border-review-line/40 bg-review-soft p-4 text-sm text-review">

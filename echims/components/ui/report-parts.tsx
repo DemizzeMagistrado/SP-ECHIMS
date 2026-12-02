@@ -95,15 +95,16 @@ export function CountsStrip({ label, items, selected, onSelect }: {
 }
 
 /** Tab section header: 22px title, muted subtitle (max 70ch), "About this view" on the right. */
-export function SectionHeader({ title, subtitle, about, actions }: { title: ReactNode; subtitle?: ReactNode; about?: ReactNode; actions?: ReactNode }) {
+export function SectionHeader({ title, subtitle, about, actions, variant }: { title: ReactNode; subtitle?: ReactNode; about?: ReactNode; actions?: ReactNode; variant?: 'gradient' }) {
+  const dark = variant === 'gradient'
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
       <div className="min-w-0 flex-[1_1_20rem]">
-        <h2 className="text-[22px] font-semibold leading-tight text-brand-navy">{title}</h2>
-        {subtitle && <p className="mt-1 max-w-[70ch] text-sm text-brand-muted">{subtitle}</p>}
+        <h2 className={cn('text-[22px] font-semibold leading-tight', dark ? 'text-white' : 'text-brand-navy')}>{title}</h2>
+        {subtitle && <p className={cn('mt-1 max-w-[70ch] text-sm', dark ? 'text-white/60' : 'text-brand-muted')}>{subtitle}</p>}
       </div>
-      {about && <InfoTip label="About this view" text="About this view" align="end">{about}</InfoTip>}
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {about && <InfoTip label="About this view" text="About this view" align="end" variant={variant}>{about}</InfoTip>}
+      {actions && <div className={cn('flex flex-wrap items-center gap-2', dark && 'gradient-header-actions')}>{actions}</div>}
     </div>
   )
 }

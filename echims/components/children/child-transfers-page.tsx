@@ -1,6 +1,7 @@
 'use client'
 import {InfoContent, InfoTip} from '@/components/ui/info-tip'
 import {PageHeader} from '@/components/ui/page-header'
+import {GradientHeader, GradientDivider} from '@/components/ui/gradient-header'
 import {useSWRConfig} from 'swr'
 import {useAuth} from '@/components/auth/auth-provider'
 import {ModuleTabs} from '@/components/dashboard/module-tabs'
@@ -20,13 +21,16 @@ export function ChildTransfersPage() {
   }
   return (
     <div className="space-y-5">
+      <GradientHeader>
       <ModuleTabs parent="Child Profiling" role={user.role} />
+      <GradientDivider />
       <PageHeader
+        variant="gradient"
         title="Transfer Inbox"
         subtitle="Incoming and outgoing requests, including completed transfers."
         // FINAL-POLISH: structured About this view, matching Supplementation and Inventory.
         actions={
-        <InfoTip label="About this view" text="About this view" align="end">
+        <InfoTip label="About this view" text="About this view" align="end" variant="gradient">
           <InfoContent
             title="Transfer Inbox"
             description="Barangay and RHU transfers for children in your assigned scope. Requests and completed transfers live together here."
@@ -54,6 +58,7 @@ export function ChildTransfersPage() {
         </InfoTip>
         }
       />
+      </GradientHeader>
       <ChildChangeDraftPanel
         onUploaded={() => {
           void mutate((key) => JSON.stringify(key)?.includes('child-transfers') ?? false)

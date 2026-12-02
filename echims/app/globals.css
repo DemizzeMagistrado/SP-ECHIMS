@@ -631,3 +631,21 @@ html[data-navigating] .page-gate { opacity: 0; transition: opacity 120ms var(--e
   /* Badges never shrink or wrap inside their cell. */
   :is(.fit-table, .data-grid) > tbody > tr > td .rounded-full { flex-shrink: 0; white-space: nowrap; }
 }
+
+/* Action buttons in the navy GradientHeader (PageHeader / SectionHeader variant="gradient"): white-on-dark
+   versions of the page's own buttons. Unlayered, so it overrides the Button utilities; icons keep their place. */
+.gradient-header-actions :is(button, a):not([aria-expanded]) {
+  border-color: rgb(255 255 255 / 0.15);
+  background-color: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.85);
+  box-shadow: none;
+}
+.gradient-header-actions :is(button, a):not([aria-expanded]):hover { background-color: rgb(255 255 255 / 0.18); }
+.gradient-header-actions :is(button, a):not([aria-expanded]) svg { color: inherit; }
+.gradient-header-actions :is(button, a)[class*='bg-primary'] {
+  border-color: rgb(255 255 255 / 0.2);
+  background-color: rgb(255 255 255 / 0.18);
+  color: #fff;
+  font-weight: 600;
+}
+.gradient-header-actions :is(button, a)[class*='bg-primary']:hover { background-color: rgb(255 255 255 / 0.25); }

@@ -8,6 +8,7 @@ import type { UserRole } from '@/lib/echims-data'
 import { LogoLoader } from '@/components/brand/logo-loader'
 import { TabPanel } from '@/components/brand/page-gate'
 import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader } from '@/components/ui/gradient-header'
 import { TabBar } from '@/components/ui/module-tabs'
 import { NoAccess } from '@/components/ui/no-access'
 import { ScrollToTopButton } from '@/components/ui/scroll-to-top'
@@ -47,11 +48,11 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header block: title and subtitle, then the tabs; one divider below. */}
-      <div className="space-y-4">
-        <PageHeader title="Inventory" subtitle="Stock levels, distribution to barangays, batches and restock requests" />
-        <TabBar className="pb-5" label="Inventory views" group="inventory" value={tab} onChange={choose} items={tabs} />
-      </div>
+      {/* Navy header: title and subtitle, then the tabs. */}
+      <GradientHeader className="space-y-4">
+        <PageHeader variant="gradient" title="Inventory" subtitle="Stock levels, distribution to barangays, batches and restock requests" />
+        <TabBar variant="gradient" label="Inventory views" group="inventory" value={tab} onChange={choose} items={tabs} />
+      </GradientHeader>
 
       {/* Keyed by tab only: TabPanel keeps opened tabs mounted; a new trace remounts via key={traceKey}. */}
       <TabPanel tabKey={tab}>

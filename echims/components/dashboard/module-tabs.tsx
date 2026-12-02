@@ -11,9 +11,12 @@ import {
 export function ModuleTabs({
   parent,
   role,
+  variant = 'gradient',
 }: {
   parent: keyof typeof moduleTabs
   role: UserRole | undefined
+  /** Module tabs sit in the navy GradientHeader on every page that shows them. */
+  variant?: 'main' | 'gradient'
 }) {
   const pathname = usePathname()
 
@@ -39,6 +42,7 @@ export function ModuleTabs({
   // Route tabs: the page (and this bar) remounts per tab; the pill slides from its last spot.
   return (
     <TabBar
+      variant={variant}
       label={`${parent} sections`}
       group={parent}
       value={active?.href ?? ''}

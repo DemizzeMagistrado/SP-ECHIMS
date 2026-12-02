@@ -29,7 +29,9 @@ import { LogoLoader } from '@/components/brand/logo-loader'
 import { TabPanel } from '@/components/brand/page-gate'
 import { FilterChips, TabBar } from '@/components/ui/module-tabs'
 import { EmptyState } from '@/components/ui/empty-state'
-import { REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
+import { REPORT_CARD } from '@/components/ui/report-parts'
+import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader, GradientDivider } from '@/components/ui/gradient-header'
 import { LoadError } from '@/components/ui/load-error'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DateInput, Input, Select, Textarea } from '@/components/ui/form'
@@ -245,10 +247,8 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
   return (
     <div className="space-y-4">
       <VaccinationSnapshotNotice savedAt={savedAt} readOnly={readOnly} />
-      <SectionHeader
-        title="Vaccination: Records"
-        subtitle="Administered vaccines awaiting PHN approval or already logged."
-        actions={<>
+      {/* Title and subtitle are in the page's navy header; this section's own actions sit here. */}
+      {(canExport || canCreate) && <div className="flex flex-wrap items-center justify-end gap-2">
           {canExport && (
             <Button variant="tonal" onClick={() => toast.info('CSV export is coming in a later update.')}>
               <Download size={16} aria-hidden="true" /> Export CSV
@@ -259,8 +259,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
               <Plus size={17} aria-hidden="true" /> Add new record
             </Button>
           )}
-        </>}
-      />
+      </div>}
 
       <VaccinationOfflineTools />
 
@@ -663,10 +662,6 @@ function ScheduleSection() {
   return (
     <div className="space-y-4">
       <VaccinationSnapshotNotice savedAt={doses.savedAt} readOnly={readOnly} />
-      <SectionHeader
-        title="Vaccination: Schedule"
-        subtitle="Each child's next dose, Missed doses with their new dates, schedule requests and guardian reminders."
-      />
 
       {doses.isLoading ? (
         <LogoLoader size="section" label="Loading the schedule…" />
@@ -828,9 +823,9 @@ function ScheduleSection() {
 // tab), SMS reminders are on Schedule rows, Vaccines is the NIP catalog (Admin/PHN edit it there;
 // /vaccination/catalog and /settings/vaccine-catalog redirect to it) and Batch Requests live in Inventory.
 const TABS = [
-  { id: 'records', label: 'Records', resource: 'Vaccination' },
-  { id: 'schedule', label: 'Schedule', resource: 'Vaccination' },
-  { id: 'vaccines', label: 'Vaccines', resource: 'NIP Catalog' },
+  { id: 'records', label: 'Records', resource: 'Vaccination', subtitle: 'Administered vaccines awaiting PHN approval or already logged.' },
+  { id: 'schedule', label: 'Schedule', resource: 'Vaccination', subtitle: "Each child's next dose, Missed doses with their new dates, schedule requests and guardian reminders." },
+  { id: 'vaccines', label: 'Vaccines', resource: 'NIP Catalog', subtitle: 'The DOH immunization catalog and schedule rules. Open a vaccine for eligibility and guidelines; every change is logged.' },
 ] as const
 
 /** Schedule tab label with the number of defaulters (children with a missed dose). Same URL as
@@ -874,8 +869,10 @@ export default function VaccinationPage() {
 
   return (
     <div className="space-y-5">
+      {/* Navy header: section tabs, then the active section's title and subtitle. */}
+      <GradientHeader>
       <TabBar
-        className="pb-5"
+        variant="gradient"
         label="Vaccination sections"
         group="vaccination"
         value={active}
@@ -884,6 +881,9 @@ export default function VaccinationPage() {
           ? <span className="inline-flex items-center gap-2"><Syringe size={15} aria-hidden="true" />{t.label}</span>
           : t.label }))}
       />
+      <GradientDivider />
+      <PageHeader variant="gradient" title={visible.find((t) => t.id === active)!.label} subtitle={visible.find((t) => t.id === active)!.subtitle} />
+      </GradientHeader>
 
       {/* Holds the previous tab's height and fades the new one in once its data is in. */}
       <TabPanel tabKey={active}>

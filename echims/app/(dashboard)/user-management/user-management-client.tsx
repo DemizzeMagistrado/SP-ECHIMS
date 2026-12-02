@@ -12,6 +12,7 @@ import { FilterCard } from '@/components/ui/report-parts'
 import { GridTable } from '@/components/ui/grid-table'
 import { Modal } from '@/components/ui/modal'
 import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader } from '@/components/ui/gradient-header'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/form'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -199,7 +200,9 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
 
   return (
     <div className="space-y-5">
-      <PageHeader title="User Management" subtitle="Manage registered personnel, account verification, and workplace assignments." />
+      <GradientHeader>
+        <PageHeader variant="gradient" title="User Management" subtitle="Manage registered personnel, account verification, and workplace assignments." />
+      </GradientHeader>
 
       <FilterCard
         refresh={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" onClick={reload} title="Refresh"><RefreshCw size={16} aria-hidden="true" /></Button>}

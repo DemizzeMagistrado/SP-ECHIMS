@@ -16,7 +16,9 @@ import { Plus, Search, SearchX, Baby, X, Upload } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { AGE_ARCHIVE_ROLES, canPerform, type UserRole } from '@/lib/echims-data'
 import { ModuleTabs } from '@/components/dashboard/module-tabs'
-import { PillLabel, segmentButton, segmentFill, segmentGroup } from '@/components/ui/module-tabs'
+import { PillLabel, darkFill, darkPill, strip, subPill } from '@/components/ui/module-tabs'
+import { GradientHeader, GradientDivider } from '@/components/ui/gradient-header'
+import { cn } from '@/lib/utils'
 import { TabIndicator } from '@/components/dashboard/tab-indicator'
 import { ChildDraftPanel } from '@/components/children/child-draft-panel'
 import { ChildFormModal } from '@/components/children/child-form-modal'
@@ -183,17 +185,19 @@ export default function ChildHealthPage() {
 
   return (
     <div className="space-y-6">
+      <GradientHeader>
       <ModuleTabs parent="Child Profiling" role={role} />
-      <ChildChangeDraftPanel onUploaded={()=>{void mutate()}}/>
+      <GradientDivider />
       <PageHeader
-        title="Child Profiling: Children"
+        variant="gradient"
+        title="Children"
         subtitle={<>
           {view === 'archived'
             ? 'Children who turned five. Profiles and service histories are kept.'
             : 'Register and monitor children aged 0–59 months.'}
           {' '}
           {/* Inline after the subtitle (this page only) so it no longer takes its own row. */}
-          <InfoTip label="About this view" text="About this view" align="start">
+          <InfoTip label="About this view" text="About this view" align="start" variant="gradient">
             <InfoContent
               title={view === 'archived' ? 'Archived (age-out) children' : 'Active children (0–59 months)'}
               description={view === 'archived'
@@ -227,8 +231,8 @@ export default function ChildHealthPage() {
         }
       />
       {/* View switch (FINAL-POLISH: merged Archived Children into this tab). */}
-      {canSeeArchive && <div className="-mt-2 flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Children view" className={segmentGroup}>
+      {canSeeArchive && <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label="Children view" className={cn(strip, 'flex flex-wrap gap-1.5')}>
           {([
             { value: 'active' as const, label: 'Active (0–59 mos)' },
             { value: 'archived' as const, label: 'Archived (age-out)' },
@@ -239,14 +243,16 @@ export default function ChildHealthPage() {
               role="tab"
               aria-selected={view === opt.value}
               onClick={() => setView(opt.value)}
-              className={segmentButton(view === opt.value)}
+              className={cn(subPill(view === opt.value), darkPill(view === opt.value))}
             >
               <PillLabel>{opt.label}</PillLabel>
             </button>
           ))}
-          <TabIndicator group="children-view" activeKey={view} className={segmentFill} />
+          <TabIndicator group="children-view" activeKey={view} className={darkFill} />
         </div>
       </div>}
+      </GradientHeader>
+      <ChildChangeDraftPanel onUploaded={()=>{void mutate()}}/>
       {canRegister && view === 'active' && <ChildDraftPanel onUploaded={() => mutate()} />}
 
       {error && !children ? (

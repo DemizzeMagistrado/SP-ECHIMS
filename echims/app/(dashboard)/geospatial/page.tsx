@@ -16,6 +16,7 @@ import { useAuth } from '@/components/auth/auth-provider'
 import { canPerform, type UserRole } from '@/lib/echims-data'
 import { LogoLoader } from '@/components/brand/logo-loader'
 import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader, GradientDivider } from '@/components/ui/gradient-header'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/form'
 import { CountsStrip, REPORT_CARD } from '@/components/ui/report-parts'
@@ -178,12 +179,16 @@ export default function GeospatialMapPage() {
 
   return (
     <div className="space-y-6">
+      <GradientHeader>
       <ModuleTabs parent="Child Profiling" role={role} />
+      <GradientDivider />
       <PageHeader
-        title="Child Profiling: Map"
+        variant="gradient"
+        title="Map"
         subtitle={data?.scopeLabel ? `Where registered children live and who needs follow-up · ${data.scopeLabel}` : 'Where registered children live and who needs follow-up.'}
         actions={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={isLoading} onClick={() => mutate()}><RefreshCw size={16} aria-hidden="true" /></Button>}
       />
+      </GradientHeader>
 
       {error && !data ? (
         <LoadError what="the map" error={error} onRetry={() => void mutate()} />

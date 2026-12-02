@@ -24,6 +24,7 @@ import { usePageLoading } from '@/components/brand/page-gate'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FileText, SearchX, RefreshCw } from 'lucide-react'
 import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader } from '@/components/ui/gradient-header'
 import { Button } from '@/components/ui/button'
 import { DateInput, Input, Select, Textarea } from '@/components/ui/form'
 import { Pagination } from '@/components/ui/pagination'
@@ -370,12 +371,15 @@ export default function ReportsPage() {
   const isBhw = options?.role === "BHW";
   return (
     <div className="space-y-6">
-      {/* Title first, then the section tabs (same order as the other modules). */}
+      {/* Navy header: title first, then the section tabs (same order as the other modules). */}
+      <GradientHeader className="space-y-4">
       <PageHeader
+        variant="gradient"
         title={<>Reports & Analytics</>}
         subtitle={<>{options?.role === "Administrator" ? "System-wide report viewing." : options?.role === "PHN" ? "Review and validate reports within your RHU." : options?.role === "BNS" ? "Generate nutrition reports within assigned barangays." : isBhw ? "Approved child, vaccination and supplementation reports for your barangay. View, print or download." : "Generate reports within assigned barangays."}</>}
       />
       <TabBar
+        variant="gradient"
         label="Report workflow"
         group="reports"
         value={section}
@@ -389,6 +393,7 @@ export default function ReportsPage() {
           ...(isBhw ? [] : [{ value: "PREVIEW" as const, label: "Report Preview", disabled: busy }]),
         ]}
       />
+      </GradientHeader>
       {error && (
         <p
           ref={errorBanner}

@@ -37,6 +37,12 @@ export function PillLabel({ children }: { children: ReactNode }) {
 /** Sliding fill for pills (sub tabs, view switches, sticky bar) and for the main tabs. */
 export const pillFill = 'rounded-lg bg-[#07075F] shadow-[0_1px_3px_rgba(12,18,96,0.18)]'
 
+/** Pills on the navy GradientHeader: same shapes, white-on-dark colours; the fill is darkFill. */
+export const darkPill = (active: boolean) => active
+  ? 'border-white/15 bg-transparent text-white'
+  : 'border-white/10 bg-white/[0.07] text-white/65 hover:border-white/20 hover:bg-white/15 hover:text-white/85 active:bg-white/20'
+export const darkFill = 'rounded-lg bg-white/20'
+
 /** Sub-level pill shared by sub tabs, view switches and the sticky section bar. */
 export const subPill = (active: boolean) => cn(
   'relative inline-flex shrink-0 items-center whitespace-nowrap rounded-lg border bg-white px-4 py-1.5 text-[13px] font-semibold outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60',
@@ -68,10 +74,12 @@ export function TabBar<T extends string>({ items, value, onChange, label, group,
   /** Gives tabs ids `${idBase}-tab-${value}` and aria-controls `${idBase}-panel-${value}`. */
   idBase?: string
   className?: string
-  variant?: 'main' | 'sub'
+  /** gradient: main tabs on the navy GradientHeader (white-on-dark, no divider below). */
+  variant?: 'main' | 'sub' | 'gradient'
 }) {
   const row = useRef<HTMLDivElement>(null)
   const sub = variant === 'sub'
+  const dark = variant === 'gradient'
 
   // Sub strips scroll sideways on phones: keep the active tab in view.
   useEffect(() => {
@@ -89,12 +97,12 @@ export function TabBar<T extends string>({ items, value, onChange, label, group,
     : cn(
       'relative shrink-0 whitespace-nowrap rounded-lg border bg-white px-5 py-2 text-sm font-semibold outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60',
       slideColors,
-      active ? 'border-[#07075F] text-white' : 'border-[#D5E2EA] text-[#55617F] hover:border-[#8896B0] hover:bg-[#F5F8FA]',
+      dark ? darkPill(active) : active ? 'border-[#07075F] text-white' : 'border-[#D5E2EA] text-[#55617F] hover:border-[#8896B0] hover:bg-[#F5F8FA]',
     )
   const links = items.some((i) => i.href)
 
   return (
-    <div className={cn(!sub && 'border-b border-border pb-3', className)}>
+    <div className={cn(!sub && !dark && 'border-b border-border pb-3', className)}>
       <div
         ref={row}
         role={links ? undefined : 'tablist'}
@@ -127,20 +135,22 @@ export function TabBar<T extends string>({ items, value, onChange, label, group,
             <PillLabel>{item.label}</PillLabel>
           </button>
         ))}
-        <TabIndicator group={group ?? label} activeKey={value} className={pillFill} />
+        <TabIndicator group={group ?? label} activeKey={value} className={dark ? darkFill : pillFill} />
       </div>
     </div>
   )
 }
 
 /** Filter chips under the page header: smaller and rounder than the tabs so they read as filters. */
-export function FilterChips<T extends string>({ options, value, onChange, label, className }: {
+export function FilterChips<T extends string>({ options, value, onChange, label, className, variant }: {
   options: readonly { value: T; label: ReactNode; count?: number }[]
   value: T
   onChange: (value: T) => void
   label: string
   className?: string
+  variant?: 'gradient'
 }) {
+  const dark = variant === 'gradient'
   return (
     // Same button-like pills and sliding navy fill as the sub tabs (subPill + TabIndicator).
     <div role="group" aria-label={label} className={cn(strip, 'flex flex-wrap items-center gap-1.5', className)}>
@@ -152,18 +162,18 @@ export function FilterChips<T extends string>({ options, value, onChange, label,
             type="button"
             aria-pressed={active}
             onClick={() => onChange(o.value)}
-            className={cn(subPill(active), 'shadow-[0_1px_2px_rgba(12,18,96,0.06)]')}
+            className={cn(subPill(active), dark ? darkPill(active) : 'shadow-[0_1px_2px_rgba(12,18,96,0.06)]')}
           >
             <PillLabel>
               {o.label}
               {o.count !== undefined && (
-                <span className={cn('rounded-full px-1.5 text-[11px] font-semibold tabular-nums', slideColors, active ? 'bg-white/20 text-white' : 'bg-brand-ice text-[#55617F]')}>{o.count}</span>
+                <span className={cn('rounded-full px-1.5 text-[11px] font-semibold tabular-nums', slideColors, active ? 'bg-white/20 text-white' : dark ? 'bg-white/10 text-white/75' : 'bg-brand-ice text-[#55617F]')}>{o.count}</span>
               )}
             </PillLabel>
           </button>
         )
       })}
-      <TabIndicator group={`chips:${label}`} activeKey={value} className={pillFill} />
+      <TabIndicator group={`chips:${label}`} activeKey={value} className={dark ? darkFill : pillFill} />
     </div>
   )
 }

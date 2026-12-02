@@ -22,6 +22,7 @@ import { AlertCircle, ChevronDown, Plus, RefreshCw, Printer, SearchX } from "luc
 import { TabPanel, usePageLoading } from '@/components/brand/page-gate'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader } from '@/components/ui/gradient-header'
 import { FilterCard, REPORT_CARD, ViewSwitch } from '@/components/ui/report-parts'
 import { TabBar } from '@/components/ui/module-tabs'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -1963,9 +1964,10 @@ export default function NutritionPage() {
       .nutrition-report-root .data-grid th, .nutrition-report-root .data-grid td { border: 1px solid #555 !important; background: #fff !important; color: #000 !important; }
       @page { size: A4 landscape; margin: 8mm; }
     }`}</style>
-      {/* Header block: title and subtitle, then the module tabs; one divider below. */}
-      <div className="nutrition-no-print space-y-4">
+      {/* Navy header: title and subtitle, then the module tabs. */}
+      <GradientHeader className="nutrition-no-print space-y-4">
       <PageHeader
+        variant="gradient"
         title="Nutritional Assessment"
         subtitle="OPT Plus measurements, WHO classifications, and follow-up monitoring"
         className="nutrition-no-print"
@@ -1994,7 +1996,7 @@ export default function NutritionPage() {
         </>}
       />
       <TabBar
-        className="pb-5"
+        variant="gradient"
         label="Nutrition views"
         group="nutrition"
         value={tab}
@@ -2006,7 +2008,7 @@ export default function NutritionPage() {
           { value: "Admissions", label: "Admission tracking" },
         ]}
       />
-      </div>
+      </GradientHeader>
 
       {error && (
         <LoadError what="nutrition records" error={error} retrying={isValidating} onRetry={() => void mutate()} />

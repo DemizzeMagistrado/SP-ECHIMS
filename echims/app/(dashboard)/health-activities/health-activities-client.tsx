@@ -35,6 +35,7 @@ import { readPageCache, writePageCache } from '@/lib/page-cache'
 import { toast } from '@/components/ui/toast'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { PageHeader } from '@/components/ui/page-header'
+import { GradientHeader } from '@/components/ui/gradient-header'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { LoadError } from '@/components/ui/load-error'
@@ -267,14 +268,15 @@ function ActivityWorkspace() {
 
   return (
     <div className="space-y-5">
-      {/* Header block: title and subtitle, then the view tabs; one divider below. */}
-      <div className="space-y-4">
+      {/* Navy header: title and subtitle, then the view tabs. */}
+      <GradientHeader className="space-y-4">
         <PageHeader
+          variant="gradient"
           title="Health Activities"
           subtitle="Activity requests, scheduling, and community health event tracking"
         />
         <TabBar
-          className="pb-5"
+          variant="gradient"
           label="Health activity views"
           group="health-activities"
           value={activeTab}
@@ -284,7 +286,7 @@ function ActivityWorkspace() {
             { value: 'calendar', label: 'Calendar & upcoming' },
           ]}
         />
-      </div>
+      </GradientHeader>
 
       <ActivityDraftPanel onUploaded={() => void loadActivities()}/>
 
