@@ -1617,7 +1617,12 @@ export default function SupplementsPage() {
   // Only the roles the SMS API lets send (RHM, BHW) get the reminders button.
   const canSendReminders = data?.role === "RHM" || data?.role === "BHW";
   const canPlan = Boolean(data?.permissions.stock);
-  const showFollowUp = Boolean(data?.permissions.monitor && (data.role === "PHN" || data.role === "Administrator"));
+  // Before the data arrives, the signed-in role decides (so the tab shows with its siblings);
+  // once loaded, the server's monitor permission decides, as before. Same roles either way.
+  const authCanMonitor = sharedAuth.user?.role === "Public Health Nurse" || sharedAuth.user?.role === "Administrator";
+  const showFollowUp = data
+    ? Boolean(data.permissions.monitor && (data.role === "PHN" || data.role === "Administrator"))
+    : authCanMonitor;
   const activeTab = tab === "followup" && !showFollowUp ? "records" : tab;
   const expiredWithStock = data?.batches.filter((b) => b.expiry_date < today() && Number(b.quantity_on_hand) > 0).length ?? 0;
   const refreshButton = (
