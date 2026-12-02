@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { NOTIFICATION_MODULES } from "@/lib/notification-preferences";
 
 type NotificationContext = {
   supabase: Awaited<ReturnType<typeof createClient>>;
@@ -41,8 +42,13 @@ export async function GET() {
     const context = await authorize();
     if (context instanceof NextResponse) return context;
     const { supabase, userId } = context;
+    // Settings › Notifications: sources this user hid from the bell (list and unread count).
+    const preference = await supabase.from("user_notification_preference").select("muted_modules").eq("user_id", userId).maybeSingle();
+    const muted = ((preference.data?.muted_modules ?? []) as string[]).filter((m) => NOTIFICATION_MODULES.includes(m));
+    const shown = <Q extends { or: (filter: string) => Q }>(query: Q) =>
+      muted.length ? query.or(`source_module.is.null,source_module.not.in.(${muted.join(",")})`) : query;
     const [listResult, countResult, transferList, transferCount] = await Promise.all([
-      supabase
+      shown(supabase
         .from("alert_notification_feed")
         .select(
           `
@@ -51,17 +57,17 @@ export async function GET() {
       `,
         )
         .eq("recipient_id", userId)
-        .neq("status", "RESOLVED")
+        .neq("status", "RESOLVED"))
         .order("created_at", { ascending: false })
         .order("alert_id", { ascending: false })
         .limit(50),
-      supabase
+      shown(supabase
         .from("alert_notification_feed")
         .select("alert_id", { count: "exact", head: true })
         .eq("recipient_id", userId)
-        .eq("status", "UNREAD"),
-      supabase.from('child_worker_notice_feed').select('alert_id,alert_type,alert_message,severity,status,created_at,read_at,source_module,child_id').eq('recipient_id',userId).neq('status','RESOLVED').order('created_at',{ascending:false}).order('alert_id',{ascending:false}).limit(50),
-      supabase.from('child_worker_notice_feed').select('alert_id',{count:'exact',head:true}).eq('recipient_id',userId).eq('status','UNREAD'),
+        .eq("status", "UNREAD")),
+      shown(supabase.from('child_worker_notice_feed').select('alert_id,alert_type,alert_message,severity,status,created_at,read_at,source_module,child_id').eq('recipient_id',userId).neq('status','RESOLVED')).order('created_at',{ascending:false}).order('alert_id',{ascending:false}).limit(50),
+      shown(supabase.from('child_worker_notice_feed').select('alert_id',{count:'exact',head:true}).eq('recipient_id',userId).eq('status','UNREAD')),
     ]);
     if (listResult.error || countResult.error || transferList.error || transferCount.error) {
       console.error(

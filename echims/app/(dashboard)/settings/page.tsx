@@ -1,23 +1,25 @@
 'use client'
 
 import { useState, useSyncExternalStore } from 'react'
-import { Lock, LogOut, User } from 'lucide-react'
+import { Bell, Lock, LogOut, User } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { PageHeader } from '@/components/ui/page-header'
 import { TabBar } from '@/components/ui/module-tabs'
 import { TabPanel } from '@/components/brand/page-gate'
 import { WorkplaceDetails } from '@/components/settings/workplace-details'
 import { SecuritySettings } from '@/components/settings/security-settings'
+import { NotificationSettings } from '@/components/settings/notification-settings'
 
 const noSubscribe = () => () => {}
 
-// Settings for every role: Profile (profile, workplace, sign-out; read-only) and Security (change
-// password, sign out of other devices, last sign-in). Only controls that really save are shown.
+// Settings for every role: Profile (profile, workplace, sign-out; read-only), Notifications (what
+// shows in the bell) and Security (change password, sign out of other devices, last sign-in).
+// Only controls that really save are shown.
 export default function SettingsPage() {
   const { logout, user } = useAuth()
   const urlTab = useSyncExternalStore(noSubscribe, () => new URLSearchParams(window.location.search).get('tab'), () => null)
   const [chosenTab, setActiveTab] = useState<string | null>(null)
-  const activeTab = chosenTab ?? (urlTab === 'security' ? 'security' : 'account')
+  const activeTab = chosenTab ?? (urlTab === 'security' || urlTab === 'notifications' ? urlTab : 'account')
 
   // logout() covers the page with the loader and navigates to the landing page itself.
   function handleLogout() {
@@ -33,6 +35,7 @@ export default function SettingsPage() {
         onChange={setActiveTab}
         items={[
           { value: 'account', label: 'Profile', icon: User },
+          { value: 'notifications', label: 'Notifications', icon: Bell },
           { value: 'security', label: 'Security', icon: Lock },
         ].map(({ value, label, icon: Icon }) => ({
           value,
@@ -41,11 +44,11 @@ export default function SettingsPage() {
       />
       <PageHeader
         title="Settings"
-        subtitle="Your profile, workplace and account security"
+        subtitle="Your profile, notifications and account security"
       />
 
       <TabPanel tabKey={activeTab} className="space-y-6">
-      {activeTab === 'security' ? <SecuritySettings /> : <>
+      {activeTab === 'security' ? <SecuritySettings /> : activeTab === 'notifications' ? <NotificationSettings /> : <>
 
       <div className="bg-white rounded-2xl border border-border p-6">
         <h2 className="text-lg font-semibold text-foreground mb-1">User Profile</h2>

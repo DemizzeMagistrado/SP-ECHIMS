@@ -136,11 +136,13 @@ export function TopNav() {
     refresh()
     const timer = window.setInterval(refresh, 30_000)
     window.addEventListener('focus', refresh)
+    window.addEventListener('echims-notification-settings', refresh) // Settings › Notifications saved
     document.addEventListener('visibilitychange', refresh)
     return () => {
       loadController.current?.abort()
       window.clearInterval(timer)
       window.removeEventListener('focus', refresh)
+      window.removeEventListener('echims-notification-settings', refresh)
       document.removeEventListener('visibilitychange', refresh)
     }
   }, [loadNotifications])
