@@ -514,17 +514,36 @@ export default function ReportsPage() {
       )}
       {section === "PREVIEW" && options && !isBhw && (
         <div className="space-y-4">
-          <TabBar
-            variant="sub"
-            label="Report modules"
-            group="report-modules"
-            value={module}
-            onChange={(m) => {
-              clear();
-              setModule(m);
-            }}
-            items={options.modules.map((m) => ({ value: m, label: labels[m], disabled: busy }))}
-          />
+          {/* Folder tabs: the active module is pulled forward onto the drawer edge below. */}
+          <div>
+            <div role="tablist" aria-label="Report modules" className="flex flex-wrap items-end gap-0.5">
+              {options.modules.map((m) => {
+                const active = m === module;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    disabled={busy}
+                    onClick={() => {
+                      clear();
+                      setModule(m);
+                    }}
+                    className={cn(
+                      "relative -mb-px rounded-t-lg border border-b-0 px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-link disabled:cursor-not-allowed disabled:opacity-60",
+                      active
+                        ? "z-10 border-brand-line bg-white pb-[calc(0.5rem+1px)] text-brand-navy shadow-[0_-2px_6px_-1px_rgba(12,18,96,0.10)]"
+                        : "border-transparent bg-brand-ice/60 text-brand-muted hover:bg-brand-ice hover:text-brand-navy",
+                    )}
+                  >
+                    {labels[m]}
+                  </button>
+                );
+              })}
+            </div>
+            <div aria-hidden className="border-t border-brand-line" />
+          </div>
           <FilterCard
             wide
             refresh={
