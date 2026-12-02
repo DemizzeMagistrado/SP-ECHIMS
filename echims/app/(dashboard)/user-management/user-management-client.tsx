@@ -3,6 +3,7 @@
 // system table (5 per page) and a User details modal in the Activity-detail style. Admin only
 // (page.tsx). Status changes go through PATCH /api/admin/users and reload the server data.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { Ban, CheckCircle2, MapPin, Pencil, PowerOff, RefreshCw, RotateCcw, Search, UserX } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-provider'
 import { offlineFetch as fetch } from '@/lib/offline/fetch'
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/form'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { toast } from '@/components/ui/toast'
+import { useConfirm } from '@/components/ui/confirm-dialog'
 import { DeleteAccountButton, EditProfileDialog } from '@/components/user-management/user-actions'
 import { AssignWorkplaceDialog } from '@/components/user-management/assign-workplace-dialog'
 
@@ -52,6 +54,8 @@ type UserRow = {
   email: string
   contact_number: string | null
   account_status: string
+  /** Null: never signed in (with INACTIVE, a declined registration; see statusText). */
+  last_login?: string | null
   role: string
   assignments: Assignment[]
   phn_workplace: PhnWorkplace | null
@@ -64,7 +68,14 @@ const ROLES = ['Administrator', 'Public Health Nurse', 'Rural Health Midwife', '
 const PAGE_SIZE = 5
 
 const statusLabel = (status: string) => status.charAt(0) + status.slice(1).toLowerCase()
+// Declined and deactivated share INACTIVE (docs/known-issues.md #12). An inactive account that
+// never signed in was declined, so it reads "Not approved".
+// shortcut: an account approved, never used, then deactivated also reads "Not approved"; fix with the decline-status migration.
+const statusText = (user: UserRow) => user.account_status === 'INACTIVE' && !user.last_login ? 'Not approved' : statusLabel(user.account_status)
 const reload = () => window.location.reload()
+const WORKPLACE_ROLES = ['Public Health Nurse', 'Rural Health Midwife', 'Barangay Health Worker', 'Barangay Nutrition Scholar']
+const canAssignWorkplace = (user: UserRow) => WORKPLACE_ROLES.includes(user.role) && user.account_status !== 'DELETED'
+const DECLINED_TOAST = 'Registration declined. The account was not approved.'
 
 /* =========================================================
    WORKPLACE HELPERS
@@ -125,6 +136,10 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
   const [roleFilter, setRoleFilter] = useState('ALL')
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // A refused approval: the exact message, and Assign workplace for that account.
+  const [failure, setFailure] = useState<{ user: UserRow; message: string } | null>(null)
+  const router = useRouter()
+  const confirm = useConfirm()
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -140,6 +155,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
     if (readOnly || processing) return
     setProcessing(true)
     setError(null)
+    setFailure(null)
     try {
       const response = await fetch('/api/admin/users', {
         method: 'PATCH',
@@ -149,14 +165,32 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data?.error ?? 'Unable to update account.')
       toast.success(success)
-      // Reload so the Server Component gets the authoritative DB state.
-      reload()
+      setSelected(null)
+      // Re-render the Server Component so the row shows the saved status (the toast stays).
+      router.refresh()
     } catch (err) {
-      setError(`${err instanceof Error ? err.message : 'Unable to update account.'} Nothing was changed.`)
+      const message = `${err instanceof Error ? err.message : 'Unable to update account.'} Nothing was changed.`
+      if (accountStatus === 'ACTIVE' && canAssignWorkplace(user)) setFailure({ user, message })
+      else if (selected) setError(message)
+      else toast.error(message)
     } finally {
       setProcessing(false)
     }
   }
+
+  const approve = (user: UserRow) => void updateAccountStatus(user, 'ACTIVE', 'Registration approved.')
+  async function decline(user: UserRow) {
+    if (readOnly || processing) return
+    const ok = await confirm({
+      title: 'Decline this registration?',
+      description: 'The account stays inactive. To let this person register again, delete the account.',
+      confirmLabel: 'Decline',
+      tone: 'danger',
+    })
+    if (ok) await updateAccountStatus(user, 'INACTIVE', DECLINED_TOAST)
+  }
+  // Row buttons only for the Administrator (page access) while a pending account is in view.
+  const showRowActions = !readOnly && filtered.some((u) => u.account_status === 'PENDING')
 
   function open(user: UserRow) {
     setError(null)
@@ -184,6 +218,8 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
         </Select>
       </FilterCard>
 
+      {failure && !selected && <RefusedApproval failure={failure} onAssign={() => { setAssigning(failure.user); setFailure(null) }} onDismiss={() => setFailure(null)} />}
+
       <GridTable
         caption="Users"
         rows={filtered}
@@ -196,7 +232,7 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
         columns={[
           { key: 'user', header: 'User', width: '30%', cell: (u) => <><span className="block truncate text-sm font-bold text-[#0C1260]">{u.full_name}</span><span className="block truncate text-xs text-[#8896B0]">{u.email}</span></> },
           { key: 'role', header: 'Role', width: '18%', cell: (u) => u.role },
-          { key: 'account', header: 'Account', width: '13%', cell: (u) => <StatusBadge status={u.account_status} label={statusLabel(u.account_status)} /> },
+          { key: 'account', header: 'Account', width: '13%', cell: (u) => <StatusBadge status={u.account_status} label={statusText(u)} /> },
           {
             key: 'workplace', header: 'Workplace', width: '23%',
             cell: (u) => <>
@@ -204,7 +240,16 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
               {workplaceRhu(u) && <span className="block truncate text-xs text-[#8896B0]">{workplaceRhu(u)}</span>}
               {hasPendingWorkplace(u) && <StatusBadge status="pending" label="Pending verification" className="mt-1.5" />}
             </>,
-          },
+          },
+          ...(showRowActions ? [{
+            key: 'actions', header: <span className="sr-only">Actions</span>, width: '11.5rem', sticky: true,
+            cell: (u: UserRow) => u.account_status === 'PENDING' ? (
+              <span className="flex flex-nowrap justify-end gap-1.5">
+                <Button size="sm" disabled={processing} onClick={() => approve(u)} aria-label={`Approve ${u.full_name}`}><CheckCircle2 size={14} aria-hidden="true" /> Approve</Button>
+                <Button size="sm" variant="outline" disabled={processing} onClick={() => void decline(u)} aria-label={`Decline ${u.full_name}`} className="border-[#C42B2B] text-[#C42B2B] hover:bg-[#FFF5F5]">Decline</Button>
+              </span>
+            ) : null,
+          }] : []),
         ]}
       />
 
@@ -215,10 +260,13 @@ export default function UserManagementClient({ users, readOnly: savedReadOnly = 
           readOnly={readOnly}
           processing={processing}
           error={error}
-          onClose={() => { if (!processing) { setSelected(null); setError(null) } }}
+          failure={failure?.user.user_id === selected.user_id ? failure : null}
+          onClose={() => { if (!processing) { setSelected(null); setError(null); setFailure(null) } }}
           onStatus={(status, success) => void updateAccountStatus(selected, status, success)}
+          onApprove={() => approve(selected)}
+          onDecline={() => void decline(selected)}
           onEdit={() => { setEditing(selected); setSelected(null) }}
-          onAssign={() => { setAssigning(selected); setSelected(null) }}
+          onAssign={() => { setAssigning(selected); setSelected(null); setFailure(null) }}
         />
       )}
 
@@ -251,14 +299,17 @@ const red = cn(actionBase, 'border-[#C42B2B] bg-white text-[#C42B2B] hover:bg-[#
 const navy = cn(actionBase, 'border-[#07075F] bg-[#07075F] text-white hover:bg-[#1A1A80]')
 const navyOutline = cn(actionBase, 'border-[#BFD3DE] bg-white text-[#0C1260] hover:border-[#07075F] hover:bg-[#E6F1F7]')
 
-function UserDetailsModal({ user, currentUserId, readOnly, processing, error, onClose, onStatus, onEdit, onAssign }: {
+function UserDetailsModal({ user, currentUserId, readOnly, processing, error, failure, onClose, onStatus, onApprove, onDecline, onEdit, onAssign }: {
   user: UserRow
   currentUserId: string | null
   readOnly: boolean
   processing: boolean
   error: string | null
+  failure: { user: UserRow; message: string } | null
   onClose: () => void
   onStatus: (status: AccountStatus, success: string) => void
+  onApprove: () => void
+  onDecline: () => void
   onEdit: () => void
   onAssign: () => void
 }) {
@@ -275,7 +326,7 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
       hideCancel
       aboveTitle={
         <span className="mb-1.5 flex flex-wrap items-center gap-2">
-          <StatusBadge status={status} label={statusLabel(status)} />
+          <StatusBadge status={status} label={statusText(user)} />
           <span className="text-xs text-[#8896B0]" title={user.user_id}>User ID {user.user_id.slice(0, 8)}</span>
         </span>
       }
@@ -288,6 +339,7 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
     >
       <div className="space-y-6">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</p>}
+        {failure && <RefusedApproval failure={failure} onAssign={onAssign} />}
 
         <DetailSection title="Account information">
           <InfoGrid>
@@ -296,12 +348,12 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
             <InfoItem label="Email" value={user.email} />
             <InfoItem label="Contact number" value={user.contact_number || '—'} />
             <InfoItem label="Role" value={user.role || '—'} />
-            <InfoItem label="Account status" value={<StatusBadge status={status} label={statusLabel(status)} />} />
+            <InfoItem label="Account status" value={<StatusBadge status={status} label={statusText(user)} />} />
           </InfoGrid>
         </DetailSection>
 
         <DetailSection title="Workplace assignment">
-          {!readOnly && user.role !== 'Administrator' && status !== 'DELETED' && (
+          {!readOnly && canAssignWorkplace(user) && (
             <button type="button" onClick={onAssign} disabled={processing} className={cn(navyOutline, 'mb-3')}><MapPin size={14} aria-hidden="true" /> Assign workplace</button>
           )}
           {user.role === 'Administrator' ? (
@@ -348,6 +400,7 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
               {status === 'PENDING' ? "Review the user's role and requested workplace before approving the account."
                 : status === 'ACTIVE' ? 'This account is active and authorized according to its assigned role and workplace.'
                 : status === 'SUSPENDED' ? 'This account is suspended. Barangay assignments are kept; a PHN gives up the RHU.'
+                : statusText(user) === 'Not approved' ? 'This registration was declined. The account stays inactive; delete it to let this person register again.'
                 : 'This account is inactive.'}
             </p>
             {status === 'PENDING' && !withWorkplace && (
@@ -356,8 +409,8 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
             {!readOnly && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {status === 'PENDING' && <>
-                  <button type="button" disabled={processing} className={red} onClick={() => onStatus('INACTIVE', 'Registration not approved. The account is inactive.')}><Ban size={14} aria-hidden="true" /> Do not approve</button>
-                  <button type="button" disabled={processing || !withWorkplace} className={navy} onClick={() => onStatus('ACTIVE', 'Account approved.')}><CheckCircle2 size={14} aria-hidden="true" /> Approve account</button>
+                  <button type="button" disabled={processing} className={red} onClick={onDecline}><Ban size={14} aria-hidden="true" /> Decline</button>
+                  <button type="button" disabled={processing} className={navy} onClick={onApprove}><CheckCircle2 size={14} aria-hidden="true" /> Approve</button>
                 </>}
                 {status === 'ACTIVE' && <>
                   <button type="button" disabled={processing} className={amber} onClick={() => onStatus('SUSPENDED', 'Account suspended.')}><Ban size={14} aria-hidden="true" /> Suspend account</button>
@@ -398,6 +451,17 @@ function UserDetailsModal({ user, currentUserId, readOnly, processing, error, on
 /* =========================================================
    SMALL PARTS
 ========================================================= */
+
+// A refused approval: the server's exact message and the way to fix it.
+function RefusedApproval({ failure, onAssign, onDismiss }: { failure: { user: UserRow; message: string }; onAssign: () => void; onDismiss?: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+      <span className="min-w-0 flex-1">{failure.message}</span>
+      <button type="button" onClick={onAssign} className={navyOutline}><MapPin size={14} aria-hidden="true" /> Assign workplace</button>
+      {onDismiss && <button type="button" onClick={onDismiss} className="h-9 rounded-lg px-3 text-sm font-medium text-[#55617F] hover:bg-white">Dismiss</button>}
+    </div>
+  )
+}
 
 function DetailSection({ title, children }: { title: string; children: ReactNode }) {
   return (

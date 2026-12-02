@@ -145,16 +145,22 @@ export async function PATCH(request: Request) {
         if (info.isAdmin) {
           // no workplace required
         } else if (info.isPhn) {
+          // Refusals name the person and the RHU; code NEEDS_WORKPLACE lets the page offer Assign workplace.
+          const name = info.target.full_name ?? 'This Public Health Nurse'
+          const needs = (error: string, status = 400) => NextResponse.json({ error, code: 'NEEDS_WORKPLACE' }, { status })
           const { data: phn } = await supabase.from('public_health_nurse').select('rhu_id').eq('user_id', userId).maybeSingle()
-          if (!phn?.rhu_id) return NextResponse.json({ error: 'This Public Health Nurse has no RHU assignment. Assign an available RHU before activating.' }, { status: 400 })
+          if (!phn?.rhu_id) return needs(`${name} has no RHU assigned. Assign an RHU before approving.`)
+          const { data: rhu } = await supabase.from('rhu').select('rhu_name, account_status').eq('rhu_id', phn.rhu_id).maybeSingle()
+          if (!rhu) return needs('The assigned RHU no longer exists. Assign another RHU.')
           const { data: otherPhn } = await supabase.from('public_health_nurse').select('user_id').eq('rhu_id', phn.rhu_id).neq('user_id', userId).limit(1)
-          if (otherPhn && otherPhn.length > 0) return NextResponse.json({ error: 'This RHU already has an assigned PHN.' }, { status: 409 })
-          const { data: rhu } = await supabase.from('rhu').select('account_status').eq('rhu_id', phn.rhu_id).maybeSingle()
-          if (!rhu) return NextResponse.json({ error: 'The assigned RHU no longer exists.' }, { status: 400 })
-          if (rhu.account_status !== 'ACTIVE') return NextResponse.json({ error: 'The assigned RHU is not active.' }, { status: 400 })
+          if (otherPhn && otherPhn.length > 0) {
+            const { data: holder } = await supabase.from('users').select('full_name').eq('user_id', otherPhn[0].user_id).maybeSingle()
+            return needs(`${holder?.full_name ?? 'Another PHN'} is already the PHN of ${rhu.rhu_name}.`, 409)
+          }
+          if (rhu.account_status !== 'ACTIVE') return needs(`${rhu.rhu_name} is not active. Assign an active RHU.`)
         } else {
           const { data: existing } = await supabase.from('health_worker_assignment').select('assignment_id').eq('user_id', userId).neq('status', 'INACTIVE')
-          if (!existing || existing.length === 0) return NextResponse.json({ error: 'This health worker does not have a workplace assignment.' }, { status: 400 })
+          if (!existing || existing.length === 0) return NextResponse.json({ error: `${info.target.full_name ?? 'This health worker'} has no barangay assigned. Assign a barangay before approving.`, code: 'NEEDS_WORKPLACE' }, { status: 400 })
         }
       }
 

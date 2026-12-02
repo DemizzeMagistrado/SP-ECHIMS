@@ -40,6 +40,7 @@ type UserRow = {
   email: string
   contact_number: string | null
   account_status: string
+  last_login: string | null
   role: string
 
   assignments: Assignment[]
@@ -84,7 +85,8 @@ export default async function UserManagementPage() {
       username,
       email,
       contact_number,
-      account_status
+      account_status,
+      last_login
     `)
     .order(
       'created_at',
@@ -530,6 +532,10 @@ export default async function UserManagementPage() {
         account_status:
           user.account_status ??
           'PENDING',
+
+        last_login:
+          user.last_login ??
+          null,
 
         role:
           roleMap.get(
