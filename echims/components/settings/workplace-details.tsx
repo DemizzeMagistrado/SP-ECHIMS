@@ -49,10 +49,10 @@ export function WorkplaceDetails({ user }: { user: AuthUser | null }) {
   }, [key, user?.id])
 
   if (!user) return null
-  if (user.role === 'Administrator') return <p className="text-sm text-muted-foreground">Administrators are not assigned to an RHU or barangay.</p>
+  if (user.role === 'Administrator') return <p className="text-sm text-brand-muted">Administrators are not assigned to an RHU or barangay.</p>
   if (!key) return <p className="text-sm font-medium text-[#9C6B10]">No workplace assigned. Ask the Administrator.</p>
-  if (state?.key !== key) return <p className="text-sm text-muted-foreground">Loading workplace…</p>
-  if (state.failed) return <p className="text-sm text-muted-foreground">Workplace details need a connection. Reconnect and reopen this page.</p>
+  if (state?.key !== key) return <p className="text-sm text-brand-muted">Loading workplace…</p>
+  if (state.failed) return <p className="text-sm text-brand-muted">Workplace details need a connection. Reconnect and reopen this page.</p>
 
   const isPhn = user.role === 'Public Health Nurse'
   return (
@@ -60,16 +60,16 @@ export function WorkplaceDetails({ user }: { user: AuthUser | null }) {
       {state.groups!.map(({ rhu, barangays }) => (
         <div key={rhu.rhu_id} className="grid gap-4 sm:grid-cols-2">
           <div>
-            <dt className="text-sm font-medium text-foreground">Rural Health Unit</dt>
-            <dd className="mt-1 text-sm text-muted-foreground">{rhu.rhu_name}</dd>
+            <dt className="text-sm font-medium text-brand-navy">Rural Health Unit</dt>
+            <dd className="mt-1 text-sm text-brand-muted">{rhu.rhu_name}</dd>
           </div>
           <div>
-            <dt className="text-sm font-medium text-foreground">Municipality, province</dt>
-            <dd className="mt-1 text-sm text-muted-foreground">{[rhu.municipality, rhu.province].filter(Boolean).join(', ') || 'Not set'}</dd>
+            <dt className="text-sm font-medium text-brand-navy">Municipality, province</dt>
+            <dd className="mt-1 text-sm text-brand-muted">{[rhu.municipality, rhu.province].filter(Boolean).join(', ') || 'Not set'}</dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="text-sm font-medium text-foreground">{isPhn ? `Barangays supervised (${barangays.length})` : barangays.length === 1 ? 'Assigned barangay' : `Assigned barangays (${barangays.length})`}</dt>
-            <dd className="mt-1 break-words text-sm text-muted-foreground">{barangays.join(', ')}</dd>
+            <dt className="text-sm font-medium text-brand-navy">{isPhn ? `Barangays supervised (${barangays.length})` : barangays.length === 1 ? 'Assigned barangay' : `Assigned barangays (${barangays.length})`}</dt>
+            <dd className="mt-1 break-words text-sm text-brand-muted">{barangays.join(', ')}</dd>
           </div>
         </div>
       ))}

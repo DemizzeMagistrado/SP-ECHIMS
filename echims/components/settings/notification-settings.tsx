@@ -47,9 +47,9 @@ export function NotificationSettings() {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-border p-6">
-      <h2 className="mb-1 text-lg font-semibold text-foreground">Bell notifications</h2>
-      <p className="mb-4 text-sm text-muted-foreground">Choose what appears in the bell at the top of the page. The Alerts page always lists everything, and SMS reminders are not affected.</p>
+    <div className="bg-white rounded-2xl border border-brand-line p-6">
+      <h2 className="mb-1 text-lg font-semibold text-brand-navy">Bell notifications</h2>
+      <p className="mb-4 text-sm text-brand-muted">Choose what appears in the bell at the top of the page. The Alerts page always lists everything, and SMS reminders are not affected.</p>
       {loadError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{loadError}</p>
         : muted === null ? <LogoLoader size="section" />
         : <>

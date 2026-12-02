@@ -7,7 +7,7 @@ import { Field, Input } from '@/components/ui/form'
 import { createClient } from '@/lib/supabase/client'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 
-const card = 'bg-white rounded-2xl border border-border p-6'
+const card = 'bg-white rounded-2xl border border-brand-line p-6'
 const manila = (iso: string) => new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', dateStyle: 'long', timeStyle: 'short' })
 
 export function SecuritySettings() {
@@ -72,8 +72,8 @@ export function SecuritySettings() {
   return (
     <div className="space-y-6">
       <div className={card}>
-        <h2 className="mb-1 text-lg font-semibold text-foreground">Change password</h2>
-        <p className="mb-4 text-sm text-muted-foreground">Confirm your current password, then choose a new one (at least 8 characters).</p>
+        <h2 className="mb-1 text-lg font-semibold text-brand-navy">Change password</h2>
+        <p className="mb-4 text-sm text-brand-muted">Confirm your current password, then choose a new one (at least 8 characters).</p>
         <form onSubmit={changePassword} className="max-w-xl space-y-4">
           <Field label="Current password" required>
             <Input type="password" autoComplete="current-password" maxLength={256} required value={current} onChange={(e) => setCurrent(e.target.value)} />
@@ -91,8 +91,8 @@ export function SecuritySettings() {
       </div>
 
       <div className={card}>
-        <h2 className="mb-1 text-lg font-semibold text-foreground">Sessions</h2>
-        <p className="mb-4 text-sm text-muted-foreground">{lastSignIn ? `Last sign-in: ${manila(lastSignIn)}` : 'Last sign-in time is not available.'}</p>
+        <h2 className="mb-1 text-lg font-semibold text-brand-navy">Sessions</h2>
+        <p className="mb-4 text-sm text-brand-muted">{lastSignIn ? `Last sign-in: ${manila(lastSignIn)}` : 'Last sign-in time is not available.'}</p>
         <Button variant="secondary" loading={othersBusy} disabled={!online} onClick={() => void signOutOthers()} title={online ? undefined : 'Reconnect to sign out other devices'}>Sign out of other devices</Button>
         {othersMessage && <p role={othersMessage.ok ? 'status' : 'alert'} className={`mt-3 rounded-xl p-3 text-sm ${othersMessage.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'}`}>{othersMessage.text}</p>}
       </div>
