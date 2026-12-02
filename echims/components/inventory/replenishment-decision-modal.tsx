@@ -12,7 +12,7 @@ import { toast } from '@/components/ui/toast'
 
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
-import { Textarea } from '@/components/ui/form'
+import { Textarea, FormSection } from '@/components/ui/form'
 import { StatusBadge } from '@/components/ui/status-badge'
 
 export type ReplenishmentRequest = {
@@ -115,7 +115,8 @@ export function ReplenishmentDecisionModal({ open, onClose, onDecided, request, 
       )}
     >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/30 p-4 md:grid-cols-2">
+          <FormSection label="Request">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <Row icon={<Package size={13} />} label="Item" value={item?.item_name ?? '—'} />
             <Row icon={<Package size={13} />} label="Quantity requested" value={`${request.requested_quantity} ${item?.unit ?? ''}`} />
             <Row icon={<MapPin size={13} />} label="Receiving barangay" value={brgy?.barangay_name ?? '—'} />
@@ -132,6 +133,7 @@ export function ReplenishmentDecisionModal({ open, onClose, onDecided, request, 
               </div>
             )}
           </div>
+          </FormSection>
 
           {isPending && mode === 'review' && (
             <div className="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
@@ -145,15 +147,17 @@ export function ReplenishmentDecisionModal({ open, onClose, onDecided, request, 
           )}
 
           {isPending && mode === 'return' && (
+            <FormSection label="Decision">
             <div>
-              <label htmlFor="rd-reason" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="rd-reason" className="mb-1 block text-sm font-semibold text-brand-navy">
                 What needs to change *
               </label>
               <Textarea id="rd-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={3}
                 placeholder="e.g. Reduce to 60 units: central stock is low / add the campaign date to the remarks"
                 />
-              <p className="mt-1 text-xs text-muted-foreground">The RHM sees this, edits the request and resubmits it.</p>
+              <p className="mt-1 text-xs text-brand-muted">The RHM sees this, edits the request and resubmits it.</p>
             </div>
+            </FormSection>
           )}
 
           {formError && (
@@ -170,10 +174,10 @@ export function ReplenishmentDecisionModal({ open, onClose, onDecided, request, 
 function Row({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div>
-      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-brand-muted">
         {icon} {label}
       </p>
-      <p className="mt-0.5 text-sm text-foreground">{value}</p>
+      <p className="mt-0.5 text-sm text-brand-navy">{value}</p>
     </div>
   )
 }

@@ -12,7 +12,7 @@ import { toast } from '@/components/ui/toast'
 import { Spinner } from '@/components/brand/logo-loader'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
-import { Input, Select, Textarea } from '@/components/ui/form'
+import { Input, Select, Textarea, FormSection } from '@/components/ui/form'
 
 type Item = { item_id: number; item_name: string; unit: string; kind: string }
 type Barangay = { barangay_id: number; barangay_name: string }
@@ -122,9 +122,10 @@ export function ReplenishmentRequestModal({ open, onClose, onSaved }: Props) {
       </>}
     >
         <div className="space-y-5">
+          <FormSection label="Item and barangay">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="rr-item" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="rr-item" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <Package size={13} className="mr-1 inline" /> Item *
               </label>
               <Select id="rr-item" value={itemId} onChange={(e) => setItemId(e.target.value)} required disabled={itemsSWR.isLoading}
@@ -138,7 +139,7 @@ export function ReplenishmentRequestModal({ open, onClose, onSaved }: Props) {
               </Select>
             </div>
             <div>
-              <label htmlFor="rr-brgy" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="rr-brgy" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <MapPin size={13} className="mr-1 inline" /> Receiving barangay *
               </label>
               <Select id="rr-brgy" value={barangayId} onChange={(e) => setBarangayId(e.target.value)} required disabled={brgysSWR.isLoading}
@@ -148,6 +149,7 @@ export function ReplenishmentRequestModal({ open, onClose, onSaved }: Props) {
               </Select>
             </div>
           </div>
+          </FormSection>
 
           {itemId && barangayId && (
             <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
@@ -160,8 +162,9 @@ export function ReplenishmentRequestModal({ open, onClose, onSaved }: Props) {
             </div>
           )}
 
+          <FormSection label="Request details">
           <div>
-            <label htmlFor="rr-qty" className="mb-1 block text-sm font-semibold text-foreground">
+            <label htmlFor="rr-qty" className="mb-1 block text-sm font-semibold text-brand-navy">
               Quantity requested *
             </label>
             <Input id="rr-qty" type="number" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} required
@@ -170,13 +173,14 @@ export function ReplenishmentRequestModal({ open, onClose, onSaved }: Props) {
           </div>
 
           <div>
-            <label htmlFor="rr-remarks" className="mb-1 block text-sm font-semibold text-foreground">
-              Remarks <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+            <label htmlFor="rr-remarks" className="mb-1 block text-sm font-semibold text-brand-navy">
+              Remarks <span className="text-xs font-normal text-brand-muted">(optional)</span>
             </label>
             <Textarea id="rr-remarks" value={remarks} onChange={(e) => setRemarks(e.target.value)} rows={2}
               placeholder="e.g. Expecting campaign next week — need buffer"
               />
           </div>
+          </FormSection>
 
           {formError && (
             <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

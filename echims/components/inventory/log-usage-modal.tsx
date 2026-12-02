@@ -18,7 +18,7 @@ import { newClientRequestId, sendOrQueueUsage } from '@/lib/inventory-offline'
 
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
-import { Input, Select, Textarea } from '@/components/ui/form'
+import { Input, Select, Textarea, FormSection } from '@/components/ui/form'
 
 type Batch = { batch_id: number; batch_number: string; expiry_date: string; quantity_on_hand: number }
 type InventoryRow = {
@@ -136,8 +136,9 @@ export function LogUsageModal({ open, onClose, onSaved }: Props) {
     >
         <div className="space-y-5">
           {/* Type radios */}
+          <FormSection label="Usage details">
           <div>
-            <span className="mb-1 block text-sm font-semibold text-foreground">Type *</span>
+            <span className="mb-1 block text-sm font-semibold text-brand-navy">Type *</span>
             <div className="flex gap-2">
               {(['USAGE', 'WASTE'] as const).map((t) => (
                 <button
@@ -146,7 +147,7 @@ export function LogUsageModal({ open, onClose, onSaved }: Props) {
                   className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition ${
                     subtype === t
                       ? (t === 'WASTE' ? 'border-rose-600 bg-rose-50 text-rose-700' : 'border-amber-600 bg-amber-50 text-amber-700')
-                      : 'border-border text-muted-foreground hover:bg-muted'
+                      : 'border-brand-line text-brand-muted hover:bg-muted'
                   }`}>
                   {t === 'WASTE' ? <Trash2 size={14} /> : <PackageMinus size={14} />} {t === 'WASTE' ? 'Waste' : 'Used'}
                 </button>
@@ -156,7 +157,7 @@ export function LogUsageModal({ open, onClose, onSaved }: Props) {
 
           {/* Batch selector */}
           <div>
-            <label htmlFor="lu-batch" className="mb-1 block text-sm font-semibold text-foreground">
+            <label htmlFor="lu-batch" className="mb-1 block text-sm font-semibold text-brand-navy">
               <Package size={13} className="mr-1 inline" /> Item & batch *
             </label>
             <Select id="lu-batch" value={batchId} onChange={(e) => setBatchId(e.target.value)} required disabled={invSWR.isLoading}
@@ -176,7 +177,7 @@ export function LogUsageModal({ open, onClose, onSaved }: Props) {
 
           {/* Qty */}
           <div>
-            <label htmlFor="lu-qty" className="mb-1 block text-sm font-semibold text-foreground">
+            <label htmlFor="lu-qty" className="mb-1 block text-sm font-semibold text-brand-navy">
               Quantity *
             </label>
             <Input id="lu-qty" type="number" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} required
@@ -184,17 +185,20 @@ export function LogUsageModal({ open, onClose, onSaved }: Props) {
               placeholder={selected ? `≤ ${selected.batch.quantity_on_hand}` : 'Pick a batch first'}
               />
           </div>
+          </FormSection>
 
           {/* Reason — required for WASTE */}
+          <FormSection label="Notes">
           <div>
-            <label htmlFor="lu-reason" className="mb-1 block text-sm font-semibold text-foreground">
+            <label htmlFor="lu-reason" className="mb-1 block text-sm font-semibold text-brand-navy">
               Reason {subtype === 'WASTE' && <span className="text-rose-600">*</span>}
-              {subtype === 'USAGE' && <span className="text-xs font-normal text-muted-foreground"> (optional)</span>}
+              {subtype === 'USAGE' && <span className="text-xs font-normal text-brand-muted"> (optional)</span>}
             </label>
             <Textarea id="lu-reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2}
               placeholder={subtype === 'WASTE' ? 'e.g. Expired cold-chain break, broken vial' : 'e.g. Immunization campaign Oct 14'}
               />
           </div>
+          </FormSection>
 
           <div className="flex items-start gap-2 rounded-xl border border-sky-100 bg-sky-50/60 px-3 py-2 text-xs text-sky-900">
             <WifiOff size={12} className="mt-0.5 shrink-0" />

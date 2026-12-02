@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 import { ResubmitStockRequestModal } from "@/components/inventory/resubmit-stock-request-modal";
 import { BatchNumberField, checkBatchNumber } from '@/components/inventory/batch-number-field'
 import { Modal } from '@/components/ui/modal'
-import { DateInput, Input, Select, Textarea } from '@/components/ui/form'
+import { DateInput, Input, Select, Textarea, FormSection } from '@/components/ui/form'
 import { Pagination, usePagination } from '@/components/ui/pagination'
 type Product = { supplement_id: number; name: string; unit: string };
 type Barangay = {
@@ -461,6 +461,7 @@ export function SupplementStockRequestsPanel({
           }}
           footer={<Button type="submit" loading={busy} disabled={!online}>{busy ? "Saving…" : "Submit Request"}</Button>}
         >
+            <FormSection label="Request details">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm">
                 Supplement
@@ -521,6 +522,7 @@ export function SupplementStockRequestsPanel({
                 />
               </label>
             </div>
+            </FormSection>
             <p className="text-xs text-muted-foreground">
               The Inventory approval workflow will assign the actual RHU batch.
               This request does not ask you to invent a batch number or expiry
@@ -554,6 +556,7 @@ export function SupplementStockRequestsPanel({
               Temporary barangay receipt. Approving adds the full requested
               quantity immediately. RHU source stock is not deducted.
             </p>
+            <FormSection label="Received batch">
             <div className="grid gap-4 sm:grid-cols-2">
               <BatchNumberField
                 required
@@ -587,6 +590,7 @@ export function SupplementStockRequestsPanel({
                 />
               </label>
             </div>
+            </FormSection>
             {error && (
               <p role="alert" className="text-sm text-red-700">
                 {error}

@@ -98,3 +98,13 @@ function Check({ type, label, hint, className, ...props }: CheckProps & { type: 
 
 export const Checkbox = (props: CheckProps) => <Check type="checkbox" {...props} />
 export const Radio = (props: CheckProps) => <Check type="radio" {...props} />
+
+/** Labelled group of related fields inside a form or modal: small legend, then a light ice box. */
+export function FormSection({ label, children, className }: { label: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <fieldset className={cn('min-w-0', className)}>
+      <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-muted">{label}</legend>
+      <div className="space-y-4 rounded-xl border border-brand-line bg-brand-ice/30 p-4">{children}</div>
+    </fieldset>
+  )
+}

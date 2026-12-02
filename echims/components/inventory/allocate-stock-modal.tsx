@@ -12,7 +12,7 @@ import { toast } from '@/components/ui/toast'
 import { Spinner } from '@/components/brand/logo-loader'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
-import { Input, Select } from '@/components/ui/form'
+import { Input, Select, FormSection } from '@/components/ui/form'
 
 type Barangay = { barangay_id: number; barangay_name: string }
 type Batch = {
@@ -164,9 +164,10 @@ export function AllocateStockModal({ open, onClose, onSaved }: Props) {
       </>}
     >
         <div className="space-y-5">
+          <FormSection label="Source and destination">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-5 md:items-end">
             <div className="md:col-span-2">
-              <label htmlFor="al-src-brgy" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="al-src-brgy" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <MapPin size={13} className="mr-1 inline" /> Source barangay *
               </label>
               <Select id="al-src-brgy" value={sourceBarangayId} onChange={(e) => { setSourceBarangayId(e.target.value); setSourceBatchId('') }}
@@ -177,10 +178,10 @@ export function AllocateStockModal({ open, onClose, onSaved }: Props) {
               </Select>
             </div>
             <div className="hidden items-center justify-center md:flex">
-              <ArrowRight size={20} className="text-muted-foreground" />
+              <ArrowRight size={20} className="text-brand-muted" />
             </div>
             <div className="md:col-span-2">
-              <label htmlFor="al-tgt-brgy" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="al-tgt-brgy" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <MapPin size={13} className="mr-1 inline" /> Target barangay *
               </label>
               <Select id="al-tgt-brgy" value={targetBarangayId} onChange={(e) => setTargetBarangayId(e.target.value)} required
@@ -191,9 +192,11 @@ export function AllocateStockModal({ open, onClose, onSaved }: Props) {
               </Select>
             </div>
           </div>
+          </FormSection>
 
+          <FormSection label="Item and quantity">
           <div>
-            <label htmlFor="al-batch" className="mb-1 block text-sm font-semibold text-foreground">
+            <label htmlFor="al-batch" className="mb-1 block text-sm font-semibold text-brand-navy">
               <Package size={13} className="mr-1 inline" /> Item & batch *
             </label>
             <Select id="al-batch" value={sourceBatchId} onChange={(e) => setSourceBatchId(e.target.value)} required
@@ -222,7 +225,7 @@ export function AllocateStockModal({ open, onClose, onSaved }: Props) {
           </div>
 
           <div>
-            <label htmlFor="al-qty" className="mb-1 block text-sm font-semibold text-foreground">
+            <label htmlFor="al-qty" className="mb-1 block text-sm font-semibold text-brand-navy">
               <Package size={13} className="mr-1 inline" /> Quantity to allocate *
             </label>
             <Input id="al-qty" type="number" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} required
@@ -231,6 +234,7 @@ export function AllocateStockModal({ open, onClose, onSaved }: Props) {
               disabled={!selectedBatch}
               />
           </div>
+          </FormSection>
 
           {formError && (
             <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

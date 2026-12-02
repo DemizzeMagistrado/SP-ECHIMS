@@ -8,7 +8,7 @@ import { AlertTriangle, Pencil, Trash2 } from 'lucide-react'
 import { toast } from '@/components/ui/toast'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import { Button } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/form'
+import { Field, Input, FormSection } from '@/components/ui/form'
 import { Modal } from '@/components/ui/modal'
 
 type UserRow = {
@@ -65,6 +65,7 @@ export function EditProfileDialog({ user, onClose, onSaved }: { user: UserRow; o
       subtitle={user.full_name}
       footer={<Button type="submit" loading={busy}>Save changes</Button>}
     >
+      <FormSection label="Account details">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Full name" required>
           <Input value={draft.fullName} onChange={(e) => setDraft({ ...draft, fullName: e.target.value })} disabled={busy} />
@@ -79,6 +80,7 @@ export function EditProfileDialog({ user, onClose, onSaved }: { user: UserRow; o
           <Input value={draft.contactNumber} onChange={(e) => setDraft({ ...draft, contactNumber: e.target.value })} disabled={busy} />
         </Field>
       </div>
+      </FormSection>
       {error && <p role="alert" className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
     </Modal>
   )

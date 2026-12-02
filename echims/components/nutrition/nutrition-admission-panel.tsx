@@ -16,7 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
 import { useSingleOpen } from '@/components/ui/accordion-card'
-import { DateInput, Input, Select, Textarea } from '@/components/ui/form'
+import { DateInput, Input, Select, Textarea, FormSection } from '@/components/ui/form'
 
 type Event = {
   event_id: number;
@@ -491,6 +491,7 @@ export function NutritionAdmissionPanel({
           }}
           footer={<Button type="submit" loading={busy} disabled={!online}>{busy ? "Saving…" : "Save care details"}</Button>}
         >
+            <FormSection label="Care details">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="text-sm">
                 Care type *
@@ -560,6 +561,7 @@ export function NutritionAdmissionPanel({
                 />
               </label>
             </div>
+            </FormSection>
             {error && (
               <p role="alert" className="text-sm text-red-700">
                 {error}

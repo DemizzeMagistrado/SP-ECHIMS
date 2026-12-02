@@ -20,7 +20,7 @@ import { toast } from '@/components/ui/toast'
 import { Modal } from '@/components/ui/modal'
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/status-badge'
-import { DateInput, Field, Input, Select, Textarea } from '@/components/ui/form'
+import { DateInput, Field, Input, Select, Textarea, FormSection } from '@/components/ui/form'
 import { Spinner } from '@/components/brand/logo-loader'
 import { BatchNumberField, checkBatchNumber } from '@/components/inventory/batch-number-field'
 import { VaccinationHistoryPreview } from '@/components/vaccination/vaccination-history-preview'
@@ -325,6 +325,7 @@ export function RecordVaccinationModal({ open, onClose, onSaved, ownerId, prefil
           </div>
         )}
 
+        <FormSection label="Child">
         <Field label="Child" required error={errors.child} hint={childId ? undefined : childQuery ? 'Pick a match from the list.' : undefined}>
           <div ref={childBoxRef} className="relative">
             <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-brand-muted" />
@@ -379,9 +380,11 @@ export function RecordVaccinationModal({ open, onClose, onSaved, ownerId, prefil
             )}
           </div>
         </Field>
+        </FormSection>
 
         {typeof childId === 'number' && childId > 0 && <VaccinationHistoryPreview childId={childId} />}
 
+        <FormSection label="Vaccine and dose">
         <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
           <Field label="Vaccine" required error={errors.vaccine} hint={vaccinesSWR.data?.vaccines?.length === 0 ? 'No active vaccines in the catalog.' : undefined}>
             <Select value={vaccineId} onChange={(e) => pickVaccine(e.target.value ? Number(e.target.value) : '')} disabled={vaccinesSWR.isLoading} placeholder="Select a vaccine">
@@ -395,6 +398,7 @@ export function RecordVaccinationModal({ open, onClose, onSaved, ownerId, prefil
             </Select>
           </Field>
         </div>
+        </FormSection>
 
         {vaccineChosen && (
           <p className="rounded-lg bg-brand-ice px-3 py-2 text-xs text-brand-navy">
@@ -411,6 +415,7 @@ export function RecordVaccinationModal({ open, onClose, onSaved, ownerId, prefil
           </div>
         )}
 
+        <FormSection label="Administration">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Date given" required error={errors.date}>
             <DateInput value={vaccinationDate} min={selectedChild?.date_of_birth} max={manilaTodayYMD()} onChange={(e) => { setVaccinationDate(e.target.value); setErrors((x) => ({ ...x, date: undefined })) }} />
@@ -428,6 +433,7 @@ export function RecordVaccinationModal({ open, onClose, onSaved, ownerId, prefil
         <Field label="Remarks">
           <Textarea rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Observations, reactions, anything worth noting…" />
         </Field>
+        </FormSection>
       </>)}
     </Modal>
   )

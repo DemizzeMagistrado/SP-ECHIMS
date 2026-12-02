@@ -18,7 +18,7 @@ import { Spinner } from '@/components/brand/logo-loader'
 import { Button } from '@/components/ui/button'
 import { BatchNumberField, checkBatchNumber } from '@/components/inventory/batch-number-field'
 import { Modal } from '@/components/ui/modal'
-import { Input, Select, Textarea } from '@/components/ui/form'
+import { Input, Select, Textarea, FormSection } from '@/components/ui/form'
 
 type VaccineOption = {
   vaccine_id: number
@@ -130,9 +130,10 @@ export function BatchRequestModal({ open, onClose, onSaved }: Props) {
     >
         <div className="space-y-5">
           {/* Vaccine + Barangay row */}
+          <FormSection label="Vaccine and barangay">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="br-vaccine" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="br-vaccine" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <Syringe size={13} className="mr-1 inline" /> Vaccine *
               </label>
               <Select
@@ -151,11 +152,11 @@ export function BatchRequestModal({ open, onClose, onSaved }: Props) {
                 })}
               </Select>
               {selectedVaccine && (
-                <p className="mt-1 text-xs text-muted-foreground">Code: {selectedVaccine.vaccine_type}</p>
+                <p className="mt-1 text-xs text-brand-muted">Code: {selectedVaccine.vaccine_type}</p>
               )}
             </div>
             <div>
-              <label htmlFor="br-barangay" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="br-barangay" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <MapPin size={13} className="mr-1 inline" /> Target barangay *
               </label>
               <Select
@@ -174,12 +175,14 @@ export function BatchRequestModal({ open, onClose, onSaved }: Props) {
               </Select>
             </div>
           </div>
+          </FormSection>
 
           {/* Batch + Quantity row */}
+          <FormSection label="Batch and quantity">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <BatchNumberField id="br-batch" required value={batchNumber} onChange={setBatchNumber} />
             <div>
-              <label htmlFor="br-qty" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="br-qty" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <Package size={13} className="mr-1 inline" /> Quantity (doses) *
               </label>
               <Input
@@ -194,11 +197,13 @@ export function BatchRequestModal({ open, onClose, onSaved }: Props) {
               />
             </div>
           </div>
+          </FormSection>
 
           {/* Remarks */}
+          <FormSection label="Notes">
           <div>
-            <label htmlFor="br-remarks" className="mb-1 block text-sm font-semibold text-foreground">
-              <FileText size={13} className="mr-1 inline" /> Remarks <span className="text-muted-foreground font-normal">(optional)</span>
+            <label htmlFor="br-remarks" className="mb-1 block text-sm font-semibold text-brand-navy">
+              <FileText size={13} className="mr-1 inline" /> Remarks <span className="text-brand-muted font-normal">(optional)</span>
             </label>
             <Textarea
               id="br-remarks"
@@ -208,6 +213,7 @@ export function BatchRequestModal({ open, onClose, onSaved }: Props) {
               placeholder="Why is this batch needed? (urgency, expiring stock, scheduled campaign…)"
             />
           </div>
+          </FormSection>
 
           {/* Error */}
           {formError && (

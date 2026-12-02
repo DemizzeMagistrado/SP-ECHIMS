@@ -26,7 +26,7 @@ import { Button } from '@/components/ui/button'
 import { VACCINATION_SITES } from '@/lib/vaccination-config'
 import { BatchNumberField, checkBatchNumber } from '@/components/inventory/batch-number-field'
 import { Modal } from '@/components/ui/modal'
-import { DateInput, Input, Select, Textarea } from '@/components/ui/form'
+import { DateInput, Input, Select, Textarea, FormSection } from '@/components/ui/form'
 
 type VaccineOption = {
   vaccine_id: number
@@ -180,12 +180,13 @@ export function RecordPriorVaccinationModal({ open, onClose, onSaved, childId, c
           </div>
 
           {/* Vaccine */}
+          <FormSection label="Vaccine and dose">
           <div>
-            <label htmlFor="vaccine" className="mb-1 block text-sm font-semibold text-foreground">
+            <label htmlFor="vaccine" className="mb-1 block text-sm font-semibold text-brand-navy">
               <Syringe size={13} className="mr-1 inline" /> Vaccine *
             </label>
             {isLoading ? (
-              <div className="rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground"><span role="status" className="flex items-center gap-2"><Spinner label="Loading catalog…" />Loading catalog…</span></div>
+              <div className="rounded-lg border border-brand-line bg-muted px-3 py-2 text-sm text-brand-muted"><span role="status" className="flex items-center gap-2"><Spinner label="Loading catalog…" />Loading catalog…</span></div>
             ) : error ? (
               <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error.message}</div>
             ) : (
@@ -204,7 +205,7 @@ export function RecordPriorVaccinationModal({ open, onClose, onSaved, childId, c
               </Select>
             )}
             {selectedVaccine && (
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-brand-muted">
                 {selectedVaccine.dose_volume ?? '—'} · {selectedVaccine.route ?? '—'} · {selectedVaccine.target_age ?? '—'}
               </p>
             )}
@@ -213,7 +214,7 @@ export function RecordPriorVaccinationModal({ open, onClose, onSaved, childId, c
           {/* Dose + Date row */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <label htmlFor="dose" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="dose" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <Hash size={13} className="mr-1 inline" /> Dose number *
               </label>
               <Input
@@ -228,7 +229,7 @@ export function RecordPriorVaccinationModal({ open, onClose, onSaved, childId, c
               />
             </div>
             <div>
-              <label htmlFor="date" className="mb-1 block text-sm font-semibold text-foreground">
+              <label htmlFor="date" className="mb-1 block text-sm font-semibold text-brand-navy">
                 <Calendar size={13} className="mr-1 inline" /> Date given *
               </label>
               <DateInput
@@ -241,10 +242,12 @@ export function RecordPriorVaccinationModal({ open, onClose, onSaved, childId, c
               />
             </div>
           </div>
+          </FormSection>
 
           {/* Source — the key field that distinguishes prior records */}
+          <FormSection label="Record source">
           <div>
-            <label htmlFor="source-preset" className="mb-1 block text-sm font-semibold text-foreground">
+            <label htmlFor="source-preset" className="mb-1 block text-sm font-semibold text-brand-navy">
               <FileText size={13} className="mr-1 inline" /> Record source *
             </label>
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -267,15 +270,17 @@ export function RecordPriorVaccinationModal({ open, onClose, onSaved, childId, c
                 />
               )}
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">Where did this record come from? Required for audit.</p>
+            <p className="mt-1 text-xs text-brand-muted">Where did this record come from? Required for audit.</p>
           </div>
+          </FormSection>
 
           {/* Batch + Site row (both optional) */}
+          <FormSection label="Batch, site and remarks">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <BatchNumberField id="batch" label="Batch number (optional)" value={batchNumber} onChange={setBatchNumber} hint="If written on the card, e.g. BT-2026-0012." />
             <div>
-              <label htmlFor="site" className="mb-1 block text-sm font-semibold text-foreground">
-                <MapPin size={13} className="mr-1 inline" /> Site <span className="text-muted-foreground font-normal">(optional)</span>
+              <label htmlFor="site" className="mb-1 block text-sm font-semibold text-brand-navy">
+                <MapPin size={13} className="mr-1 inline" /> Site <span className="text-brand-muted font-normal">(optional)</span>
               </label>
               <Select id="site" value={site} onChange={(e) => setSite(e.target.value)}>
                 <option value="">Not recorded</option>
@@ -286,8 +291,8 @@ export function RecordPriorVaccinationModal({ open, onClose, onSaved, childId, c
 
           {/* Remarks (optional) */}
           <div>
-            <label htmlFor="remarks" className="mb-1 block text-sm font-semibold text-foreground">
-              Remarks <span className="text-muted-foreground font-normal">(optional)</span>
+            <label htmlFor="remarks" className="mb-1 block text-sm font-semibold text-brand-navy">
+              Remarks <span className="text-brand-muted font-normal">(optional)</span>
             </label>
             <Textarea
               id="remarks"
@@ -297,6 +302,7 @@ export function RecordPriorVaccinationModal({ open, onClose, onSaved, childId, c
               placeholder="Any notes about this prior record"
             />
           </div>
+          </FormSection>
 
           {/* Error */}
           {formError && (

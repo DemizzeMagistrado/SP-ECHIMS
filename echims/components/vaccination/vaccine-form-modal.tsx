@@ -189,7 +189,7 @@ export function VaccineFormModal({ open, onClose, onSaved, editing }: Props) {
       )}
     >
           {/* Identity */}
-          <section className="space-y-3">
+          <section className="space-y-3 rounded-xl border border-brand-line bg-brand-ice/30 p-4">
             <SectionTitle>Vaccine identity</SectionTitle>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Vaccine name" required>
@@ -205,7 +205,7 @@ export function VaccineFormModal({ open, onClose, onSaved, editing }: Props) {
           </section>
 
           {/* Administration details */}
-          <section className="space-y-3">
+          <section className="space-y-3 rounded-xl border border-brand-line bg-brand-ice/30 p-4">
             <SectionTitle>Administration</SectionTitle>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label={<><Droplet size={11} className="inline" /> Dose volume</>}>
@@ -241,7 +241,7 @@ export function VaccineFormModal({ open, onClose, onSaved, editing }: Props) {
                   onChange={(e) => setIntervalDays(e.target.value)}
                   disabled={!intervalRequired}
                   placeholder={intervalRequired ? 'e.g. 28' : '—'}
-                  className={`${INPUT} ${!intervalRequired ? 'bg-slate-100 text-muted-foreground' : ''}`}
+                  className={`${INPUT} ${!intervalRequired ? 'bg-slate-100 text-brand-muted' : ''}`}
                   required={intervalRequired}
                 />
               </Field>
@@ -261,7 +261,7 @@ export function VaccineFormModal({ open, onClose, onSaved, editing }: Props) {
               row in the catalog table, visible to Admin / PHN / RHM / BHW. */}
           <section className="space-y-3 rounded-xl border border-sky-200 bg-sky-50/40 p-4">
             <SectionTitle tone="sky">DOH Guidelines & Eligibility (reference)</SectionTitle>
-            <p className="-mt-1 text-xs text-muted-foreground">
+            <p className="-mt-1 text-xs text-brand-muted">
               Visible to all vaccination staff from the catalog&rsquo;s expandable Guidelines row.
             </p>
             <Field label={<><BookOpen size={11} className="inline" /> Eligibility</>} hint="Who should receive this vaccine (ages, conditions)">
@@ -290,7 +290,7 @@ export function VaccineFormModal({ open, onClose, onSaved, editing }: Props) {
 }
 
 // --- Small subcomponents ---
-const INPUT = 'w-full rounded-xl border border-border bg-white px-3.5 py-2.5 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed'
+const INPUT = 'w-full rounded-xl border border-brand-line bg-white px-3.5 py-2.5 text-sm text-brand-navy outline-none transition-colors placeholder:text-brand-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed'
 
 function SectionTitle({ children, tone }: { children: React.ReactNode; tone?: 'amber' | 'sky' }) {
   const color = tone === 'amber' ? 'text-amber-900' : tone === 'sky' ? 'text-sky-900' : 'text-primary/80'
@@ -300,11 +300,11 @@ function SectionTitle({ children, tone }: { children: React.ReactNode; tone?: 'a
 function Field({ label, required, hint, children }: { label: React.ReactNode; required?: boolean; hint?: string; children: React.ReactNode }) {
   return (
     <label className="space-y-1.5">
-      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand-muted">
         {label} {required && <span className="text-rose-500">*</span>}
       </div>
       {children}
-      {hint && <span className="block text-[10px] text-muted-foreground">{hint}</span>}
+      {hint && <span className="block text-[10px] text-brand-muted">{hint}</span>}
     </label>
   )
 }
