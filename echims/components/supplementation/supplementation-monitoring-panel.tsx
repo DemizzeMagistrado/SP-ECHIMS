@@ -169,7 +169,7 @@ export function SupplementationMonitoringPanel({
   const statuses = Object.keys(labels) as Status[]
   // A supplement type is shown as its product name (codes like VITAMIN_A would read "Vitamin a").
   const typeName = (type: string) => readable(rows.find((row) => row.supplement_type === type && row.supplement_name)?.supplement_name ?? type)
-  const head = 'px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-navy whitespace-nowrap'
+  const head = 'px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted whitespace-nowrap'
   const cell = 'px-4 py-3.5 align-top'
   return (
     <section aria-label="Compliance monitoring" className="space-y-5">

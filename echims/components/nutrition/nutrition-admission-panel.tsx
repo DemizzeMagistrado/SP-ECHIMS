@@ -296,7 +296,7 @@ export function NutritionAdmissionPanel({
   // One history open at a time (same as the Supplementation records table): opening a row closes the last.
   const { isOpen, toggle } = useSingleOpen<number>();
   // Same table styling as All assessments (.data-grid lines, zebra, hover with a navy bar, pinned Action column).
-  const head = "px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-navy";
+  const head = "px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted";
   const cell = "px-4 py-3.5 align-top";
   const pinned = "relative sm:sticky right-0 w-[208px] min-w-[208px] border-l-brand-line sm:shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]";
   const dash = <span className="text-brand-muted">—</span>;

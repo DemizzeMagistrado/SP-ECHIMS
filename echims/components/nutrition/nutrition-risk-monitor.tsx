@@ -18,7 +18,7 @@ import { InfoContent } from '@/components/ui/info-tip'
 
 const PRIORITY_TONE = { CRITICAL: 'severe', HIGH: 'review', MEDIUM: 'neutral', LOW: 'neutral' } as const
 // Same table styling as All assessments (.data-grid lines, zebra, hover with a navy bar, pinned Action column).
-const HEAD = 'px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-navy'
+const HEAD = 'px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-muted'
 const CELL = 'px-4 py-3.5 align-top'
 const PINNED = 'relative sm:sticky right-0 w-[208px] min-w-[208px] border-l-brand-line sm:shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]'
 
