@@ -127,7 +127,7 @@
   --control-line: #BFD3DE;
   --zero-value: #66728F;
   --group-a: #F2F8FB;
-  --table-head: #E3F0F7; /* column header row of every table: opaque (sticky headers), clearly bluer than white rows and brand-ice */
+  --table-head: #F2F2F7; /* column header row of every table: brand navy (#03045E) at 5% over white, opaque so sticky headers hide the rows */
   --group-b: #E8F3F8;
   --row-zebra: #F8FBFD; /* even data rows in .data-grid tables; lighter than hover (brand-ice) and the urgent tint */
   --rowbtn-line: #9DB6C6;
