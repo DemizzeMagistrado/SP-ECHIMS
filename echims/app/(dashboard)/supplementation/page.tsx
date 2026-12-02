@@ -270,7 +270,7 @@ function RecordEntryMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[260px] overflow-hidden rounded-xl border border-brand-line bg-white shadow-xl"
+          className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[260px] overflow-hidden rounded-xl border border-brand-line/50 bg-white py-1 shadow-lg"
         >
           {secondary.map((item) => (
             <button
@@ -278,7 +278,7 @@ function RecordEntryMenu({
               type="button"
               role="menuitem"
               onClick={() => { setOpen(false); item.onClick(); }}
-              className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold text-brand-navy transition-colors hover:bg-brand-ice focus-visible:bg-brand-ice focus-visible:outline-none"
+              className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold text-brand-navy transition-colors hover:bg-brand-ice focus-visible:bg-brand-ice focus-visible:outline-none active:bg-brand-ice/80"
             >
               <Plus size={16} aria-hidden="true" className="text-brand-blue" /> {item.label}
             </button>

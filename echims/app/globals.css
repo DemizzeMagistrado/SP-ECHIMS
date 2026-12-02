@@ -645,9 +645,11 @@ html[data-navigating] .page-gate { opacity: 0; transition: opacity 120ms var(--e
 .gradient-header-actions :is(button, a):not([data-infotip], [role='menu'] *):hover { background-color: rgb(255 255 255 / 0.18); }
 .gradient-header-actions :is(button, a):not([data-infotip], [role='menu'] *) svg { color: inherit; }
 .gradient-header-actions :is(button, a)[class*='bg-primary'] {
-  border-color: rgb(255 255 255 / 0.2);
-  background-color: rgb(255 255 255 / 0.18);
+  border-color: rgb(255 255 255 / 0.3);
+  background-color: rgb(255 255 255 / 0.22);
   color: #fff;
   font-weight: 600;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 1px 2px rgb(3 4 60 / 0.25);
 }
-.gradient-header-actions :is(button, a)[class*='bg-primary']:hover { background-color: rgb(255 255 255 / 0.25); }
+.gradient-header-actions :is(button, a)[class*='bg-primary']:hover { background-color: rgb(255 255 255 / 0.3); }
+.gradient-header-actions :is(button, a)[class*='bg-primary'][aria-expanded='true'] { background-color: rgb(255 255 255 / 0.34); }
