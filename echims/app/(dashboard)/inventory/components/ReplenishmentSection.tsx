@@ -82,7 +82,7 @@ export function ReplenishmentSection({ userId, canRequest, canReview, first }: {
           rows={rows}
           rowKey={(r) => r.stock_request_id}
           onRowClick={(r) => (mineToFix(r) ? setResubmitting(r) : setReviewing(r))}
-          rowAction={(r) => (mineToFix(r) ? 'Edit and resubmit' : canReview && r.status === 'PENDING' ? 'Review' : 'View')}
+          rowAction={(r) => (mineToFix(r) ? 'Edit and resubmit' : canReview && r.status === 'PENDING' ? 'Review' : 'View details')}
           rowLabel={(r) => `${mineToFix(r) ? 'Edit and resubmit' : canReview && r.status === 'PENDING' ? 'Review' : 'View'} request #${r.stock_request_id}`}
           empty={{ icon: PackagePlus, title: all.length ? 'No requests match these filters' : canRequest ? 'No replenishment requests yet' : 'No requests to review', description: canRequest ? 'Use "New request" when your stock runs low.' : 'Requests from midwives appear here.' }}
           columns={[

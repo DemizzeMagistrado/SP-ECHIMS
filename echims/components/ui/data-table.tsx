@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react'
 import { EmptyState } from './empty-state'
-import { RowOpenHint } from './grid-table'
+import { ROW_HINT_PAD, RowOpenHint } from './grid-table'
 import { PAGE_SIZE, Pagination, usePagination } from './pagination'
 import { cn } from '@/lib/utils'
 
@@ -71,6 +71,7 @@ export function DataTable<T>({
   const rowProps = (row: T) => onRowClick ? {
     tabIndex: 0,
     'aria-label': rowLabel?.(row),
+    title: rowAction?.(row) ?? 'View details',
     onClick: (e: React.MouseEvent) => {
       // Popups opened from a row (Correct & resubmit, History) are portaled, but React still bubbles
       // their clicks to the row: ignore clicks that did not happen inside the row's own DOM.
@@ -179,9 +180,9 @@ export function DataTable<T>({
                     {columns.map((c, i) => (
                       // One rule for every cell: 16px × 12px, centered. The first-cell accent is an inset
                       // shadow so the left edge matches the right; the action floats in the last cell.
-                      <td key={c.key} className={cn('border-b border-brand-line/70 px-4 py-3 align-middle text-brand-navy', fixedRows && 'overflow-hidden', i === 0 && onRowClick && 'group-hover:shadow-[inset_3px_0_0_var(--color-primary)] group-focus-visible:shadow-[inset_3px_0_0_var(--color-primary)]', i === columns.length - 1 && onRowClick && 'relative', align(c), c.className)}>
+                      <td key={c.key} className={cn('border-b border-brand-line/70 px-4 py-3 align-middle text-brand-navy', fixedRows && 'overflow-hidden', i === 0 && onRowClick && 'group-hover:shadow-[inset_3px_0_0_var(--color-primary)] group-focus-visible:shadow-[inset_3px_0_0_var(--color-primary)]', align(c), c.className, i === columns.length - 1 && onRowClick && cn('relative', ROW_HINT_PAD))}>
                         {c.cell(row)}
-                        {i === columns.length - 1 && onRowClick && <RowOpenHint label={rowAction?.(row)} fade="from-[color-mix(in_srgb,var(--brand-ice)_70%,white)]" />}
+                        {i === columns.length - 1 && onRowClick && <RowOpenHint />}
                       </td>
                     ))}
                   </tr>

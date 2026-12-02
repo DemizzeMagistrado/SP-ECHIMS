@@ -91,7 +91,7 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
           rows={rows}
           rowKey={(r) => r.stock_request_id}
           onRowClick={readOnly ? undefined : (r) => (mineToFix(r) ? setResubmitting(r) : setReviewing(r))}
-          rowAction={(r) => (mineToFix(r) ? 'Edit and resubmit' : canApprove && r.status === 'PENDING' ? 'Review' : 'View')}
+          rowAction={(r) => (mineToFix(r) ? 'Edit and resubmit' : canApprove && r.status === 'PENDING' ? 'Review' : 'View details')}
           rowLabel={(r) => `${mineToFix(r) ? 'Edit and resubmit' : canApprove && r.status === 'PENDING' ? 'Review' : 'View'} request #${r.stock_request_id}`}
           empty={{ icon: Package, title: all.length ? 'No requests match these filters' : 'No batch requests yet', description: canCreate ? 'Use "New request" to request a vaccine batch.' : 'Nothing to review right now.' }}
           columns={[

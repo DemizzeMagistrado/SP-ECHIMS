@@ -31,7 +31,7 @@ import { FilterCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-p
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TabPanel } from '@/components/brand/page-gate'
 import { cn } from '@/lib/utils'
-import { RowOpenHint } from '@/components/ui/grid-table'
+import { ROW_HINT_PAD, RowOpenHint } from '@/components/ui/grid-table'
 
 // Generated reports per page (the API serves exactly this many).
 const REPORT_PAGE_SIZE = 5;
@@ -464,6 +464,7 @@ export default function ReportsPage() {
                     data-zebra={i % 2 === 1 || undefined}
                     tabIndex={0}
                     aria-label={`View report ${r.title}`}
+                    title="View details"
                     aria-disabled={busy || loading || undefined}
                     className="group cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0B759A]"
                     onClick={() => { if (!busy && !loading) void loadView(r.report_id) }}
@@ -484,12 +485,12 @@ export default function ReportsPage() {
                       <p className="text-xs text-brand-muted">{stamp(r.generated_at)}</p>
                     </td>
                     <td className={gridCell}><StatusBadge status={r.status} label={r.status.replace(/_/g, " ")} /></td>
-                    <td className={cn(gridCell, "relative")}>
+                    <td className={cn(gridCell, "relative", ROW_HINT_PAD)}>
                       {r.validated_by_name ?? "Not validated"}
                       {r.validated_at && (
                         <p className="text-xs text-brand-muted">{stamp(r.validated_at)}</p>
                       )}
-                      <RowOpenHint fade="from-[#F2F7FB]" />
+                      <RowOpenHint />
                     </td>
                   </tr>
                 ))}
