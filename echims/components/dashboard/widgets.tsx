@@ -1,13 +1,8 @@
 'use client'
-import { offlineFetch as fetch, offlineScope } from '@/lib/offline/fetch'
+import { offlineFetch as fetch } from '@/lib/offline/fetch'
 import { useAuth, type AuthUser } from '@/components/auth/auth-provider'
-import { listActivityDrafts } from '@/lib/activity-drafts'
-import { listChildDrafts } from '@/lib/child-registration-drafts'
-import { getQueuedUsageCount } from '@/lib/inventory-offline'
-import { listQueue } from '@/lib/nutrition-offline'
+import { loadQueues, QUEUE_EVENTS } from '@/lib/offline/pending'
 import { nutritionTone, NUTRITION_TONE_COLOR } from '@/lib/nutrition-status'
-import { listSupplementDrafts } from '@/lib/supplementation-offline'
-import { listQueuedVaccinations } from '@/lib/vaccination-offline'
 
 // RPT-USR001 — Overview widgets. Each one loads /api/dashboard/widgets?widget=<name>
 // on its own, so a slow or failing widget never blocks the rest of the dashboard.
@@ -397,26 +392,7 @@ export function ExpiringBatchesWidget({ style, size = 'tall' }: WidgetProps) {
   )
 }
 
-// ─── Offline sync status ─────────────────────────────────────────────
-// Reads this device's offline queues (IndexedDB/localStorage); nothing here is on the server yet.
-const QUEUE_EVENTS = ['echims-vaccination-queue', 'echims-activity-drafts', 'echims-child-drafts', 'online']
-
-async function loadQueues(user: AuthUser) {
-  const scope = offlineScope(user)
-  const sources: [string, string, () => Promise<number>][] = [
-    ['Vaccinations', '/vaccination/records', async () => (await listQueuedVaccinations(user.id)).length],
-    ['Assessments', '/nutrition', async () => (await listQueue(user.id)).length],
-    ['Supplement doses', '/supplementation', async () => (await listSupplementDrafts(user.id)).length],
-    ['Child registrations', '/child-profiling/children', async () => (await listChildDrafts(user.id, scope)).length],
-    ['Health activities', '/health-activities', async () => (await listActivityDrafts(user.id, scope)).length],
-    ['Stock usage', '/inventory?tab=stock#usage-log', async () => getQueuedUsageCount()],
-  ]
-  // A store this device never opened (or one locked to another session) counts as nothing queued.
-  const results = await Promise.allSettled(sources.map(([, , load]) => load()))
-  if (results.every((r) => r.status === 'rejected')) throw new Error('Unable to read this device’s offline storage.')
-  return sources.map(([label, href], i) => ({ label, href, count: results[i].status === 'fulfilled' ? results[i].value : 0 }))
-}
-
+// ─── Offline sync status (queues: lib/offline/pending) ───────────────
 export function OfflineSyncWidget({ user, style, size = 'compact' }: WidgetProps & { user: AuthUser }) {
   const { data, error, isLoading, mutate } = useSWR(['offline-queues', user.id], () => loadQueues(user))
   useEffect(() => {
