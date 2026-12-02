@@ -5,7 +5,7 @@ import useSWR, { mutate as globalMutate } from 'swr'
 import { AlertCircle, Layers, Package, Plus, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/form'
-import { CountsStrip, FilterCard } from '@/components/ui/report-parts'
+import { CountsStrip, FilterCard, REPORT_CARD } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { GridTable } from '@/components/ui/grid-table'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -86,7 +86,9 @@ export function StockOverviewSection({ canStockIn, first }: { canStockIn: boolea
       />}
       actions={canStockIn && <Button onClick={() => setStockInOpen(true)}><Plus size={17} aria-hidden="true" /> Record stock-in</Button>}
     >
-      <FilterCard
+      {/* Filters, counts and the table: one card, like Child Profiling. */}
+      <div className={REPORT_CARD}>
+      <FilterCard flush
         refresh={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={isValidating} onClick={() => void mutate()} title="Refresh"><RefreshCw size={16} aria-hidden="true" className={isValidating ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>}
         below={<CountsStrip label="Stock counts" items={[
           { label: 'Stock lines', value: data ? counts.lines : '–' },
@@ -111,6 +113,7 @@ export function StockOverviewSection({ canStockIn, first }: { canStockIn: boolea
         <LoadError what="stock levels" error={error} retrying={isValidating} onRetry={() => void mutate()} />
       ) : (
         <GridTable
+          className="rounded-none border-0"
           caption="Stock levels"
           pageSize={5}
           rows={rows}
@@ -142,10 +145,12 @@ export function StockOverviewSection({ canStockIn, first }: { canStockIn: boolea
                   {Number(r.quantity_on_hand) > LOW_STOCK && (!exp || exp.tone === 'good') && !r.has_drift && <StatusBadge status="ok" tone="good" label="OK" />}
                 </span>
               },
-            },
+            },
+
           ]}
         />
       )}
+      </div>
 
       {open && (
         <Modal

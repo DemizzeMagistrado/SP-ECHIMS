@@ -5,7 +5,7 @@ import useSWR, { mutate as globalMutate } from 'swr'
 import { CloudOff, PackageMinus, Plus, RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/form'
-import { FilterCard } from '@/components/ui/report-parts'
+import { FilterCard, REPORT_CARD } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { GridTable, RowButton } from '@/components/ui/grid-table'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -79,7 +79,9 @@ export function UsageLogSection({ canLog, canTrace, onTrace, first }: { canLog: 
         </p>
       )}
 
-      <FilterCard
+      {/* Filters, counts and the table: one card, like Child Profiling. */}
+      <div className={REPORT_CARD}>
+      <FilterCard flush
         refresh={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={isValidating} onClick={() => void mutate()} title="Refresh"><RefreshCw size={16} aria-hidden="true" className={isValidating ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>}
       >
         <div className="relative">
@@ -99,6 +101,7 @@ export function UsageLogSection({ canLog, canTrace, onTrace, first }: { canLog: 
         <LoadError what="the usage log" error={error} retrying={isValidating} onRetry={() => void mutate()} />
       ) : (
         <GridTable
+          className="rounded-none border-0"
           caption="Usage and waste"
           pageSize={5}
           rows={rows}
@@ -119,6 +122,7 @@ export function UsageLogSection({ canLog, canTrace, onTrace, first }: { canLog: 
           ]}
         />
       )}
+      </div>
 
       <LogUsageModal open={open} onClose={() => setOpen(false)} onSaved={() => { void mutate(); setQueued(getQueuedUsageCount()); void globalMutate((key) => typeof key === 'string' && key.startsWith('/api/inventory/stock-overview')) }} />
     </InventorySection>

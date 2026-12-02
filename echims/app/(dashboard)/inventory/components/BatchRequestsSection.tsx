@@ -14,7 +14,7 @@ import { BatchRequestDecisionModal, type BatchRequestRow } from '@/components/va
 import { ResubmitStockRequestModal } from '@/components/inventory/resubmit-stock-request-modal'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/form'
-import { FilterCard } from '@/components/ui/report-parts'
+import { FilterCard, REPORT_CARD } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { GridTable } from '@/components/ui/grid-table'
 import { StatusBadge } from '@/components/ui/status-badge'
@@ -64,7 +64,9 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
     >
       <VaccinationSnapshotNotice savedAt={savedAt} readOnly={readOnly} />
 
-      <FilterCard
+      {/* Filters, counts and the table: one card, like Child Profiling. */}
+      <div className={REPORT_CARD}>
+      <FilterCard flush
         refresh={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={refreshing || readOnly} onClick={() => void mutate()} title="Refresh"><RefreshCw size={16} aria-hidden="true" className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>}
       >
         <div className="relative sm:col-span-2">
@@ -86,6 +88,7 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
         <LoadError what="batch requests" error={error} retrying={refreshing} onRetry={() => void mutate()} />
       ) : (
         <GridTable
+          className="rounded-none border-0"
           caption="Vaccine batch requests"
           pageSize={5}
           rows={rows}
@@ -114,6 +117,7 @@ export function BatchRequestsSection({ userId, canTrace, onTrace, first }: { use
           ]}
         />
       )}
+      </div>
 
       <BatchRequestModal open={createOpen && !readOnly} onClose={() => setCreateOpen(false)} onSaved={refresh} />
       <BatchRequestDecisionModal open={!!reviewing && !readOnly} onClose={() => setReviewing(null)} onDecided={refresh} request={reviewing} canDecide={canApprove} />

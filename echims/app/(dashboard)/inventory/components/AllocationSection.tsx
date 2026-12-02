@@ -5,7 +5,7 @@ import useSWR, { mutate as globalMutate } from 'swr'
 import { ArrowRight, Plus, RefreshCw, Search, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/form'
-import { CountsStrip, FilterCard } from '@/components/ui/report-parts'
+import { CountsStrip, FilterCard, REPORT_CARD } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { GridTable, RowButton } from '@/components/ui/grid-table'
 import { LoadError } from '@/components/ui/load-error'
@@ -64,7 +64,9 @@ export function AllocationSection({ canAllocate, canTrace, onTrace, first }: { c
       />}
       actions={canAllocate && <Button onClick={() => setOpen(true)}><Plus size={17} aria-hidden="true" /> New allocation</Button>}
     >
-      <FilterCard refresh={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={isValidating} onClick={() => void mutate()} title="Refresh"><RefreshCw size={16} aria-hidden="true" className={isValidating ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>}
+      {/* Filters, counts and the table: one card, like Child Profiling. */}
+      <div className={REPORT_CARD}>
+      <FilterCard flush refresh={<Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={isValidating} onClick={() => void mutate()} title="Refresh"><RefreshCw size={16} aria-hidden="true" className={isValidating ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>}
         below={data && <CountsStrip label="Allocation counts" items={[
           { label: 'Allocations', value: counts.allocations },
           { label: 'Barangays', value: counts.barangays },
@@ -83,6 +85,7 @@ export function AllocationSection({ canAllocate, canTrace, onTrace, first }: { c
         <LoadError what="allocations" error={error} retrying={isValidating} onRetry={() => void mutate()} />
       ) : (
         <GridTable
+          className="rounded-none border-0"
           caption="Allocations"
           pageSize={5}
           rows={rows}
@@ -102,6 +105,7 @@ export function AllocationSection({ canAllocate, canTrace, onTrace, first }: { c
           ]}
         />
       )}
+      </div>
 
       <AllocateStockModal open={open} onClose={() => setOpen(false)} onSaved={() => { void mutate(); void globalMutate((key) => typeof key === 'string' && key.startsWith('/api/inventory/stock-overview')) }} />
     </InventorySection>
