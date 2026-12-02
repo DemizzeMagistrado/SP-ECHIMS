@@ -211,7 +211,7 @@ function EvaluationMonitoring({
     { code: "INVENTORY", label: "Inventory" },
   ];
   return (
-    <section aria-labelledby="monitoring-title" className="space-y-4">
+    <section aria-labelledby="monitoring-title" className="mb-8 space-y-4 rounded-xl border border-[#D5E2EA] bg-white p-5">
       <SectionHeader
         title={<span id="monitoring-title">Evaluation monitoring</span>}
         subtitle="Latest recorded run for each hourly evaluator. Use Refresh to check for updates."
