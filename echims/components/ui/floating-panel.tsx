@@ -42,7 +42,7 @@ export function FloatingPanel({ anchor, open, onClose, children, minWidth = 0, m
 }) {
   const panel = useRef<HTMLDivElement>(null)
   // Hidden but already fixed and sized, so the first measurement matches the final layout.
-  const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden', position: 'fixed', top: 0, left: 0, width: fixedWidth })
+  const [style, setStyle] = useState<CSSProperties>({ visibility: 'hidden', opacity: 0, position: 'fixed', top: 0, left: 0, width: fixedWidth })
   const [sheet, setSheet] = useState(false)
   // Latest onClose, so the one-at-a-time hook below does not re-run on every render.
   const closeRef = useRef(onClose)
@@ -73,12 +73,13 @@ export function FloatingPanel({ anchor, open, onClose, children, minWidth = 0, m
       if (fit) {
         const h = Math.min(p.scrollHeight + 2, vh - MARGIN * 2) // +2: the panel border
         const top = a.bottom + 4 + h <= vh - MARGIN ? a.bottom + 4 : Math.max(MARGIN, vh - MARGIN - h)
-        setStyle({ position: 'fixed', left, width, top, maxHeight: h })
+        // Zoom from the edge nearest the trigger (not the centre), so it drops down instead of growing sideways.
+        setStyle({ position: 'fixed', left, width, top, maxHeight: h, transformOrigin: top < a.bottom ? 'bottom' : 'top' })
         return
       }
       const below = vh - a.bottom - MARGIN * 2
       const natural = Math.min(p.scrollHeight, maxHeight)
-      setStyle({ position: 'fixed', left, width, top: a.bottom + 4, maxHeight: Math.max(Math.min(natural, below), 120) })
+      setStyle({ position: 'fixed', left, width, top: a.bottom + 4, maxHeight: Math.max(Math.min(natural, below), 120), transformOrigin: 'top' })
     }
     place()
     // Content changes (search filtering, month switch) re-place without a render loop.
