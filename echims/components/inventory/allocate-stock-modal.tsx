@@ -53,6 +53,9 @@ function newRequestId(): string {
 
 type Props = { open: boolean; onClose: () => void; onSaved?: () => void }
 
+// In stock and not past expiry (expiry day itself is still usable; local date, not UTC).
+const isUsable = (b: Batch) => b.quantity_on_hand > 0 && b.expiry_date >= new Date().toLocaleDateString('en-CA')
+
 export function AllocateStockModal({ open, onClose, onSaved }: Props) {
   const invSWR = useSWR<{ inventories: InventoryRow[] }>(open ? '/api/inventory/stock-overview' : null, fetcher)
   const brgysSWR = useSWR<{ barangays: Barangay[] } | Barangay[]>(open ? '/api/barangays' : null, fetcher)
@@ -75,10 +78,10 @@ export function AllocateStockModal({ open, onClose, onSaved }: Props) {
   const inventories = invSWR.data?.inventories ?? []
   const barangays = Array.isArray(brgysSWR.data) ? brgysSWR.data : (brgysSWR.data?.barangays ?? [])
 
-  // Barangays that actually have stock (so you don't pick an empty source).
+  // Barangays that actually have usable stock (so you don't pick an empty source).
   const sourceBarangays = useMemo(() => {
     const ids = new Set<number>()
-    for (const inv of inventories) if ((inv.batches ?? []).some((b) => b.quantity_on_hand > 0)) ids.add(inv.barangay_id)
+    for (const inv of inventories) if ((inv.batches ?? []).some(isUsable)) ids.add(inv.barangay_id)
     return barangays.filter((b) => ids.has(b.barangay_id))
   }, [inventories, barangays])
 
@@ -90,7 +93,7 @@ export function AllocateStockModal({ open, onClose, onSaved }: Props) {
     for (const inv of inventories) {
       if (inv.barangay_id !== bid) continue
       for (const batch of inv.batches ?? []) {
-        if (batch.quantity_on_hand > 0) out.push({ inv, batch })
+        if (isUsable(batch)) out.push({ inv, batch })
       }
     }
     return out.sort((a, b) => a.batch.expiry_date.localeCompare(b.batch.expiry_date))

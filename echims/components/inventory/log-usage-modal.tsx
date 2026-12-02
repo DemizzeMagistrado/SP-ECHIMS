@@ -65,7 +65,8 @@ export function LogUsageModal({ open, onClose, onSaved }: Props) {
     const flat: Array<{ key: string; label: string; batch: Batch; inv: InventoryRow }> = []
     for (const row of inv) {
       for (const b of row.batches ?? []) {
-        if (b.quantity_on_hand <= 0) continue
+        // Skip empty and expired batches (expiry day itself is still usable; local date, not UTC).
+        if (b.quantity_on_hand <= 0 || b.expiry_date < new Date().toLocaleDateString('en-CA')) continue
         const item = one(row.item)
         const brgy = one(row.barangay)
         flat.push({

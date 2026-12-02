@@ -32,6 +32,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { REPORT_CARD } from '@/components/ui/report-parts'
 import { PageHeader } from '@/components/ui/page-header'
 import { GradientHeader, GradientDivider, HeaderActions, HeaderSlots } from '@/components/ui/gradient-header'
+import { InfoContent, InfoTip } from '@/components/ui/info-tip'
 import { LoadError } from '@/components/ui/load-error'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { DateInput, Input, Select, Textarea } from '@/components/ui/form'
@@ -249,6 +250,16 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
       <VaccinationSnapshotNotice savedAt={savedAt} readOnly={readOnly} />
       {/* Shown in the page's navy header, right of the title. */}
       <HeaderActions slot="records">
+          <InfoTip label="About this view" text="About this view" align="end" variant="gradient">
+            <InfoContent
+              title="Vaccination: Records"
+              description="Administered vaccines awaiting PHN review or already approved."
+              sections={[
+                { label: 'Values', value: 'Each row is one administered dose for a child, with the vaccine, date, batch, and current approval status.' },
+                { label: 'Tip', value: 'PHN reviews pending records. Returned records can be corrected and resubmitted.' },
+              ]}
+            />
+          </InfoTip>
           {canExport && (
             <Button variant="tonal" onClick={() => toast.info('CSV export is coming in a later update.')}>
               <Download size={16} aria-hidden="true" /> Export CSV
@@ -677,12 +688,24 @@ function ScheduleSection() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <FilterChips label="Show" value={chip} onChange={setChip} options={CHIPS.map((c) => ({ value: c, label: chipLabel[c], count: chipCount[c] }))} />
                 {/* Shown in the page's navy header, right of the title. */}
-                {!readOnly && <HeaderActions slot="schedule">
-                  <Link href="/alerts?tab=SMS_LOGS" className={buttonVariants({ variant: 'tonal' })}>
-                    <MessageSquare size={16} aria-hidden="true" /> SMS logs
-                  </Link>
-                  <BulkReminderButton rows={sms.data?.rows ?? []} data={sms.data} onSent={refreshAll} />
-                </HeaderActions>}
+                <HeaderActions slot="schedule">
+                  <InfoTip label="About this view" text="About this view" align="end" variant="gradient">
+                    <InfoContent
+                      title="Vaccination: Schedule"
+                      description="Upcoming, overdue, and completed vaccination schedules for children in your scope."
+                      sections={[
+                        { label: 'Values', value: 'Schedules are generated from the National Immunization Program (NIP). Overdue means the child missed the target window.' },
+                        { label: 'Tip', value: 'Guardians receive SMS reminders for upcoming and overdue doses when SMS is enabled.' },
+                      ]}
+                    />
+                  </InfoTip>
+                  {!readOnly && <>
+                    <Link href="/alerts?tab=SMS_LOGS" className={buttonVariants({ variant: 'tonal' })}>
+                      <MessageSquare size={16} aria-hidden="true" /> SMS logs
+                    </Link>
+                    <BulkReminderButton rows={sms.data?.rows ?? []} data={sms.data} onSent={refreshAll} />
+                  </>}
+                </HeaderActions>
               </div>
             }
             search={
