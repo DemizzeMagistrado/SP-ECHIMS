@@ -139,9 +139,9 @@ export function DataTable<T>({
         {rows.length === 0 ? (
           <EmptyState {...(empty ?? { title: 'Nothing to show yet' })} className={cn('flex-1 bg-white', empty?.className)} />
         ) : (<>
-          {/* Sticky header: the scroll box is capped in height so the header has something to stick to.
-              Fixed rows (5 per page) need no cap: the page scrolls, only narrow screens scroll sideways. */}
-          <div ref={fixedRows ? setScrollBox : undefined} className={cn('scroll-subtle bg-white', fixedRows ? 'overflow-x-auto overflow-y-hidden' : 'max-h-[70vh] overflow-auto', mobile === 'cards' && 'hidden sm:block')}>
+          {/* No height cap and no inner vertical scrollbar: the page scrolls and the table grows;
+              only narrow screens scroll sideways. */}
+          <div ref={fixedRows ? setScrollBox : undefined} className={cn('scroll-subtle bg-white', 'overflow-x-auto overflow-y-hidden', mobile === 'cards' && 'hidden sm:block')}>
             <table className={cn('w-full border-separate border-spacing-0 text-sm', fixed && 'table-fixed')} style={fixed && minWidth ? { minWidth } : undefined}>
               {caption && <caption className="sr-only">{caption}</caption>}
               {fixed && <colgroup>{columns.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}</colgroup>}

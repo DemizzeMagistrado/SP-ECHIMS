@@ -202,8 +202,11 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
   const canCreate = data?.can_create ?? false
   const canReview = !readOnly && (data?.can_review ?? false)
   const canExport = !readOnly && (data?.can_export ?? false)
-  // The Actions column only when this viewer has something to do: review, or correct a returned record.
-  const showActions = canReview || (!readOnly && rows.some((row) => row.status === 'NEEDS_CORRECTION' && one(row.recorder)?.user_id === user?.id))
+  // The trailing Actions column only when a row in view has something for this viewer: the PHN
+  // reviews a pending record; the recorder (or the PHN) corrects a returned one.
+  const reviewable = (row: RecordRow) => canReview && row.status === 'PENDING'
+  const correctable = (row: RecordRow) => !readOnly && row.status === 'NEEDS_CORRECTION' && (one(row.recorder)?.user_id === user?.id || canReview)
+  const showActions = rows.some((row) => reviewable(row) || correctable(row))
 
   function openReview(row: RecordRow, action: 'APPROVE' | 'RETURN') {
     setReviewing({ row, action }); setReviewRemarks(''); setRemarksError(null)
@@ -274,7 +277,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
           stableHeight
           // Fixed heights (3 lines per row; one phone card); cells below are clamped to fit.
           rowHeight={{ row: 88, card: 312 }}
-          minWidth={1120}
+          minWidth={showActions ? 1120 : 888}
           page={page}
           onPageChange={setPage}
           onRowClick={(row) => { const c = one(row.child); if (c) router.push(vaccinationProfileHref(c.child_id)) }}
@@ -350,27 +353,6 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
                 {needsCorrection(row.status) && row.review_remarks && <span title={row.review_remarks} className="max-w-full truncate text-xs text-muted-foreground">PHN: {row.review_remarks}</span>}
               </span>
             ) },
-            // Only for a PHN reviewer or a row this viewer must correct, so other rows stay compact.
-            ...(showActions ? [{
-              key: 'actions', header: <span className="sr-only">Actions</span>, width: '14.5rem',
-              cell: (row: RecordRow) => {
-                const reviewable = canReview && row.status === 'PENDING'
-                const correctable = !readOnly && row.status === 'NEEDS_CORRECTION' && (one(row.recorder)?.user_id === user?.id || canReview)
-                // One line in a fixed-width column (History lives in the Status cell).
-                return (
-                  <div className="flex flex-nowrap justify-end gap-2 sm:justify-start">
-                    {reviewable && <>
-                      <Button size="sm" onClick={() => openReview(row, 'APPROVE')}><CheckCircle2 size={14} aria-hidden="true" /> Approve</Button>
-                      <Button size="sm" variant="tonal" onClick={() => openReview(row, 'RETURN')} aria-label="Return for correction" title="Return for correction"><Undo2 size={14} aria-hidden="true" /></Button>
-                    </>}
-                    {/* The recorder (or the reviewer) fixes a returned record and sends it back. */}
-                    {correctable && (
-                      <CorrectRecordButton record={row} title={`${vaccineLabel(one(row.vaccine))} dose ${row.dose_number}${one(row.child) ? ` for ${fullName(one(row.child)!)}` : ''}`} onDone={revalidateAfterDose} />
-                    )}
-                  </div>
-                )
-              },
-            }] : []),
             {
               key: 'next', header: 'Next schedule', width: '10.5rem', sortValue: (row) => { const c = one(row.child); const n = c ? nextByChild.get(c.child_id) : undefined; return n ? doseDate(n) : null },
               cell: (row) => {
@@ -383,6 +365,25 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
                 return <div className="max-h-14 overflow-hidden"><NextDose date={doseDate(n)} vaccine={n.vaccine_type} dose={n.dose_number} missed={missed} provisional={n.provisional} href={vaccinationProfileHref(c.child_id, missed ? n.vaccine_code : null)} /></div>
               },
             },
+            // Trailing, only when some row has an action for this viewer (see showActions).
+            ...(showActions ? [{
+              key: 'actions', header: <span className="sr-only">Actions</span>, width: '14.5rem',
+              cell: (row: RecordRow) => {
+                // One line in a fixed-width column (History lives in the Status cell).
+                return (
+                  <div className="flex flex-nowrap justify-end gap-2 sm:justify-start">
+                    {reviewable(row) && <>
+                      <Button size="sm" onClick={() => openReview(row, 'APPROVE')}><CheckCircle2 size={14} aria-hidden="true" /> Approve</Button>
+                      <Button size="sm" variant="tonal" onClick={() => openReview(row, 'RETURN')} aria-label="Return for correction" title="Return for correction"><Undo2 size={14} aria-hidden="true" /></Button>
+                    </>}
+                    {/* The recorder (or the reviewer) fixes a returned record and sends it back. */}
+                    {correctable(row) && (
+                      <CorrectRecordButton record={row} title={`${vaccineLabel(one(row.vaccine))} dose ${row.dose_number}${one(row.child) ? ` for ${fullName(one(row.child)!)}` : ''}`} onDone={revalidateAfterDose} />
+                    )}
+                  </div>
+                )
+              },
+            }] : []),
           ]}
         />
       )}

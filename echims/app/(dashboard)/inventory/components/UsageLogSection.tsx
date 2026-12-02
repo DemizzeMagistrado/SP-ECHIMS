@@ -111,10 +111,11 @@ export function UsageLogSection({ canLog, canTrace, onTrace, first }: { canLog: 
             { key: 'type', header: 'Type', width: '10%', cell: (e) => <StatusBadge status={e.subtype} tone={e.subtype === 'WASTE' ? 'danger' : 'info'} label={e.subtype === 'WASTE' ? 'Waste' : 'Usage'} /> },
             { key: 'qty', header: 'Quantity', width: '10%', align: 'right', cell: (e) => <><span className="font-semibold text-[#0C1260]">{e.quantity.toLocaleString()}</span> <span className="text-xs text-[#8896B0]">{e.unit ?? ''}</span></> },
             { key: 'by', header: 'Recorded by · Remarks', width: '18%', cell: (e) => <><span className="block truncate">{e.recorded_by ?? '—'}</span>{e.remarks && <span className="block truncate text-xs text-[#8896B0]" title={e.remarks}>{e.remarks}</span>}</> },
-            {
+            // Trace batch (PHN, Administrator) only when a row has a batch to trace; otherwise no column.
+            ...(canTrace && rows.some((e) => e.batch_number) ? [{
               key: 'actions', header: 'Actions', width: '12%', sticky: true,
-              cell: (e) => canTrace && e.batch_number ? <RowButton onClick={() => onTrace(e.batch_number!)} aria-label={`Trace batch ${e.batch_number}`}>Trace batch</RowButton> : <span className="text-[#8896B0]">—</span>,
-            },
+              cell: (e: (typeof rows)[number]) => e.batch_number ? <RowButton onClick={() => onTrace(e.batch_number!)} aria-label={`Trace batch ${e.batch_number}`}>Trace batch</RowButton> : <span className="text-[#8896B0]">—</span>,
+            }] : []),
           ]}
         />
       )}

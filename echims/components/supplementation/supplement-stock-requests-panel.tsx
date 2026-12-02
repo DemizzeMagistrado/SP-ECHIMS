@@ -265,6 +265,8 @@ export function SupplementStockRequestsPanel({
     }
   }
   const shownRequests = (data?.requests ?? []).filter((r) => filter === "ALL" || r.status === filter);
+  // The Action column only when this viewer can act on a request in view (PHN: pending; requester: returned).
+  const canAct = (r: StockRequest) => Boolean(data && ((data.canReturn && r.status === "PENDING") || (r.status === "NEEDS_REVISION" && r.requested_by === data.currentUserId)));
   const { visible: pagedRequests, props: requestPager } = usePagination(shownRequests);
   const head = "px-4 py-3 text-left align-bottom text-[13px] font-semibold text-brand-navy whitespace-nowrap";
   const cell = "px-4 py-3.5 align-top";
@@ -347,7 +349,7 @@ export function SupplementStockRequestsPanel({
                       "Quantity",
                       "Status",
                       "Remarks / Review",
-                      "Action",
+                      ...(pagedRequests.some(canAct) ? ["Action"] : []),
                     ].map((h) => (
                       <th key={h} scope="col" className={cn(head, h === "Quantity" && "text-right")}>
                         {h}
@@ -358,7 +360,7 @@ export function SupplementStockRequestsPanel({
                 <tbody>
                   {shownRequests.length === 0 ? (
                     <tr>
-                      <td colSpan={7}><EmptyState icon={Package} title="No requests in this view" description="Try a different status filter." /></td>
+                      <td colSpan={6}><EmptyState icon={Package} title="No requests in this view" description="Try a different status filter." /></td>
                     </tr>
                   ) : (
                     pagedRequests.map((r, i) => (
@@ -392,7 +394,7 @@ export function SupplementStockRequestsPanel({
                             <span className="mt-1 block text-[#9C6B10]">{r.status === "NEEDS_REVISION" ? "To change" : "PHN note"}: {r.reason}</span>
                           )}
                         </td>
-                        <td className={cn(cell, "min-w-40")}>
+                        {pagedRequests.some(canAct) && <td className={cn(cell, "min-w-40")}>
                           {data.canReturn && r.status === "PENDING" ? (
                             <div className="grid gap-2">
                               <Button
@@ -432,7 +434,7 @@ export function SupplementStockRequestsPanel({
                           ) : (
                             <span className="text-brand-muted">—</span>
                           )}
-                        </td>
+                        </td>}
                       </tr>
                     ))
                   )}

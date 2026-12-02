@@ -94,10 +94,11 @@ export function AllocationSection({ canAllocate, canTrace, onTrace, first }: { c
             { key: 'route', header: 'From → To', width: '24%', cell: (m) => <span className="flex flex-wrap items-center gap-1.5"><span>{m.from ?? 'Another barangay'}</span><ArrowRight size={13} aria-hidden="true" className="text-[#8896B0]" /><span>{m.to ?? 'Another barangay'}</span></span> },
             { key: 'qty', header: 'Quantity', width: '11%', align: 'right', cell: (m) => <><span className="font-semibold text-[#0C1260]">{m.quantity.toLocaleString()}</span> <span className="text-xs text-[#8896B0]">{m.unit ?? ''}</span></> },
             { key: 'by', header: 'Recorded by', width: '14%', cell: (m) => <span className="block truncate">{m.recorded_by ?? '—'}</span> },
-            {
+            // Trace batch (PHN, Administrator) only when a row has a batch to trace; otherwise no column.
+            ...(canTrace && rows.some((m) => m.batch_number) ? [{
               key: 'actions', header: 'Actions', width: '14%', sticky: true,
-              cell: (m) => canTrace && m.batch_number ? <RowButton onClick={() => onTrace(m.batch_number!)} aria-label={`Trace batch ${m.batch_number}`}>Trace batch</RowButton> : <span className="text-[#8896B0]">—</span>,
-            },
+              cell: (m: (typeof rows)[number]) => m.batch_number ? <RowButton onClick={() => onTrace(m.batch_number!)} aria-label={`Trace batch ${m.batch_number}`}>Trace batch</RowButton> : <span className="text-[#8896B0]">—</span>,
+            }] : []),
           ]}
         />
       )}
