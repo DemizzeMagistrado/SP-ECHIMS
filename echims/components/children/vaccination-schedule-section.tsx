@@ -166,7 +166,7 @@ function VaccinationScheduleContent({ childId }: { childId: number }) {
         <p className={`flex flex-wrap items-center gap-2 text-sm font-semibold ${missed.length ? 'text-danger' : 'text-good'}`}>
           {missed.length ? <AlertCircle size={16} aria-hidden="true" /> : <CheckCircle2 size={16} aria-hidden="true" />}
           {missed.length
-            ? `${missed.length} missed dose${missed.length === 1 ? '' : 's'}${longest ? ` · longest: ${longest.vaccine_type} ${longest.dose_number}, ${longestDays} day${longestDays === 1 ? '' : 's'}` : ''}`
+            ? `${missed.length} missed dose${missed.length === 1 ? '' : 's'}${longest ? ` · worst overdue: ${longest.vaccine_type} ${longest.dose_number}, ${longestDays} day${longestDays === 1 ? '' : 's'}` : ''}`
             : 'No missed doses'}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">

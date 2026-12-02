@@ -879,6 +879,12 @@ export default function SupplementsPage() {
           product,
         )
       : null;
+  // The banner sits mid-modal; bring it into view when the child turns out ineligible.
+  const eligibilityRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (ageEligibility?.eligible === false)
+      eligibilityRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [ageEligibility?.eligible]);
 
   const productPanel =
     product && catalog ? (
@@ -903,6 +909,7 @@ export default function SupplementsPage() {
         </p>
         {ageEligibility && (
           <p
+            ref={eligibilityRef}
             role="status"
             className={`mt-2 rounded-lg p-3 text-sm ${ageEligibility.eligible === false ? "bg-red-50 text-red-800" : ageEligibility.eligible ? "bg-teal-50 text-teal-800" : "bg-amber-50 text-amber-800"}`}
           >

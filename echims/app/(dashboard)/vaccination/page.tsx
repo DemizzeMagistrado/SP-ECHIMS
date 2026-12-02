@@ -327,7 +327,7 @@ function RecordsSection({ onGoToSchedule }: { onGoToSchedule: () => void }) {
                 return c ? (
                   <span className="flex min-w-0 flex-col items-end sm:items-start">
                     <span title={fullName(c)} className="line-clamp-2 break-words font-semibold text-brand-navy">{fullName(c)}</span>
-                    <span className="max-w-full truncate text-xs text-muted-foreground">{c.child_code ?? `#${c.child_id}`}</span>
+                    <span className="max-w-full truncate text-xs text-muted-foreground">{c.child_code ?? ''}</span>
                   </span>
                 ) : <span className="text-muted-foreground">—</span>
               },
@@ -757,7 +757,7 @@ function ScheduleSection() {
                         <span className="min-w-0 flex-[1_1_12rem]">
                           {/* Plain text: the header toggles the card; "View" inside it is the only way to the profile. */}
                           <span className="font-semibold text-brand-navy">{c.child_name}</span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">{c.child_code ?? `#${c.child_id}`} · {c.barangay_name ?? '—'}{c.date_of_birth ? ` · Born ${formatYmd(c.date_of_birth)}` : ''}</span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">{c.child_code ? `${c.child_code} · ` : ''}{c.barangay_name ?? '—'}{c.date_of_birth ? ` · Born ${formatYmd(c.date_of_birth)}` : ''}</span>
                         </span>
                         {/* Status summary: the next dose (compact), a missed count only when more than one,
                             and the request only when it needs action. */}
