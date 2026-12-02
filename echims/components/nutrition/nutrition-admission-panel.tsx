@@ -315,7 +315,25 @@ export function NutritionAdmissionPanel({
           note="Shows at most the latest 500 entries in your scope."
         />}
       />
+      {!online && (
+        <p className="text-sm text-amber-800">
+          Reconnect to confirm care. Admission changes are not queued offline.
+        </p>
+      )}
+      {data && !data.canEdit && (
+        <p className="text-sm text-muted-foreground">
+          Viewing access. Assigned RHM/BNS confirm care details.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {/* Filters and the table: one card, like Child Profiling. */}
+      <div className={REPORT_CARD}>
       <FilterCard
+        flush
         refresh={
           <Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={loading || busy || !online} onClick={() => setReload((v) => v + 1)} title={online ? undefined : "Reconnect to refresh"}><RefreshCw size={16} aria-hidden="true" className={loading && Boolean(data) ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>
         }
@@ -339,25 +357,10 @@ export function NutritionAdmissionPanel({
           ))}
         </Select>
       </FilterCard>
-      {!online && (
-        <p className="text-sm text-amber-800">
-          Reconnect to confirm care. Admission changes are not queued offline.
-        </p>
-      )}
-      {data && !data.canEdit && (
-        <p className="text-sm text-muted-foreground">
-          Viewing access. Assigned RHM/BNS confirm care details.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
       {loading && !data ? (
         <Spinner showLabel label="Loading admission tracking…" className="w-full justify-center py-6 text-sm text-muted-foreground" />
       ) : (
-        <div className={REPORT_CARD}>
+        <div>
           <div ref={bindList} style={listStyle} className="scroll-subtle overflow-x-auto">
             <table className="data-grid data-grid--hover w-full text-sm text-brand-navy">
               <thead>
@@ -472,6 +475,7 @@ export function NutritionAdmissionPanel({
           <Pagination {...pager} label="Admission tracking pages" />
         </div>
       )}
+      </div>
       {selected && (
         <Modal
           open

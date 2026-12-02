@@ -1,6 +1,6 @@
 'use client'
 import { Select, DateInput, Input } from '@/components/ui/form'
-import { FilterCard, GuidanceCard, SectionHeader } from '@/components/ui/report-parts'
+import { FilterCard, GuidanceCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { TabBar } from '@/components/ui/module-tabs'
 import { useAuth } from '@/components/auth/auth-provider'
@@ -322,8 +322,11 @@ function ActivityWorkspace() {
       <TabPanel tabKey={activeTab} className="space-y-4">
         <SectionHeader title={section.title} subtitle={section.subtitle} about={section.about} />
 
+        {/* Requests: filters and table in one card, like Child Profiling. Calendar keeps its own cards. */}
+        <div className={activeTab === 'requests' ? REPORT_CARD : 'space-y-4'}>
         <FilterCard
           wide
+          flush={activeTab === 'requests'}
           refresh={<>
             <Button variant="secondary" size="icon" className="size-10" aria-label="Refresh" disabled={refreshing} onClick={() => void loadActivities()} title="Refresh"><RefreshCw size={16} aria-hidden="true" className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined} /></Button>
             {canRequest && (
@@ -370,6 +373,7 @@ function ActivityWorkspace() {
               : <ActivityRequestsTab activities={filteredActivities} empty={activities.length === 0} onOpen={setSelectedActivity} />}
           </div>
         )}
+        </div>
       </TabPanel>
 
       <GuidanceCard title="How activity requests and approvals work" icon={<Info size={16} aria-hidden="true" className="shrink-0 text-brand-blue" />}>

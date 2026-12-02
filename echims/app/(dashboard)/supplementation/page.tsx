@@ -1796,7 +1796,10 @@ export default function SupplementsPage() {
                 { value: "plans", label: <>Supply plans<span className="ml-1.5 rounded-full bg-brand-ice px-1.5 text-[11px] font-semibold tabular-nums text-brand-navy">{data?.plans.length ?? 0}</span></> },
               ]}
             />
+            {/* Filters, counts and the table: one card, like Child Profiling. */}
+            <div className={REPORT_CARD}>
             <FilterCard
+              flush
               refresh={
                 <>
                   {owner && canSendReminders && (
@@ -1838,14 +1841,13 @@ export default function SupplementsPage() {
                 </Select>
               )}
             </FilterCard>
-            </div>
 
             {/* Same fade as the module tabs when switching Entries / Supply plans. */}
             <TabPanel tabKey={recordView}>
             {loading && !data ? (
               <LogoLoader size="section" label="Loading supplementation data…" />
             ) : data && recordView === "entries" ? (
-              <section aria-label="Entries" className={REPORT_CARD}>
+              <section aria-label="Entries">
                 <div ref={trackViewWidth} className="scroll-subtle overflow-x-auto">
                   <table className="data-grid data-grid--hover w-full text-sm text-brand-navy">
                     <thead>
@@ -1922,7 +1924,7 @@ export default function SupplementsPage() {
                 <Pagination {...recordPager} label="Entry pages" />
               </section>
             ) : data ? (
-              <section aria-label="Supply plans" className={REPORT_CARD}>
+              <section aria-label="Supply plans">
                 <div ref={trackViewWidth} className="scroll-subtle overflow-x-auto">
                   <table className="data-grid data-grid--hover w-full text-sm text-brand-navy">
                     <thead>
@@ -1986,6 +1988,8 @@ export default function SupplementsPage() {
               </section>
             ) : null}
             </TabPanel>
+            </div>
+            </div>
           </>
         )}
 

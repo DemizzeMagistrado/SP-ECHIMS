@@ -667,8 +667,10 @@ function ScheduleSection() {
         <LogoLoader size="section" label="Loading the schedule…" />
       ) : doses.error && !doses.data ? (
         <LoadError what="the vaccination schedule" error={doses.error} onRetry={() => void doses.mutate()} />
-      ) : (<>
-        <fieldset disabled={readOnly} className={REPORT_CARD}>
+      ) : (
+        // Filters and the schedule list: one card, like Child Profiling.
+        <div className={REPORT_CARD}>
+        <fieldset disabled={readOnly} className="border-b border-brand-line">
           <FilterBar
             className="p-4"
             chips={
@@ -711,10 +713,10 @@ function ScheduleSection() {
               icon={chip === 'missed' ? CheckCircle2 : CalendarX}
               title={chip === 'missed' && !search.trim() ? 'No missed doses right now' : 'No children match these filters'}
               description={chip === 'missed' && !search.trim() ? 'Every child in scope is up to date on their vaccinations.' : 'Try another chip, name, Child ID, vaccine or date range.'}
-              className="rounded-2xl border border-dashed border-border bg-white"
+              className="bg-white"
             />
           ) : (
-            <div className={cn('overflow-hidden rounded-2xl border border-brand-line', !stableHeight && 'bg-white')}>
+            <div className={cn(!stableHeight && 'bg-white')}>
               <div ref={bindList} style={stableHeight ? { height: stableHeight } : listStyle} className={cn('scroll-mt-4', stableHeight > 0 && 'scroll-subtle overflow-y-auto overscroll-contain')}>
               <ul ref={bindStable} className="space-y-2.5 bg-white p-3">
                 {visible.map((c) => {
@@ -781,7 +783,8 @@ function ScheduleSection() {
             </div>
           )}
         </div>
-      </>)}
+        </div>
+      )}
 
       <Modal
         open={Boolean(reviewing) && !readOnly}

@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
-import { FilterCard, SectionHeader } from '@/components/ui/report-parts'
+import { FilterCard, REPORT_CARD, SectionHeader } from '@/components/ui/report-parts'
 import { InfoContent } from '@/components/ui/info-tip'
 import { GridTable, RowButton } from '@/components/ui/grid-table'
 import { offlineFetch as fetch } from '@/lib/offline/fetch'
@@ -620,8 +620,9 @@ function AlertsWorkspace() {
                 note="Counts cover every alert you can access; the chips and program filter the list."
               />}
             />
-            <FilterCard
-            >
+            {/* Filters, the alert list and its pager: one card, like Child Profiling. */}
+            <div className={REPORT_CARD}>
+            <FilterCard flush>
               <div className="flex items-center sm:col-span-2">
                 <FilterChips
                   label="Filter alerts"
@@ -644,11 +645,11 @@ function AlertsWorkspace() {
                 ))}
               </Select>
             </FilterCard>
-            <div key={`${filter}|${program}|${page}`} className="space-y-3 animate-in fade-in duration-150 motion-reduce:animate-none">
+            <div key={`${filter}|${program}|${page}`} className="space-y-3 p-3 animate-in fade-in duration-150 motion-reduce:animate-none">
               {loading ? (
                 <LogoLoader size="section" label="Loading alerts…" />
               ) : alerts.length === 0 ? (
-                <EmptyState icon={CheckCircle} title="No matching alerts" description="Try another filter or program." className="rounded-xl border border-[#D5E2EA] bg-white" />
+                <EmptyState icon={CheckCircle} title="No matching alerts" description="Try another filter or program." className="bg-white" />
               ) : (
                 alerts.map((alert) => {
                   const destination = alertDestination(alert);
@@ -724,8 +725,7 @@ function AlertsWorkspace() {
                 })
               )}
             </div>
-            <div className="overflow-hidden rounded-xl border border-[#D5E2EA] bg-white">
-              <Pagination {...alertPagerProps} label="Alert pages" className="border-t-0" />
+            <Pagination {...alertPagerProps} label="Alert pages" />
             </div>
           </section>
         </div>

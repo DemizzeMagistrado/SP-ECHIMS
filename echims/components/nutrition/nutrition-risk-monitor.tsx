@@ -51,7 +51,10 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
     {offline && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Offline: this is the last account-specific snapshot. Reconnect and refresh to verify current risks and assignments.</p>}
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}{monitoring && ' Showing the last available results; refresh successfully before treating them as current.'}</p>}
     {loading && !monitoring ? <Spinner showLabel label="Loading risk monitoring…" className="w-full justify-center py-6 text-sm text-muted-foreground" /> : !monitoring ? <p className="rounded-lg bg-muted p-4 text-sm">Risk monitoring data is unavailable. Refresh online after installing the updated API and SQL migration.</p> : <>
+      {/* Filters, counts and the table: one card, like Child Profiling. */}
+      <div className={REPORT_CARD}>
       <FilterCard
+        flush
         refresh={refresh}
         extra={<Checkbox label="Worsened only" checked={worsenedOnly} onChange={(event) => setWorsenedOnly(event.target.checked)} />}
         below={<CountsStrip label="Risk counts" items={[
@@ -66,7 +69,7 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
         <Select aria-label="Classification" value={classification} onChange={(event) => setClassification(event.target.value)}><option value="All">All classifications</option>{codes.map((code) => <option key={code} value={code}>{labelClassification(code)}</option>)}</Select>
         <Select aria-label="Priority" value={severity} onChange={(event) => setSeverity(event.target.value)}>{['All', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].map((value) => <option key={value} value={value}>{value === 'All' ? 'All priorities' : value}</option>)}</Select>
       </FilterCard>
-      <div className={REPORT_CARD}>
+      <div>
         <div ref={bindList} style={listStyle} className="scroll-subtle overflow-x-auto">
           <table className="data-grid data-grid--hover w-full text-sm text-brand-navy">
             <thead><tr>
@@ -114,6 +117,7 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
           </table>
         </div>
         <Pagination {...pager} label="Risk monitoring pages" />
+      </div>
       </div>
       {/* Same collapsed card as Follow-up guidance; text unchanged. */}
       <details className={cn(REPORT_CARD, 'group')}>

@@ -26,6 +26,7 @@ import { Input, Select } from '@/components/ui/form'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { AccordionCard, useSingleOpen } from '@/components/ui/accordion-card'
 import { HeaderActions } from '@/components/ui/gradient-header'
+import { REPORT_CARD } from '@/components/ui/report-parts'
 import { NoAccess } from '@/components/ui/no-access'
 
 /* ═════════════════════════ Shared helpers ═════════════════════════ */
@@ -169,8 +170,10 @@ export function CatalogSection() {
         <LoadError what="the vaccine catalog" error={error} onRetry={() => void mutate()} />
       ) : allRows.length === 0 ? (
         <EmptyState size="page" icon={Syringe} title="No vaccines in the catalog yet" description={isAdmin ? 'Use “Add new vaccine” to add your first DOH entry.' : 'An administrator has not added vaccines yet.'} className="min-h-64 rounded-2xl border border-dashed border-border bg-white" />
-      ) : (<>
-        <div className="space-y-3 rounded-2xl border border-border bg-white p-4">
+      ) : (
+        // Filters and the vaccine list: one card, like Child Profiling.
+        <div className={REPORT_CARD}>
+        <div className="space-y-3 border-b border-brand-line bg-white p-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={16} aria-hidden="true" />
@@ -189,9 +192,9 @@ export function CatalogSection() {
 
         <div key={`${q}|${activeFilter}`} className="animate-in fade-in duration-150 motion-reduce:animate-none">
           {rows.length === 0 ? (
-            <EmptyState icon={Syringe} title="No vaccines match these filters" description="Try another name, code or status." className="rounded-2xl border border-dashed border-border" />
+            <EmptyState icon={Syringe} title="No vaccines match these filters" description="Try another name, code or status." className="bg-white" />
           ) : (
-            <ul className="space-y-2.5">
+            <ul className="space-y-2.5 p-3">
               {rows.map((v) => {
                 const item = one(v.item)
                 const active = item?.status === 'ACTIVE'
@@ -242,7 +245,8 @@ export function CatalogSection() {
             </ul>
           )}
         </div>
-      </>)}
+        </div>
+      )}
 
       <VaccineFormModal
         open={modalOpen && !readOnly}

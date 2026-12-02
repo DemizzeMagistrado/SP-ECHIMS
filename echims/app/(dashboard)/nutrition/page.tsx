@@ -564,6 +564,7 @@ function SummaryReport({
   onList,
   canPrint,
   views,
+  filters,
 }: {
   records: Assessment[];
   classificationLists: ClassificationLists;
@@ -573,6 +574,8 @@ function SummaryReport({
   canPrint: boolean;
   /** Overview / List UW … List SW segmented control. */
   views: ReactNode;
+  /** Period filters, shown inside the card under its header. */
+  filters?: ReactNode;
 }) {
   const eligible = records.filter(eligibleForReport);
   const underTwo = inAgeBand(eligible, 0, 23);
@@ -668,6 +671,8 @@ function SummaryReport({
             </Button>
           )}
         />
+        {/* -mb-px: the strip's top border replaces the filters' bottom divider. */}
+        {filters && <div className="-mb-px">{filters}</div>}
         {/* Valid totals: one strip, 1px between cells. */}
         <div className="grid grid-cols-1 gap-px border-y border-brand-line bg-brand-line sm:grid-cols-3">
           {(["weight_for_age", "height_for_age", "weight_for_height"] as IndicatorField[]).map((field) => {
@@ -834,6 +839,7 @@ function ClassificationList({
   onScores,
   canPrint,
   views,
+  filters,
 }: {
   items: Assessment[];
   code: ListCode;
@@ -842,6 +848,7 @@ function ClassificationList({
   onScores: (item: Assessment) => void;
   canPrint: boolean;
   views: ReactNode;
+  filters?: ReactNode;
 }) {
   const definition = listDefinitions[code];
   const heightIndicator = definition.field === "height_for_age";
@@ -860,6 +867,8 @@ function ClassificationList({
           </Button>
         )}
       />
+      {/* -mb-px: the table's top border replaces the filters' bottom divider. */}
+      {filters && <div className="-mb-px">{filters}</div>}
       <div className="scroll-subtle overflow-x-auto border-t border-brand-line">
         <table className="data-grid data-grid--hover w-full text-sm text-brand-navy">
           <thead>
@@ -2127,9 +2136,6 @@ export default function NutritionPage() {
           refresh={refreshButton}
         />
       )}
-      {tab === "Summary" && (
-        <FilterCard refresh={refreshButton}>{periodFields}</FilterCard>
-      )}
       {/* Overview <-> List UW … List SW: same height-holding fade as the module tabs. */}
       {tab === "Summary" && (
       <TabPanel tabKey={reportView} className="space-y-5">
@@ -2146,6 +2152,7 @@ export default function NutritionPage() {
           onList={setReportView}
           canPrint={canExport}
           views={summaryViews}
+          filters={<FilterCard flush refresh={refreshButton}>{periodFields}</FilterCard>}
         />
       )}
       {reportView !== "Summary" &&
@@ -2164,6 +2171,7 @@ export default function NutritionPage() {
             onScores={setSelected}
             canPrint={canExport}
             views={summaryViews}
+            filters={<FilterCard flush refresh={refreshButton}>{periodFields}</FilterCard>}
           />
         )}
       </TabPanel>

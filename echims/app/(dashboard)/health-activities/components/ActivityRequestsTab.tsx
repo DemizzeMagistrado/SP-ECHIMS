@@ -14,6 +14,8 @@ export function ActivityRequestsTab({ activities, empty, onOpen }: {
 }) {
   return (
     <GridTable
+      // Sits inside the page's filter card: no border or radius of its own.
+      className="rounded-none border-0"
       caption="Activity requests"
       rows={activities}
       rowKey={(a) => a.schedule_id}
