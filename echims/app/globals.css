@@ -608,3 +608,26 @@ html[data-navigating] .page-gate { opacity: 0; transition: opacity 120ms var(--e
   .data-grid > tfoot > tr > * { border-top: 2px solid var(--total-line); }
   .data-grid > tfoot > tr > :not(:first-child) { border-left-color: var(--total-line); }
 }
+
+/* Every app table (.fit-table: GridTable, DataTable; .data-grid: page tables) at 1024px and up:
+   no sideways scroll. The table is the card's width and lays out automatically: badges, buttons,
+   numbers and dates keep their natural one-line width, and text columns (names, items, barangays,
+   remarks) take what is left and end in "…" (components/ui/truncation-titles adds the tooltip).
+   Rows stay one line per block, so rows never grow. Below 1024px tables scroll sideways as before
+   (GridTable / DataTable keep their minimum width). Empty-state and detail rows (colspan) wrap. */
+@media screen and (min-width: 1024px) {
+  :is(.fit-table, .data-grid) { table-layout: auto !important; min-width: 0 !important; width: 100%; }
+  :is(.fit-table, .data-grid) > tbody > tr > td:not([colspan]) { white-space: nowrap; }
+  :is(.fit-table, .data-grid) > tbody > tr > td:not([colspan]):not(:has(.rounded-full, button, input, select, [role="button"])):not(.text-right, .tabular-nums, .whitespace-nowrap) {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :is(.fit-table, .data-grid) > tbody > tr > td:not([colspan]):not(:has(.rounded-full, button, input, select, [role="button"])):not(.text-right, .tabular-nums, .whitespace-nowrap) > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Badges never shrink or wrap inside their cell. */
+  :is(.fit-table, .data-grid) > tbody > tr > td .rounded-full { flex-shrink: 0; white-space: nowrap; }
+}

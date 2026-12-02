@@ -125,7 +125,7 @@ export function GuardianHistorySection({
         )}
         {records.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
+            <table className="fit-table w-full min-w-[36rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-brand-line text-xs uppercase tracking-wide text-brand-muted">
                   <th scope="col" className="px-3 py-3 font-semibold">Date</th>

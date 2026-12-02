@@ -436,7 +436,7 @@ export function MasterlistUploadPanel() {
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="fit-table w-full text-xs">
                 <thead>
                   <tr className="border-b border-border text-left uppercase tracking-wide text-muted-foreground">
                     <th className="py-2 pr-3">#</th>

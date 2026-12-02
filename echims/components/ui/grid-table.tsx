@@ -49,7 +49,7 @@ export function GridTable<T>({ rows, columns, rowKey, onRowClick, rowAction, row
     <section aria-label={caption} className={cn('overflow-hidden rounded-xl border border-[#D5E2EA] bg-white', className)}>
       {title && <h3 className="flex items-center gap-2 border-b border-[#D5E2EA] px-4 py-2.5 text-sm font-semibold text-[#0C1260]">{title}</h3>}
       <div className="scroll-subtle overflow-x-auto">
-        <table className={cn('w-full border-collapse text-sm', fixed && 'table-fixed')} style={{ minWidth }}>
+        <table className={cn('fit-table w-full border-collapse text-sm', fixed && 'table-fixed')} style={{ minWidth }}>
           {caption && <caption className="sr-only">{caption}</caption>}
           {fixed && <colgroup>{columns.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}</colgroup>}
           <thead>

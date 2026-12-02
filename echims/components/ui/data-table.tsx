@@ -143,7 +143,7 @@ export function DataTable<T>({
           {/* No height cap and no inner vertical scrollbar: the page scrolls and the table grows;
               only narrow screens scroll sideways. */}
           <div ref={fixedRows ? setScrollBox : undefined} className={cn('scroll-subtle bg-white', 'overflow-x-auto overflow-y-hidden', mobile === 'cards' && 'hidden sm:block')}>
-            <table className={cn('w-full border-separate border-spacing-0 text-sm', fixed && 'table-fixed')} style={fixed && minWidth ? { minWidth } : undefined}>
+            <table className={cn('fit-table w-full border-separate border-spacing-0 text-sm', fixed && 'table-fixed')} style={fixed && minWidth ? { minWidth } : undefined}>
               {caption && <caption className="sr-only">{caption}</caption>}
               {fixed && <colgroup>{columns.map((c) => <col key={c.key} style={c.width ? { width: c.width } : undefined} />)}</colgroup>}
               <thead>

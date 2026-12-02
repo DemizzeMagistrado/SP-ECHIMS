@@ -282,7 +282,7 @@ export function ImmunizationHistorySection({ childId, childName }: { childId: nu
                       </>}
                     >
                             {/* Desktop: compact table */}
-                            <table className="hidden w-full text-left text-sm sm:table">
+                            <table className="fit-table hidden w-full text-left text-sm sm:table">
                               <thead>
                                 <tr className="text-[11px] uppercase tracking-wide text-brand-muted">
                                   <th className="pb-2 pr-3 font-medium">Dose</th>
