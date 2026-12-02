@@ -1,11 +1,14 @@
 'use client'
 
-// Small ⓘ button with a short explanation. Opens on mouse hover and keyboard focus, toggles on
-// tap (touch screens), closes on Esc, blur or a tap elsewhere.
+// Small ⓘ button (or "About this view") with a short explanation. Click, Enter or Space opens it;
+// it stays open until the button is pressed again, Escape, or a click outside. No hover or focus
+// opening (that made it flicker). On open, focus moves into the panel; on close it returns to
+// the button.
 //   <InfoTip label="About Child ID">A unique ID the system gives every registered child…</InfoTip>
-// The bubble is rendered in a portal on <body>, so table headers (uppercase, nowrap, overflow)
+// The panel is rendered in a portal on <body>, so table headers (uppercase, nowrap, overflow)
 // never clip or restyle it: fixed 320px width (max 100vw − 32px), normal wrapping, below the
-// icon or above when there is no room, shifted to stay on screen, with an arrow at the icon.
+// button or above when there is no room (never over the button), shifted to stay on screen, with
+// an arrow at the button; a long panel scrolls inside the visible space.
 // Content follows the system format (INV-REV01): use <InfoContent> (bold title, one-line
 // description, FORMAT / EXAMPLE / VALUES / TIP sections, optional bullets and a footer note).
 
@@ -16,38 +19,36 @@ import { cn } from '@/lib/utils'
 
 const WIDTH = 320
 const MARGIN = 16
+const GAP = 10
 
 export function InfoTip({ label, children, className, align = 'start', text }: {
   /** Accessible name of the button, e.g. "About Child ID". */
   label: string
   children: ReactNode
   className?: string
-  /** Preferred side: the bubble starts at the icon (start) or ends at it (end); it still shifts to fit. */
+  /** Preferred side: the panel starts at the button (start) or ends at it (end); it still shifts to fit. */
   align?: 'start' | 'end'
   /** Visible text after the icon, e.g. "About this view" (link colour, 13px semibold). It is then the button's name. */
   text?: string
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
-  const box = useRef<HTMLSpanElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const bubble = useRef<HTMLSpanElement>(null)
-  const [pos, setPos] = useState<{ style: CSSProperties; arrowLeft: number; up: boolean } | null>(null)
-  // A tap fires focus then click; a click right after an open must not close it again.
-  const openedAt = useRef(0)
-  // Hover close waits briefly, so moving from the icon onto the bubble (a portal) does not flicker it.
-  const closeTimer = useRef<number | undefined>(undefined)
-  const cancelClose = () => window.clearTimeout(closeTimer.current)
-  const show = () => { cancelClose(); if (!open) openedAt.current = Date.now(); setOpen(true) }
-  const hide = () => { cancelClose(); setOpen(false); setPos(null) }
-  const hideSoon = () => { cancelClose(); closeTimer.current = window.setTimeout(hide, 120) }
-  useEffect(() => cancelClose, [])
+  const panel = useRef<HTMLSpanElement>(null)
+  const [pos, setPos] = useState<{ style: CSSProperties; arrow: CSSProperties; up: boolean } | null>(null)
 
+  const close = (returnFocus: boolean) => {
+    setOpen(false)
+    setPos(null)
+    if (returnFocus) button.current?.focus({ preventScroll: true })
+  }
+
+  // Outside click closes (the button and the panel are inside).
   useEffect(() => {
     if (!open) return
     const outside = (e: PointerEvent) => {
       const t = e.target as Node
-      if (!box.current?.contains(t) && !bubble.current?.contains(t)) { window.clearTimeout(closeTimer.current); setOpen(false); setPos(null) }
+      if (!button.current?.contains(t) && !panel.current?.contains(t)) { setOpen(false); setPos(null) }
     }
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
@@ -57,18 +58,22 @@ export function InfoTip({ label, children, className, align = 'start', text }: {
     if (!open) return
     const place = () => {
       const b = button.current?.getBoundingClientRect()
-      const el = bubble.current
+      const el = panel.current
       if (!b || !el) return
       const vw = window.innerWidth, vh = window.innerHeight
       const width = Math.min(WIDTH, vw - MARGIN * 2)
       const center = b.left + b.width / 2
       const preferred = align === 'end' ? b.right + 12 - width : b.left - 12
       const left = Math.min(Math.max(preferred, MARGIN), vw - width - MARGIN)
-      const h = el.offsetHeight
-      const up = b.bottom + 10 + h > vh - 8 && b.top - 10 - h > 8
+      const h = el.scrollHeight
+      const below = vh - b.bottom - GAP - 8, above = b.top - GAP - 8
+      // Below when it fits (or has the most room); above only when it fits there and not below.
+      const up = h > below && h <= above
+      const maxHeight = Math.max(120, up ? above : below)
       setPos({
-        style: { position: 'fixed', left, width, ...(up ? { top: b.top - 10 - h } : { top: b.bottom + 10 }) },
-        arrowLeft: Math.min(Math.max(center - left, 14), width - 14),
+        style: { position: 'fixed', left, width, maxHeight, ...(up ? { top: b.top - GAP - Math.min(h, maxHeight) } : { top: b.bottom + GAP }) },
+        // The arrow sits outside the scrolling panel, on the button's side of the gap.
+        arrow: { position: 'fixed', zIndex: 91, left: left + Math.min(Math.max(center - left, 14), width - 14), top: up ? b.top - GAP - 6 : b.bottom + GAP - 5 },
         up,
       })
     }
@@ -78,20 +83,21 @@ export function InfoTip({ label, children, className, align = 'start', text }: {
     return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true) }
   }, [open, align])
 
+  // Focus moves into the panel once it is placed.
+  useEffect(() => {
+    if (open && pos) panel.current?.focus({ preventScroll: true })
+  }, [open, pos])
+
   return (
-    <span ref={box} className={cn('relative inline-flex align-middle normal-case tracking-normal', className)}
-      onPointerEnter={(e) => { if (e.pointerType === 'mouse') show() }}
-      onPointerLeave={(e) => { if (e.pointerType === 'mouse') hideSoon() }}>
+    <span className={cn('relative inline-flex align-middle normal-case tracking-normal', className)}>
       <button
         ref={button}
         type="button"
         aria-label={text ? undefined : label}
         aria-expanded={open}
-        aria-describedby={open ? id : undefined}
-        onClick={(e) => { e.stopPropagation(); if (open && Date.now() - openedAt.current < 400) return; if (open) hide(); else show() }}
-        onFocus={show}
-        onBlur={hide}
-        onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); hide() } }}
+        aria-controls={open ? id : undefined}
+        onClick={(e) => { e.stopPropagation(); if (open) close(false); else setOpen(true) }}
+        onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); close(true) } }}
         className={text
           ? 'inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded text-[13px] font-semibold text-link outline-none hover:underline focus-visible:outline-3 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-link'
           : 'inline-flex size-5 items-center justify-center rounded-full text-brand-muted hover:text-brand-navy focus-visible:outline-2 focus-visible:outline-ring'}
@@ -99,27 +105,26 @@ export function InfoTip({ label, children, className, align = 'start', text }: {
         <Info size={14} aria-hidden="true" />
         {text}
       </button>
-      {open && typeof document !== 'undefined' && createPortal(
+      {open && typeof document !== 'undefined' && createPortal(<>
         <span
-          ref={bubble}
+          ref={panel}
           id={id}
-          role="tooltip"
+          role="dialog"
+          aria-label={label}
+          tabIndex={-1}
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(true) } }}
           style={pos?.style ?? { position: 'fixed', left: 0, top: 0, width: Math.min(WIDTH, window.innerWidth - MARGIN * 2), visibility: 'hidden' }}
-          onPointerEnter={(e) => { if (e.pointerType === 'mouse') cancelClose() }}
-          onPointerLeave={(e) => { if (e.pointerType === 'mouse') hideSoon() }}
           className={cn(
-            'z-[90] block whitespace-normal break-words rounded-xl border border-[#D5E2EA] bg-white p-4 text-left text-[13px] font-normal normal-case leading-[1.5] tracking-normal text-[#1E2A55] shadow-[0_4px_16px_rgba(12,18,96,0.12)] [overflow-wrap:anywhere]',
-            // Soft entrance: fade with a 4px drift from the icon's side; none with reduced motion.
+            'z-[90] block overflow-y-auto overscroll-contain whitespace-normal break-words rounded-xl border border-[#D5E2EA] bg-white p-4 text-left text-[13px] font-normal normal-case leading-[1.5] tracking-normal text-[#1E2A55] shadow-[0_4px_16px_rgba(12,18,96,0.12)] outline-none [overflow-wrap:anywhere]',
+            // Soft entrance: fade with a 4px drift from the button's side; none with reduced motion.
             'animate-in fade-in duration-150 ease-out motion-reduce:animate-none',
             pos?.up ? 'slide-in-from-bottom-1' : 'slide-in-from-top-1',
           )}
         >
-          {pos && (
-            <span aria-hidden="true" style={{ left: pos.arrowLeft }}
-              className={cn('absolute size-2.5 -translate-x-1/2 rotate-45 border-[#D5E2EA] bg-white', pos.up ? '-bottom-[6px] border-b border-r' : '-top-[6px] border-l border-t')} />
-          )}
           {children}
-        </span>,
+        </span>
+        {pos && <span aria-hidden="true" style={pos.arrow} className={cn('pointer-events-none size-2.5 -translate-x-1/2 rotate-45 border-[#D5E2EA] bg-white', pos.up ? 'border-b border-r' : 'border-l border-t')} />}
+      </>,
         document.body,
       )}
     </span>
