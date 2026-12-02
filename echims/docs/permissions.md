@@ -28,7 +28,7 @@ V view · C create · E edit · A approve / review / decide · X export · R req
 | User Management (accounts, barangay assignment) | — | — | — | — |
 | Child Profiling (children, guardians, households) | V C E X | V C E A | V C E | V |
 | Geospatial (Map) | V X | V | V | V |
-| Masterlist Upload | V C E | V C E (assigned barangays) | — | — |
+| Masterlist Upload | V C E | V C E (assigned barangays) | V C E (assigned barangays) | — |
 | Vaccination (records) | V E A X — **no create** | V C E | V C E (own unapproved, RLS) | — |
 | Vaccination Schedule (due list, requests, SMS reminders) | V A X | V R | V R | — |
 | NIP Catalog / Vaccines tab | V (+ companion medicines, batch format) | V | V | — |
@@ -54,7 +54,7 @@ assignment. Settings has Profile (with the workplace), Notifications and Securit
 | 1 | Two matrices: `echims-data.ts` (UI) and `lib/auth/permissions.ts` (auth layer) listed permissions separately; e.g. permissions.ts still gave PHN `vaccination.create`. | `permissions.ts` now derives every permission from the one matrix; PHN has no `vaccination.create`. |
 | 2 | `canAccess` existed but was never used: any page opened by URL regardless of role. | `RouteGate` in the dashboard layout shows "Not available for your role"; `canAccess` resolves the specific module (e.g. `/inventory/batch-requests` → Vaccine Batch Requests, `/masterlist-upload` → Masterlist Upload). |
 | 3 | Sidebar list (`roleModules`) was maintained by hand and disagreed with the matrix (PHN had Health Activities in the sidebar but nothing in the matrix; BHW had Inventory in the matrix but not the sidebar). | `roleModules` is derived. Health Activities added for PHN (view, review). |
-| 4 | Masterlist Import tab shown to BHW and BNS (API refused them); RHM given access by migration 05. | PHN / Admin only (migration 09); RHM restored for its assigned barangays on 2026-12-02 (security_corrections). BHW / BNS never. |
+| 4 | Masterlist Import tab shown to BHW and BNS (API refused them); RHM given access by migration 05. | PHN / Admin only (migration 09); RHM restored for its assigned barangays on 2026-12-02 (security_corrections); BHW the same on 2026-12-02 (bhw_masterlist). BNS never. |
 | 5 | RHM had no Inventory module; `/inventory/batch-requests` was routed through Vaccination. | RHM: Inventory view + request, usage log; tabs Stock Overview, Usage Log, Replenishment, Batch Requests. Allocation and Batch Trace tabs hidden. Batch Requests mapped to its own permission; the extra "Batch requests" shortcut on Vaccination › Records removed. |
 | 6 | BHW / BNS had Inventory view in the matrix and the inventory APIs answered any signed-in role. | BHW / BNS removed; `/api/inventory` and `/api/inventory/stock-overview` return 403 without Inventory view. |
 | 7 | RLS let a PHN insert vaccination records (FOR ALL policy) though the APIs refuse. | Migration 12 splits the PHN policy into select / update / delete. |
@@ -81,7 +81,7 @@ assignment. Settings has Profile (with the workplace), Notifications and Securit
 - **User Stories 4.3.9:** add "As a BHW, I want to record a child's supplementation (with an
   eligibility check) so that doses given during home visits are captured."
 - Also reflect: PHN does not record vaccinations; RHM has Inventory (view assigned barangays, log
-  usage, request stock / batches); masterlist upload is PHN / Administrator, and the RHM for its assigned barangays.
+  usage, request stock / batches); masterlist upload is PHN / Administrator, and the RHM and BHW for their assigned barangays.
 
 ## RBAC audit decisions (2026-12-01)
 
@@ -113,7 +113,7 @@ Applied: `inventory_rhu_scoped_policies` (H1/H2), `guardian_scoped_policies` (H3
 |---|---|
 | Inventory / stock ledger | PHN: own RHU only. Ledger writes only through the functions (RHM `inv_log_usage`, PHN receive/allocate/decide). |
 | Guardians | Visible when one of the guardian's children is in the user's scope. BNS does not create guardians (L6). |
-| Masterlist | Administrator, PHN, RHM (assigned barangays only). Not BHW / BNS. |
+| Masterlist | Administrator, PHN, RHM and BHW (assigned barangays only; `bhw_masterlist`, live 20261202123410). Not BNS. |
 | Stock requests | No direct inserts; RHM requests through `inv_request_vaccine_batch`, `inv_create_replenishment`, `request_supplement_stock`; PHN reads and decides in its RHU. |
 | SMS log | RHM, BHW (assigned barangays), PHN, Administrator. Not BNS. Sending: RHM and BHW only. |
 | Vaccine audit log, alert rules | Administrator only; everyone gets the active inventory thresholds through `inventory_alert_thresholds()`. |

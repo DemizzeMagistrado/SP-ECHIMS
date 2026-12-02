@@ -17,10 +17,10 @@ assert.ok(roleModules[BHW].includes('Supplementation'), 'BHW sees Supplementatio
 assert.ok(roleModules[PHN].includes('Health Activities'))
 for (const r of [PHN, RHM, BHW, BNS] as const) assert.ok(!roleModules[r].includes('User Management'))
 
-// Masterlist: PHN, Admin and RHM (assigned barangays, enforced in the database); never BHW / BNS
+// Masterlist: PHN, Admin, RHM and BHW (RHM / BHW: assigned barangays, enforced in the database); never BNS
 // (The upload is a popup in Children now; the role rule is the 'Masterlist Upload' permission.)
-for (const r of [PHN, 'Administrator', RHM] as const) assert.ok(canPerform(r, 'Masterlist Upload', 'create'), `${r} masterlist`)
-for (const r of [BHW, BNS] as const) assert.ok(!canPerform(r, 'Masterlist Upload', 'view'), `${r} masterlist`)
+for (const r of [PHN, 'Administrator', RHM, BHW] as const) assert.ok(canPerform(r, 'Masterlist Upload', 'create'), `${r} masterlist`)
+assert.ok(!canPerform(BNS, 'Masterlist Upload', 'view'), 'BNS masterlist')
 
 // Administrator: views every sidebar module, but records, registers, reviews and decides nothing
 assert.ok(['Dashboard', 'Health Activities', 'Child Profiling', 'Vaccination', 'Nutritional Assessment', 'Supplementation', 'Inventory', 'Alerts', 'Reports', 'Settings'].every((m) => roleModules.Administrator.includes(m)))

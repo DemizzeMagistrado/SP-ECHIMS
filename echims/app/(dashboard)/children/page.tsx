@@ -322,7 +322,7 @@ export default function ChildHealthPage() {
         </TabPanel>
       )}
 
-      {/* Same rule as the old page's guard: 'Masterlist Upload' view (PHN, Administrator). */}
+      {/* 'Masterlist Upload' view: Administrator, PHN, RHM and BHW (the last two: assigned barangays only). */}
       {masterlistOpen && canUploadMasterlist && (
         <Modal
           open

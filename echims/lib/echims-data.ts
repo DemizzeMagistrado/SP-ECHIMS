@@ -158,6 +158,7 @@ const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> =
   },
   'Barangay Health Worker': {
     Dashboard: ['view'],
+    'Masterlist Upload': ['view', 'create', 'edit'],          // assigned barangays only (mlu_in_scope)
     'Child Profiling': ['view', 'create', 'edit'],
     Geospatial: ['view'],
     Vaccination: ['view', 'create', 'edit'],                    // record; edit own unapproved (RLS)
