@@ -270,7 +270,9 @@ function RecordEntryMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[260px] overflow-hidden rounded-xl border border-brand-line/50 bg-white py-1 shadow-lg"
+          // Frosted glass like the trigger. The navy tint keeps white text readable where the menu
+          // hangs below the navy header over the light page.
+          className="absolute right-0 top-full z-50 mt-1 min-w-[240px] rounded-xl border border-white/20 bg-[#07075F]/85 p-1.5 shadow-lg shadow-black/20 backdrop-blur-xl"
         >
           {secondary.map((item) => (
             <button
@@ -278,9 +280,9 @@ function RecordEntryMenu({
               type="button"
               role="menuitem"
               onClick={() => { setOpen(false); item.onClick(); }}
-              className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold text-brand-navy transition-colors hover:bg-brand-ice focus-visible:bg-brand-ice focus-visible:outline-none active:bg-brand-ice/80"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-white transition-colors hover:bg-white/20 focus-visible:bg-white/20 focus-visible:outline-none"
             >
-              <Plus size={16} aria-hidden="true" className="text-brand-blue" /> {item.label}
+              <Plus size={15} aria-hidden="true" className="text-white/70" /> {item.label}
             </button>
           ))}
         </div>
