@@ -11,7 +11,9 @@ self.addEventListener('install', event => {
    while (cursor < assets.length) {
     const asset = assets[cursor++];
     const response = await fetch(asset.url, {cache: 'reload'});
-    if (!response.ok || response.redirected) throw new Error(`Offline preparation failed: ${asset.url} (HTTP ${response.status})`);
+    // A missing chunk can come back as an HTML page with HTTP 200; never cache that under a script or style URL.
+    const html = (response.headers.get('content-type') || '').includes('text/html') && /\.(js|css|woff2?|png|svg|ico|json|webmanifest)$/.test(new URL(asset.url, self.location.origin).pathname);
+    if (!response.ok || response.redirected || html) throw new Error(`Offline preparation failed: ${asset.url} (HTTP ${response.status}${html ? ', HTML instead of the asset' : ''})`);
     await cache.put(asset.url, response);
    }
   }));
