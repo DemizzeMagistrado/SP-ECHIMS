@@ -895,7 +895,7 @@ function AlertsWorkspace() {
                     </div>
                   )}
                 </dl>
-                <p className="mt-4 text-sm text-muted-foreground">
+                <p className="mt-4 text-sm text-brand-muted">
                   Saving creates an audit entry. Changes apply on the next
                   evaluation. Deactivation stops future generation; an inventory
                   monitor may resolve reminders whose conditions are no longer
@@ -954,7 +954,7 @@ function AlertsWorkspace() {
                     }
                     className={inputClass}
                   />
-                  <span className="text-xs font-normal text-muted-foreground">
+                  <span className="text-xs font-normal text-brand-muted">
                     Nutrition risk alerts include this text. Other evaluators
                     generate their own message.
                   </span>
@@ -1017,7 +1017,7 @@ function AlertsWorkspace() {
                     />
                   </label>
                 ) : (
-                  <p className="rounded-lg bg-muted p-3 text-sm">
+                  <p className="rounded-lg bg-brand-ice p-3 text-sm">
                     Conditions are maintained by the corresponding program
                     evaluator and cannot be edited here.
                   </p>
@@ -1036,7 +1036,7 @@ function AlertsWorkspace() {
                       }
                       className={inputClass}
                     />
-                    <span className="text-xs font-normal text-muted-foreground">
+                    <span className="text-xs font-normal text-brand-muted">
                       Leave blank for the generated message. Placeholders:{" "}
                       {
                         "{item}, {barangay}, {quantity}, {unit}, {threshold}, {batch}, {expiry}, {days}"
