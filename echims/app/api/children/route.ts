@@ -220,12 +220,15 @@ export async function GET(request: Request) {
         .eq("child_id", child.child_id)
         .order("supplementation_date", { ascending: false }),
       // Household members: other children sharing this household (and so its FSN).
-      auth.supabase
-        .from("child")
-        .select("child_id, child_code, first_name, last_name, date_of_birth, status")
-        .eq("household_id", child.household_id)
-        .neq("child_id", child.child_id)
-        .order("date_of_birth"),
+      // No household → no siblings; querying household_id=eq.null is a bigint error.
+      child.household_id
+        ? auth.supabase
+            .from("child")
+            .select("child_id, child_code, first_name, last_name, date_of_birth, status")
+            .eq("household_id", child.household_id)
+            .neq("child_id", child.child_id)
+            .order("date_of_birth")
+        : Promise.resolve({ data: [], error: null }),
       // Open alerts about this child that the signed-in worker can see (RLS-scoped feed).
       auth.supabase
         .from("alert_notification_feed")
