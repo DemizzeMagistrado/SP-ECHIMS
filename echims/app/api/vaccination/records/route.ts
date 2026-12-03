@@ -1,4 +1,5 @@
 import { loadBatchRule } from '@/lib/batch-rule-server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
@@ -11,7 +12,7 @@ const aliases:Record<string,UserRole>={administrator:'Administrator',admin:'Admi
 async function authorize(action:'view'|'create'){
  const db=await createClient();const {data:{user},error}=await db.auth.getUser()
  if(error||!user)return invalid('Please sign in.',401)
- const [p,a]=await Promise.all([db.rpc('get_my_profile').maybeSingle(),db.from('users').select('account_status').eq('user_id',user.id).maybeSingle()])
+ const [p,a]=await Promise.all([myProfile(db),myProfile(db)])
  if(p.error||a.error)return invalid('Unable to verify account permissions.',500)
  const profile = p.data as unknown as {
   role?: string | null

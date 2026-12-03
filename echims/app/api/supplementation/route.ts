@@ -1,4 +1,5 @@
 import { loadBatchRule } from '@/lib/batch-rule-server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { batchNumberError, normalizeBatchNumber } from '@/lib/vaccination-config'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
@@ -71,12 +72,8 @@ async function auth() {
   if (error || !user)
     return { response: json({ error: 'Please sign in.' }, 401) }
   const [profile, account] = await Promise.all([
-    db.rpc('get_my_profile').maybeSingle(),
-    db
-      .from('users')
-      .select('account_status')
-      .eq('user_id', user.id)
-      .maybeSingle(),
+    myProfile(db),
+    myProfile(db),
   ])
   if (profile.error || account.error)
     return { response: json({ error: 'Unable to verify permissions.' }, 500) }

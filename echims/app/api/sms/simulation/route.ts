@@ -15,15 +15,10 @@ async function authorize(send = false) {
   if (!context) return fail("Please sign in.", 401);
   if (send && !["RHM", "BHW"].includes(String(context.role)))
     return fail("Only RHM and BHW can send or simulate SMS.", 403);
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("users")
-    .select("account_status")
-    .eq("user_id", context.authUser.id)
-    .maybeSingle();
-  if (error) return fail("Unable to verify your account.", 500);
-  if (data?.account_status !== "ACTIVE")
+  // The context already read users.account_status; no second lookup.
+  if (context.accountStatus !== "ACTIVE")
     return fail("An active account is required.", 403);
+  const supabase = await createClient();
   return { supabase, userId: context.authUser.id };
 }
 export async function GET() {

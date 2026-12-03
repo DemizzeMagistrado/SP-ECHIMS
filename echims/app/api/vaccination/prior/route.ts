@@ -11,6 +11,7 @@
 //     a defaulter for a shot they actually received before enrollment.
 
 import { loadBatchRule } from '@/lib/batch-rule-server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { NextResponse } from 'next/server'
 import { batchNumberError, isVaccinationSite, normalizeBatchNumber } from '@/lib/vaccination-config'
 import { createClient } from '@/lib/supabase/server'
@@ -26,7 +27,7 @@ const roleAliases: Record<string, UserRole> = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function trustedRole(supabase: any): Promise<UserRole | undefined> {
-  const { data } = await supabase.rpc('get_my_profile').maybeSingle()
+  const { data } = await myProfile(supabase)
   return roleAliases[String(data?.role ?? '').trim().toLowerCase()]
 }
 

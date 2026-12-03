@@ -53,7 +53,8 @@ export async function proxy(request: NextRequest) {
 
 
   if (user && AUTH_PAGES.has(path)) {
-    const { data } = await supabase.from('users').select('account_status').eq('user_id', user.id).maybeSingle()
+    // Same trusted source as the API routes (lib/auth/my-profile): role and status in one RPC.
+    const { data } = await supabase.rpc('get_my_profile').maybeSingle<{ account_status?: string | null }>()
     if (DASHBOARD_STATUSES.has(String(data?.account_status ?? '').toUpperCase())) return redirectTo('/dashboard')
   }
 

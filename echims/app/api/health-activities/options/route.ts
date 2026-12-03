@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 
 export async function GET() {
@@ -17,11 +18,7 @@ export async function GET() {
     }
 
     const { data: profile } =
-      await supabase
-        .from('users')
-        .select('account_status')
-        .eq('user_id', user.id)
-        .maybeSingle()
+      await myProfile(supabase)
 
     if (
       !profile ||

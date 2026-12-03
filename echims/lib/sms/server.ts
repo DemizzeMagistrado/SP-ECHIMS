@@ -22,10 +22,9 @@ export async function smsSession(program?: string, send = false) {
     if (send && role === 'Administrator') return json({ error: 'Administrators can view SMS logs but cannot send reminders.' }, 403)
     if (send && !['Rural Health Midwife', 'Barangay Health Worker'].includes(role)) return json({ error: 'Only authorized RHM/BHW accounts may send program reminders.' }, 403)
   }
+  // The context already read users.account_status; no second lookup.
+  if (context.accountStatus !== 'ACTIVE') return json({ error: 'An active account is required.' }, 403)
   const db = await createClient()
-  const account = await db.from('users').select('account_status').eq('user_id', context.authUser.id).maybeSingle()
-  if (account.error) return json({ error: 'Unable to verify account access.' }, 500)
-  if (account.data?.account_status !== 'ACTIVE') return json({ error: 'An active account is required.' }, 403)
   return { db, userId: context.authUser.id, role }
 }
 export function smsService() {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 
 import { buildRiskMonitoring, type MonitoringRule } from '@/lib/nutrition-risk'
 
@@ -86,11 +87,9 @@ async function authorize(): Promise<Authorization> {
 
   const [profileResult, accountResult] = await Promise.all([
 
-    supabase.rpc('get_my_profile').maybeSingle(),
+    myProfile(supabase),
 
-    supabase.from('users').select('account_status')
-
-      .eq('user_id', user.id).maybeSingle(),
+    myProfile(supabase),
 
   ])
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 
 function failure(message: string, status: number) {
@@ -18,11 +19,7 @@ export async function GET() {
       return failure('Please sign in.', 401)
     }
 
-    const accountResult = await supabase
-      .from('users')
-      .select('account_status')
-      .eq('user_id', user.id)
-      .maybeSingle()
+    const accountResult = await myProfile(supabase)
 
     if (accountResult.error) {
       console.error('Barangay account lookup:', accountResult.error)
@@ -33,9 +30,7 @@ export async function GET() {
       return failure('An active account is required.', 403)
     }
 
-    const profileResult = await supabase
-      .rpc('get_my_profile')
-      .maybeSingle()
+    const profileResult = await myProfile(supabase)
 
     if (profileResult.error) {
       console.error('Barangay role lookup:', profileResult.error)

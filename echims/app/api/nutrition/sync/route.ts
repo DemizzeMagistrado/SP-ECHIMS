@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
@@ -11,10 +12,10 @@ async function authenticate() {
   const { data: { user }, error } = await supabase.auth.getUser()
   return { supabase, user: error ? null : user }
 }
-async function nutritionAccess(supabase: Supabase, userId: string) {
+async function nutritionAccess(supabase: Supabase) {
   const [account, profile] = await Promise.all([
-    supabase.from('users').select('account_status').eq('user_id', userId).maybeSingle(),
-    supabase.rpc('get_my_profile').maybeSingle(),
+    myProfile(supabase),
+    myProfile(supabase),
   ])
   if (account.error || profile.error) throw new Error('Unable to verify nutrition sync permissions.')
   const data: unknown = profile.data
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
     const body: unknown = await request.json().catch(() => null)
     if (!body || typeof body !== 'object' || !('request_owner_id' in body)
         || body.request_owner_id !== user.id) return fail('The sync belongs to another account.', 403)
-    if (!await nutritionAccess(supabase, user.id)) return fail('Only active Barangay Nutrition Scholars can upload assessment drafts.', 403)
+    if (!await nutritionAccess(supabase)) return fail('Only active Barangay Nutrition Scholars can upload assessment drafts.', 403)
     const { data, error } = await supabase.from('sync_log').insert({
       user_id: user.id, sync_type: TYPE, sync_status: 'STARTED',
       records_uploaded: 0, records_downloaded: 0,
@@ -50,7 +51,7 @@ export async function PATCH(request: Request) {
   try {
     const { supabase, user } = await authenticate()
     if (!user) return fail('Unauthorized.', 401)
-    if (!await nutritionAccess(supabase, user.id)) return fail('Only active authorized BNS accounts can finalize this sync.', 403)
+    if (!await nutritionAccess(supabase)) return fail('Only active authorized BNS accounts can finalize this sync.', 403)
     const payload: unknown = await request.json().catch(() => null)
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return fail('Invalid sync result.', 400)
     const body = payload as Record<string, unknown>

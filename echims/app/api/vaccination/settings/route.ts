@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 import { loadBatchRule } from '@/lib/batch-rule-server'
 import { BATCH_SEPARATOR_CHOICES, batchPattern, normalizeBatchNumber, type BatchRule } from '@/lib/vaccination-config'
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
   if (!user) return json({ error: 'Please sign in.' }, 401)
-  const { data: profile } = await db.rpc('get_my_profile').maybeSingle()
+  const { data: profile } = await myProfile(db)
   const role = String((profile as { role?: string } | null)?.role ?? '').trim().toLowerCase()
   if (!['administrator', 'admin', 'phn', 'public health nurse'].includes(role)) return json({ error: 'Only Administrators and PHNs can change vaccination settings.' }, 403)
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { myProfile } from '@/lib/auth/my-profile';
 import { createClient } from "@/lib/supabase/server";
 import { NOTIFICATION_MODULES } from "@/lib/notification-preferences";
 
@@ -15,11 +16,7 @@ async function authorize(): Promise<NotificationContext | NextResponse> {
   } = await supabase.auth.getUser();
   if (authError || !user)
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  const { data: profile, error } = await supabase
-    .from("users")
-    .select("account_status")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const { data: profile, error } = await myProfile(supabase);
   if (error) {
     console.error("Notification account lookup error:", error);
     return NextResponse.json(

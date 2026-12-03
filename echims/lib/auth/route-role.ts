@@ -2,11 +2,12 @@
 // the one role matrix (lib/echims-data), so route checks use canPerform like the UI does.
 
 import { canPerform, toUserRole, type Permission, type UserRole } from '@/lib/echims-data'
+import { myProfile } from '@/lib/auth/my-profile'
 
 type Db = { rpc: (fn: string) => { maybeSingle: () => PromiseLike<{ data: unknown }> } }
 
 export async function trustedRole(db: Db): Promise<UserRole | undefined> {
-  const { data } = await db.rpc('get_my_profile').maybeSingle()
+  const { data } = await myProfile(db)
   return toUserRole((data as { role?: string } | null)?.role)
 }
 

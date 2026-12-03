@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
 
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return invalid('Please sign in.', 401)
-  const { data: profile } = await supabase.rpc('get_my_profile').maybeSingle()
+  const { data: profile } = await myProfile(supabase)
   const role = roleAliases[String((profile as { role?: string } | null)?.role ?? '').trim().toLowerCase()]
   if (!role || !canPerform(role, 'Vaccination Schedule', 'view') || role === 'Barangay Nutrition Scholar') {
     return invalid('Your account cannot change this flag.', 403)

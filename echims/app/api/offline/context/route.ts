@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 import type { UserRole } from '@/lib/echims-data'
 type OfflineProfile = {
@@ -20,7 +21,7 @@ export async function GET(){
  if(error||!user)
     return NextResponse.json({error:'Please sign in online first.'},{status:401,headers})
  const [p,a]=await Promise.all(
-    [db.rpc('get_my_profile').maybeSingle(),db.from('users').select('account_status').eq('user_id',user.id).maybeSingle()])
+    [myProfile(db),myProfile(db)])
  if(p.error||a.error)
     return NextResponse.json({error:'Unable to verify account.'},{status:500,headers})
  const profile = p.data as unknown as OfflineProfile | null;

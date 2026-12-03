@@ -1,4 +1,5 @@
 import 'server-only'
+import { myProfile } from '@/lib/auth/my-profile'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
@@ -16,7 +17,7 @@ const roleAliases: Record<string, UserRole> = {
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function trustedRole(supabase: any) {
-  const { data } = await supabase.rpc("get_my_profile").maybeSingle();
+  const { data } = await myProfile(supabase);
   return roleAliases[
     String(data?.role ?? "")
       .trim()
@@ -32,7 +33,7 @@ export async function householdSession(permission: 'view' | 'edit') {
   if (error || !user) return householdFailure('Please sign in.', 401)
   const role = await trustedRole(db)
   if (!role || !canPerform(role, 'Child Profiling', permission)) return householdFailure('Child profiling permission is required.', 403)
-  const account = await db.from('users').select('account_status').eq('user_id',user.id).maybeSingle()
+  const account = await myProfile(db)
   if (account.error) return householdFailure('Unable to verify your account.',500)
   if (account.data?.account_status !== 'ACTIVE') return householdFailure('An active account is required.',403)
   return {db,user}

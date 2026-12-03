@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 import { userDisplayNames } from '@/lib/user-names'
 import { loadNipCatalog } from '@/lib/nip-catalog-server'
@@ -27,9 +28,7 @@ type SupabaseClient = Awaited<ReturnType<typeof createClient>>
 async function trustedRole(
   supabase: SupabaseClient,
 ): Promise<UserRole | undefined> {
-  const { data, error } = await supabase
-    .rpc('get_my_profile')
-    .maybeSingle()
+  const { data, error } = await myProfile(supabase)
 
   if (error) return undefined
 

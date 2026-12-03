@@ -1,10 +1,11 @@
+import { myProfile } from '@/lib/auth/my-profile'
 // RPT-USR001 — Which barangays a dashboard user may count. Shared by
 // /api/dashboard/summary and /api/dashboard/widgets.
 // BHW/BNS/RHM = active assignments; PHN = their RHU; Admin = null (everything).
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function trustedRole(supabase: any): Promise<string | null> {
-  const { data } = await supabase.rpc('get_my_profile').maybeSingle()
+  const { data } = await myProfile(supabase)
   const r = String(data?.role ?? '').trim()
   return r || null
 }

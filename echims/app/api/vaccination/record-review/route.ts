@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 import type { UserRole } from '@/lib/echims-data'
 
@@ -27,7 +28,7 @@ const roleAliases: Record<string, UserRole> = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function trustedRole(supabase: any): Promise<UserRole | undefined> {
-  const { data, error } = await supabase.rpc('get_my_profile').maybeSingle()
+  const { data, error } = await myProfile(supabase)
 
   if (error) return undefined
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
 
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
   if (!user) return json({ error: 'Please sign in.' }, 401)
-  const { data: profile } = await db.rpc('get_my_profile').maybeSingle()
+  const { data: profile } = await myProfile(db)
   const role = roleAliases[String((profile as { role?: string } | null)?.role ?? '').trim().toLowerCase()]
   if (!role || !canPerform(role, 'Vaccination', 'view')) return json({ error: 'You cannot view vaccination schedules.' }, 403)
 

@@ -7,6 +7,7 @@
 // (vaccination + supplementation) that referenced the same batch_number.
 
 import { normalizeBatchNumber } from '@/lib/vaccination-config'
+import { myProfile } from '@/lib/auth/my-profile'
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: 'Please sign in.' }, { status: 401 })
 
   // Trusted role lookup — same pattern as other PHN-only routes.
-  const prof = await supabase.rpc('get_my_profile').maybeSingle()
+  const prof = await myProfile(supabase)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const role = roleAliases[String((prof.data as any)?.role ?? '').trim().toLowerCase()]
   if (!role || !(role === 'Administrator' || role === 'Public Health Nurse')) {

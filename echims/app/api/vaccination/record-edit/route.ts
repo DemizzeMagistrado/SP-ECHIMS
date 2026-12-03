@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
 import { EDITABLE_STATUSES, buildRecordPatch, saveRecordPatch } from '@/lib/vaccination-record-edit'
@@ -22,7 +23,7 @@ const roleAliases: Record<string, UserRole> = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function trustedRole(supabase: any): Promise<UserRole | undefined> {
-  const { data } = await supabase.rpc('get_my_profile').maybeSingle()
+  const { data } = await myProfile(supabase)
   return roleAliases[String(data?.role ?? '').trim().toLowerCase()]
 }
 

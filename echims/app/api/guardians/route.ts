@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { MOBILE_ERROR, normalizePhMobile } from '@/lib/phone'
 import { createClient } from '@/lib/supabase/server'
 import { canPerform, type UserRole } from '@/lib/echims-data'
@@ -8,7 +9,7 @@ const allowedRoles: UserRole[] = ['Administrator', 'Public Health Nurse', 'Baran
 async function authorize() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const { data: profile } = user ? await supabase.rpc('get_my_profile').maybeSingle() : { data: null }
+  const { data: profile } = user ? await myProfile(supabase) : { data: null }
 const profileData: unknown = profile
 
 const role =

@@ -1,4 +1,5 @@
 import {childProgramEligibility,manilaDate} from '@/lib/child-program-eligibility';
+import { myProfile } from '@/lib/auth/my-profile';
 import { NextResponse } from "next/server";
 import { withHistoryComparisons } from "@/lib/nutrition-history";
 import { createClient } from "@/lib/supabase/server";
@@ -19,7 +20,7 @@ const roleAliases: Record<string, UserRole> = {
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function trustedRole(supabase: any) {
-  const { data } = await supabase.rpc("get_my_profile").maybeSingle();
+  const { data } = await myProfile(supabase);
   return roleAliases[
     String(data?.role ?? "")
       .trim()
@@ -129,7 +130,7 @@ export async function GET(request: Request) {
   const rows = data ?? [];
   if (new URL(request.url).searchParams.get("view") === "vaccination-options") {
     if (!auth.role || !canPerform(auth.role, "Vaccination", "view")) return invalid("Vaccination access is required.", 403);
-    const account = await auth.supabase.from("users").select("account_status").eq("user_id", auth.user.id).maybeSingle();
+    const account = await myProfile(auth.supabase);
     if (account.error) return invalid("Unable to verify vaccination access.", 500);
     if (account.data?.account_status !== "ACTIVE") return invalid("An active account is required.", 403);
     return NextResponse.json({currentUserId: auth.user.id, children: rows}, {headers: {"Cache-Control": "private, no-store"}});

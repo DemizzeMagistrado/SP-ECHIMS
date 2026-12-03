@@ -16,6 +16,7 @@
 //   { items: [{ code: string, name: string }, ...] }
 
 import { NextResponse } from 'next/server'
+import { myProfile } from '@/lib/auth/my-profile'
 import { createClient } from '@/lib/supabase/server'
 
 function invalid(message: string, status = 400) {
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
   const parent = url.searchParams.get('parent')
 
   if (level === 'offline-reference') {
-    const account = await supabase.from('users').select('account_status').eq('user_id', user.id).maybeSingle()
+    const account = await myProfile(supabase)
     if (account.error) return invalid('Unable to verify offline preparation access.', 500)
     if (account.data?.account_status !== 'ACTIVE') return invalid('An active account is required.', 403)
     const rows: unknown[] = []

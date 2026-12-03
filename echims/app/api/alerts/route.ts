@@ -12,13 +12,9 @@ const errorResponse = (error: string, status: number) =>
 async function authorize() {
   const context = await getAuthorizationContext();
   if (!context) return null;
+  // The context already read users.account_status; no second lookup.
+  if (context.accountStatus !== "ACTIVE") return null;
   const supabase = await createClient();
-  const account = await supabase
-    .from("users")
-    .select("account_status")
-    .eq("user_id", context.authUser.id)
-    .maybeSingle();
-  if (account.error || account.data?.account_status !== "ACTIVE") return null;
   return {
     supabase,
     userId: context.authUser.id,
