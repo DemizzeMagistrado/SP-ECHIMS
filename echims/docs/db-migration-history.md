@@ -1,11 +1,25 @@
 # Database migration history: live project vs repo
 
-Live Supabase project: `hjflurqcbxlnmqugttoe` (eCHIMS). Checked 2026-11-12.
+Live Supabase project: `hjflurqcbxlnmqugttoe` (eCHIMS). First checked 2026-11-12; updated
+2026-12-03 from the repo and a read-only audit (the database was throttled, so the per-file
+split in §0 is inferred and must be confirmed with `list_migrations` before any repair).
 
 The migration history recorded on the live database and the files in `supabase/migrations/` have
 drifted apart. **Do not run `supabase db push` or `supabase migration repair` until they are
 synced** — `db push` would try to replay the repo-only files (e.g. `001_core_schema.sql`, which
 creates tables without `IF NOT EXISTS`) on top of the live schema.
+
+## 0. Drift summary (2026-12-03)
+
+| | Count | Where |
+|---|---|---|
+| Recorded live, no repo file | 20 | the 18 in §1, plus `act_rev01_01` and `inv_rev01_01` recorded under versions other than their file names (§2b) |
+| Repo file, not recorded live | 23 | the 8 in §2, plus the 15 hand-named files in §2b (round timestamps or 12-digit versions; includes the two above) |
+| In both | 33 | §3, §3b, §3c, and the 11 connector-applied files in §3d |
+| Proposals never applied | 1 | `supabase/proposals/nut_rev01_02_muac_plausibility.PROPOSED.sql` — **not applied, superseded** (§5) |
+
+To confirm: `list_migrations` on the live project, then compare names, not versions (the two
+renamed ones in §2b only match by name).
 
 ## 1. Recorded on the live project, no file in the repo (18)
 
@@ -49,6 +63,32 @@ history), but the history table does not list them. Confirm before marking them 
 | 006_sync.sql | |
 | 007_stock_request.sql | |
 | 20261015_safe_offline_submission.sql | `echims_submit_child` here is older than live (see §4) |
+
+## 2b. In the repo under a hand-written version, not recorded under that version (15, inferred)
+
+Their effects are believed to be live (the app depends on them), applied with SQL editor/MCP under
+a generated version. Confirm each by name in `list_migrations`.
+
+| File | Notes |
+|---|---|
+| 202611180001_guardian_portal_access.sql | 12-digit version |
+| 202611180002_guardian_signup_branch.sql | 12-digit version |
+| 202611180003_guardian_portal_histories.sql | 12-digit version |
+| 202611180004_guardian_auth_sms.sql | 12-digit version |
+| 202611180005_guardian_registration_locations.sql | 12-digit version |
+| 20261118120000_act_rev01_01_remove_rejected_status.sql | **Recorded live under a different version** (counted in §0 live-only) |
+| 20261119090000_inv_rev01_01_stock_requests_return_for_revision.sql | **Recorded live under a different version** (counted in §0 live-only) |
+| 20261122003000_grd_usr003_guardian_profile_details.sql | |
+| 20261122130000_sms_scoped_child_access_and_logs.sql | |
+| 20261122131500_sms_bulk_permissions_and_batches.sql | |
+| 20261122140000_sms_selected_guardian_history.sql | |
+| 20261122143500_short_sms_reminder_templates.sql | |
+| 20261122144500_agreed_sms_reminder_wording.sql | |
+| 20261125010000_nut_rev002_measurement_verification.sql | Last definition of `guard_nutrition_submission` |
+| 20261125110000_masterlist_scoped_rosters.sql | |
+
+Fix: rename each file to its recorded version (or, if truly unrecorded, `migration repair
+--status applied` once the live definitions are checked equal).
 
 ## 3. In both (CP-REV01, applied 2026-11-12 via the Supabase connector)
 
@@ -101,15 +141,25 @@ Backup taken before applying: schema `backup` tables `nip_rev01_vaccine`, `nip_r
 | 20261114122132 | nut_rev01_01_assessment_edit_history | Tracked edits for nutritional assessments: `nutritional_assessment.updated_at / updated_by / revision_count`; immutable `nutritional_assessment_revision` (RLS: readable with its assessment, no client writes); `edit_nutritional_assessment(...)` (recorder BNS in an assigned barangay, or Admin; PHN / RHM view only); `guard_nutrition_submission` refuses direct measurement updates outside the edit flow; `guard_targeted_alert_update` lets the nutrition alert engines supersede NUTRITION alerts; alert rule `NUT_ADMISSION_SOURCE_CORRECTED` (rule 33, inserted with `alr_validate_rule` off for that insert, audit row attributed to the earliest active Admin). A correction out of SAM/MAM adds an UPDATED event to the admission (status unchanged) and alerts the assigned RHM / BNS; event and alert text use display labels ("SAM → At risk"). Dry run as real accounts: PHN, both RHMs and another BNS refused; recorder BNS edit → revision 1. Applied, then test edit of assessment 16 by its BNS (MUAC 4.4 → 14.4, Entry error): revision 1, AT_RISK, 5 SAM alerts resolved, admission #2 still PENDING with the UPDATED event, 4 correction alerts. Backup `backup_nut_rev01_be.*` (6 assessments, 2 admissions, 4 events, 598 alerts, 21 rules, previous guard definitions) |
 | 20261114124037 | nut_rev01_03_edit_error_codes | Edit-flow errors get their own code series, NUT-E001–NUT-E007 (direct update outside the edit flow, not signed in, not found, not the recording BNS / Admin, reason, note, nothing changed); messages and logic unchanged; NUT-R004 kept. The NUT-R0xx numbers from R005 up stay the manuscript's alert-rule numbers. Both functions copied from 01 (bodies checked equal to live first) with only the codes renamed. Dry run: each code raised as expected, a valid edit still saved (rolled back). After apply: no live function, alert, admission event or revision text contains R005–R012. Backup `backup_nut_rev01_be.function_defs_before_03` |
 
-## 3b. Written and dry-run tested, NOT applied yet (NIP-REV01 backend)
+## 3d. In both (applied via the connector with the generated version, 2026-11-29 → 2026-12-02)
 
-`apply_migration` needs an approval in the session and the confirmations expired, so these are
-saved in `supabase/pending/` (no version yet). Apply each with `apply_migration` using the file
-name as the migration name, then move the file to `supabase/migrations/<recorded version>_<name>.sql`
-and move its row to §3. Backups are in schema `backup_nip_rev01_be`.
+Each has a `supabase/proposals/<name>.ROLLBACK.sql` where one was written.
 
-| File | What it does | Dry run (rolled back) |
-|---|---|---|
+| Version | Name |
+|---|---|
+| 20261129132401 | get_user_display_names |
+| 20261129151420 | stock_request_rhu_scoped_policies |
+| 20261130232453 | definer_function_grants |
+| 20261201004225 | account_permissions |
+| 20261201011310 | workplace_assignment |
+| 20261201013720 | deleted_accounts |
+| 20261201225529 | inventory_rhu_scoped_policies |
+| 20261201225706 | guardian_scoped_policies |
+| 20261201230424 | security_corrections |
+| 20261202123410 | bhw_masterlist |
+| 20261202141654 | notification_preferences |
+
+(The former "written, not applied" NIP-REV01 list is empty and `supabase/pending/` no longer exists.)
 
 ## 4. Live changes with no migration anywhere (dated 2026-11-11 in code comments)
 
@@ -129,9 +179,15 @@ Found on the live database but in neither the history nor any git branch:
 These should be captured as migration files (e.g. from `supabase db dump --schema public` diffed
 against the repo) so a fresh database can be built from the repo.
 
+## 5. Proposals not applied
+
+| File | Status |
+|---|---|
+| `supabase/proposals/nut_rev01_02_muac_plausibility.PROPOSED.sql` | **Not applied, superseded.** It replaces `guard_nutrition_submission` as defined in nut_rev01_03, but nut_rev002 (20261125010000) has since redefined that guard, so applying it would roll nut_rev002 back. The app already gives the soft MUAC warning (9–21 cm, `lib/nutrition-status.ts` `MUAC_SOFT_CM`); nothing depends on the hard bound NUT-E008. If a hard bound is wanted later, rewrite it on top of nut_rev002. |
+
 ## Suggested sync (later, together)
 
-1. `supabase link --project-ref hjflurqcbxlnmqugttoe`, then fetch the 18 live-only migrations into files.
+1. `supabase link --project-ref hjflurqcbxlnmqugttoe`, then fetch the 20 live-only migrations into files.
 2. Write a baseline migration for §4 from a schema dump.
 3. Decide what to do with `001`–`007` and `20261015` (archive them, or mark them applied with
    `supabase migration repair --status applied <version>` once confirmed equivalent).
