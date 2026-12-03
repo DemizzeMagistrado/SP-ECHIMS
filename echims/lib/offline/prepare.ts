@@ -15,7 +15,16 @@ export function preparedChildIds(data: unknown): number[] {
     return Number.isSafeInteger(id) && id > 0 ? [id] : []
   }))]
 }
+// When this account last finished a preparation run in this browser (shared by all tabs).
+const preparedKey = (userId: string) => `echims-prepared-at:${userId}`
+export function lastPrepared(userId: string) {
+  try { return Number(localStorage.getItem(preparedKey(userId))) || 0 } catch { return 0 }
+}
+export function markPrepared(userId: string) {
+  try { localStorage.setItem(preparedKey(userId), String(Date.now())) } catch { /* private mode: falls back to running on each sign-in */ }
+}
 export async function prepareSystemViews(user: AuthUser, progress: (text: string) => void, current: () => boolean) {
+  if (typeof window === 'undefined') throw new Error('Offline preparation runs only in the browser.')
   const failures: string[] = [], children = new Set<number>()
   let completed = 0, profiles = 0
   const view = (name: string) => canPerform(user.role, name, 'view')

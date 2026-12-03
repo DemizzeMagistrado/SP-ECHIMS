@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/auth/auth-provider'
-import { prepareSystemViews } from '@/lib/offline/prepare'
+import { markPrepared, prepareSystemViews } from '@/lib/offline/prepare'
 import { Button } from '@/components/ui/button'
 import { loadQueues, QUEUE_EVENTS } from '@/lib/offline/pending'
 
@@ -10,6 +10,7 @@ const OFFLINE_TIP = 'Offline. Saved drafts will sync when you reconnect.'
 /** The browser says online AND the server answers a small no-store request within 5s. */
 async function reachServer() {
   if (!navigator.onLine) return false
+  if (document.hidden) return null // keep the last answer; re-checked when the tab is visible again
   const controller = new AbortController()
   const timer = window.setTimeout(() => controller.abort(), 5000)
   try {
@@ -32,7 +33,7 @@ export function SystemOfflineTools() {
   // Re-checked on online/offline events, every 30s, on tab focus and when a queue changes.
   useEffect(()=>{
     let live=true
-    const check=async()=>{const ok=await reachServer();if(live)setOnline(ok)}
+    const check=async()=>{const ok=await reachServer();if(live&&ok!==null)setOnline(ok)}
     const goneOffline=()=>setOnline(false)
     const onVisible=()=>{if(document.visibilityState==='visible')void check()}
     void check()
@@ -60,6 +61,7 @@ export function SystemOfflineTools() {
     setBusy(true)
     try {
       const result = await prepareSystemViews(user, text => {if(owner.current===id)setMessage(text)}, () => active.current && owner.current===id)
+      if(!result.cancelled) markPrepared(id)
       if(owner.current===id && !result.cancelled) setMessage(`Prepared ${result.completed} views and ${result.profiles} child profiles.${result.failures.length ? ` ${result.failures.length} views could not be saved. Reconnect and retry.` : ' Ready for offline use.'} Other report versions and filters are saved when opened online.`)
     } catch { if(owner.current===id)setMessage('Preparation did not finish. Reconnect and retry; existing drafts are retained.') }
     finally { if(owner.current===id)setBusy(false) }
@@ -67,7 +69,7 @@ export function SystemOfflineTools() {
 
   return <details className="relative"><summary title={online===false?OFFLINE_TIP:undefined} aria-label={online===false?`${label}. Saved drafts will sync when you reconnect.`:undefined} className="cursor-pointer list-none rounded-lg bg-[#F3F4F6] px-3 py-2 text-xs font-medium text-[#6B7280] hover:bg-sky-50">{label}</summary>
     <div className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-xl">
-      <p>Views save automatically while online. Child profiles and program options prepare at sign-in and reconnection. Saved views belong to this signed-in account.</p>
+      <p>Views save automatically while online. Child profiles and program options prepare at sign-in (at most every 6 hours) and on reconnection, only while this tab is visible. Saved views belong to this signed-in account.</p>
       <Button size="sm" loading={busy} disabled={!user || !isReady || online!==true} onClick={() => void prepare()}>{busy ? 'Preparing…' : 'Refresh saved views'}</Button>
       {message && <p role="status" className="break-words text-xs">{message}</p>}
       <p className="text-xs text-slate-500">Use each program’s Sync / pending drafts panel to upload and resolve entries. Stock, SMS delivery, approvals, and account changes require the server.</p>
