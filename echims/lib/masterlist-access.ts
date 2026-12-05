@@ -4,13 +4,18 @@ import { hasPermission } from '@/lib/auth/permissions'
 import { createClient } from '@/lib/supabase/server'
 import type { MasterlistLocation } from '@/lib/masterlist-roster'
 
-export async function masterlistAccess() {
+// 'manage' (upload, staging, import, profile edits): PHN, RHM, BHW. 'view' (saved batch results):
+// also the Administrator, read-only.
+export async function masterlistAccess(mode: 'manage' | 'view' = 'manage') {
   const context = await getAuthorizationContext()
   if (!context) {
     return { error: NextResponse.json({ error: 'Please sign in.' }, { status: 401 }) }
   }
-  if (context.accountStatus !== 'ACTIVE' || !context.role || !hasPermission(context.role, 'masterlist.import')) {
-    return { error: NextResponse.json({ error: 'Only active PHN, RHM, BHW or Administrator accounts can manage masterlists.' }, { status: 403 }) }
+  const permission = mode === 'view' ? 'masterlist.view' : 'masterlist.import'
+  if (context.accountStatus !== 'ACTIVE' || !context.role || !hasPermission(context.role, permission)) {
+    return { error: NextResponse.json({ error: mode === 'view'
+      ? 'Only active PHN, RHM, BHW or Administrator accounts can view masterlist uploads.'
+      : 'Only active PHN, RHM or BHW accounts can upload and import masterlists.' }, { status: 403 }) }
   }
   return { userId: context.authUser.id, supabase: await createClient() }
 }

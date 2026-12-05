@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { TabIndicator } from '@/components/dashboard/tab-indicator'
 import { ChildDraftPanel } from '@/components/children/child-draft-panel'
 import { ChildFormModal } from '@/components/children/child-form-modal'
-import { MasterlistUploadPanel } from '@/components/children/masterlist-upload-panel'
+import { MasterlistBatchResults, MasterlistUploadPanel } from '@/components/children/masterlist-upload-panel'
 import { Modal } from '@/components/ui/modal'
 import { toast } from '@/components/ui/toast'
 import { LogoLoader } from '@/components/brand/logo-loader'
@@ -83,7 +83,9 @@ export default function ChildHealthPage() {
   const role = user?.role as UserRole | undefined
   const isApproved = user?.accountStatus === 'APPROVED'
   const canRegister = Boolean(role && isApproved && canPerform(role, 'Child Profiling', 'create'))
-  const canUploadMasterlist = Boolean(role && isApproved && canPerform(role, 'Masterlist Upload', 'view'))
+  // Upload: PHN, RHM, BHW. View (saved batch results only): also the Administrator.
+  const canUploadMasterlist = Boolean(role && isApproved && canPerform(role, 'Masterlist Upload', 'create'))
+  const canViewMasterlist = Boolean(role && isApproved && canPerform(role, 'Masterlist Upload', 'view'))
   const canSeeArchive = Boolean(role && isApproved && AGE_ARCHIVE_ROLES.includes(role))
 
   const { data: barangays } = useSWR<Barangay[]>('/api/barangays', fetcher)
@@ -328,17 +330,20 @@ export default function ChildHealthPage() {
         </TabPanel>
       )}
 
-      {/* 'Masterlist Upload' view: Administrator, PHN, RHM and BHW (the last two: assigned barangays only). */}
-      {masterlistOpen && canUploadMasterlist && (
+      {/* Upload: PHN, RHM and BHW (the last two: assigned barangays only). The Administrator only
+          reaches this from the dashboard card (?masterlist=1) and sees the saved results, read-only. */}
+      {masterlistOpen && canViewMasterlist && (
         <Modal
           open
           size="xl"
-          title="Upload masterlist"
-          subtitle="Bulk-register children, households and guardians from a CSV masterlist."
+          title={canUploadMasterlist ? 'Upload masterlist' : 'Masterlist uploads'}
+          subtitle={canUploadMasterlist
+            ? 'Bulk-register children, households and guardians from a CSV masterlist.'
+            : 'Results of masterlists uploaded by PHN, RHM and BHW accounts. View only.'}
           onClose={() => { setMasterlistOpen(false); void mutate() }}
           cancelLabel="Close"
         >
-          <MasterlistUploadPanel />
+          {canUploadMasterlist ? <MasterlistUploadPanel /> : <MasterlistBatchResults />}
         </Modal>
       )}
 

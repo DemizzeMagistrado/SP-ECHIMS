@@ -55,6 +55,50 @@ function isDuplicate(row: StagingRow) {
 
 const REQUIRED_FIELDS = ['child_first_name', 'child_last_name', 'child_sex', 'child_date_of_birth']
 
+/** Read-only batch results for roles that may view but not upload (the Administrator). */
+export function MasterlistBatchResults() {
+  const [batches, setBatches] = useState<Batch[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let mounted = true
+    fetch('/api/masterlist/batches')
+      .then(async response => {
+        const body = await response.json()
+        if (!response.ok) throw new Error(body.error ?? 'Could not load masterlist uploads.')
+        if (mounted) setBatches(body.batches ?? [])
+      })
+      .catch(failure => { if (mounted) setError(failure instanceof Error ? failure.message : 'Could not load masterlist uploads.') })
+    return () => { mounted = false }
+  }, [])
+  if (error) return <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>
+  if (!batches) return <p role="status" className="text-sm text-muted-foreground">Loading masterlist uploads…</p>
+  if (batches.length === 0) return <EmptyState icon={FileSpreadsheet} title="No masterlist has been uploaded yet." />
+  return (
+    <div className="overflow-x-auto">
+      <table className="fit-table w-full text-xs">
+        <thead>
+          <tr className="border-b border-border text-left uppercase tracking-wide text-muted-foreground">
+            {['File', 'Uploaded', 'Status', 'Rows', 'Imported', 'Duplicates', 'Needs review'].map(h => <th key={h} className="py-2 pr-3">{h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {batches.map(b => (
+            <tr key={b.batch_id} className="border-b border-border/60">
+              <td className="py-2 pr-3">{b.file_name}</td>
+              <td className="py-2 pr-3">{new Date(b.uploaded_at).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+              <td className="py-2 pr-3"><StatusBadge status={b.status} /></td>
+              <td className="py-2 pr-3">{b.row_count}</td>
+              <td className="py-2 pr-3">{b.imported_count}</td>
+              <td className="py-2 pr-3">{b.duplicate_count + b.skipped_count}</td>
+              <td className="py-2 pr-3">{b.error_count}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export function MasterlistUploadPanel() {
   const confirm = useConfirm()
   const [batch, setBatch] = useState<Batch | null>(null)

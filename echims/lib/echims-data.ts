@@ -93,15 +93,16 @@ export type Permission = 'view' | 'create' | 'edit' | 'approve' | 'export' | 're
 // RLS and the database functions enforce the same rules (scope by barangay / RHU on top).
 const rolePermissions: Record<UserRole, Partial<Record<string, Permission[]>>> = {
   // Oversight of every module (view) and only the Administrator's own functions: accounts and
-  // workplaces, vaccine/supplement catalog, alert rules, masterlist (with the PHN).
+  // workplaces, vaccine/supplement catalog, alert rules.
   // No program writes in the UI or API (database access unchanged). Reports and SMS: view only.
+  // Masterlist: upload results only (no upload, staging or import). Vaccination: no CSV export.
   Administrator: {
     Dashboard: ['view'],
     'User Management': ['view', 'create', 'edit', 'approve'],
-    'Masterlist Upload': ['view', 'create', 'edit'],
+    'Masterlist Upload': ['view'],
     'Child Profiling': ['view', 'export'],
     Geospatial: ['view', 'export'],
-    Vaccination: ['view', 'export'],
+    Vaccination: ['view'],
     'Vaccination Schedule': ['view', 'export'],
     'NIP Catalog': ['view', 'create', 'edit'],
     'Vaccine Batch Requests': ['view'],

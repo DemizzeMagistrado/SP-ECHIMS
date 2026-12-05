@@ -1,5 +1,5 @@
 // echims/app/api/masterlist/batches/route.ts
-// GET → list upload batches (role-scoped by RLS).
+// GET → list upload batches (role-scoped by RLS). Read-only, so the Administrator may view.
 //   ?batch_id=N → return a single batch
 //   ?limit=N (optional, default 50)
 
@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server'
 import { masterlistAccess } from '@/lib/masterlist-access'
 
 export async function GET(request: Request) {
-  const access = await masterlistAccess()
+  const access = await masterlistAccess('view')
   if (access.error) return access.error
   const { supabase } = access
 

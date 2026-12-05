@@ -16,6 +16,7 @@ const PERMISSIONS = {
   'health_activities.announce': ['Health Activities', 'approve'],
 
   'gis.view': ['Geospatial', 'view'],
+  'masterlist.view': ['Masterlist Upload', 'view'],
   'masterlist.import': ['Masterlist Upload', 'create'],
 
   'vaccination.view': ['Vaccination', 'view'],

@@ -17,9 +17,12 @@ assert.ok(roleModules[BHW].includes('Supplementation'), 'BHW sees Supplementatio
 assert.ok(roleModules[PHN].includes('Health Activities'))
 for (const r of [PHN, RHM, BHW, BNS] as const) assert.ok(!roleModules[r].includes('User Management'))
 
-// Masterlist: PHN, Admin, RHM and BHW (RHM / BHW: assigned barangays, enforced in the database); never BNS
+// Masterlist upload: PHN, RHM and BHW (RHM / BHW: assigned barangays, enforced in the database); never BNS.
+// The Administrator only views the saved batch results (no upload, staging or import).
 // (The upload is a popup in Children now; the role rule is the 'Masterlist Upload' permission.)
-for (const r of [PHN, 'Administrator', RHM, BHW] as const) assert.ok(canPerform(r, 'Masterlist Upload', 'create'), `${r} masterlist`)
+for (const r of [PHN, RHM, BHW] as const) assert.ok(canPerform(r, 'Masterlist Upload', 'create'), `${r} masterlist`)
+assert.ok(canPerform('Administrator', 'Masterlist Upload', 'view'), 'Administrator views masterlist results')
+for (const a of ['create', 'edit'] as const) assert.ok(!canPerform('Administrator', 'Masterlist Upload', a), `Administrator masterlist ${a}`)
 assert.ok(!canPerform(BNS, 'Masterlist Upload', 'view'), 'BNS masterlist')
 
 // Administrator: views every sidebar module, but records, registers, reviews and decides nothing
@@ -27,6 +30,8 @@ assert.ok(['Dashboard', 'Health Activities', 'Child Profiling', 'Vaccination', '
 for (const [m, a] of [['Child Profiling', 'create'], ['Child Profiling', 'edit'], ['Vaccination', 'create'], ['Vaccination', 'approve'], ['Vaccination Schedule', 'approve'], ['Vaccine Batch Requests', 'approve'], ['Nutritional Assessment', 'create'], ['Supplementation', 'create'], ['Inventory', 'create'], ['Inventory', 'approve'], ['Stock Allocation', 'create'], ['Inventory Transactions', 'create'], ['Health Activities', 'create'], ['Health Activities', 'approve'], ['Reports', 'create'], ['Reports', 'approve']] as const)
   assert.ok(!canPerform('Administrator', m, a), `Administrator ${m} ${a}`)
 assert.ok(canPerform('Administrator', 'NIP Catalog', 'edit') && canPerform('Administrator', 'Alerts', 'edit'))
+// Vaccination: the Administrator views but does not export CSV; the PHN still does.
+assert.ok(canPerform('Administrator', 'Vaccination', 'view') && !canPerform('Administrator', 'Vaccination', 'export'), 'Administrator vaccination export')
 
 // Vaccination: PHN never creates; RHM / BHW record
 assert.ok(!canPerform(PHN, 'Vaccination', 'create') && canPerform(PHN, 'Vaccination', 'approve'))
