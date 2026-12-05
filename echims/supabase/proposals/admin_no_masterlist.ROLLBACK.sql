@@ -1,4 +1,4 @@
--- ROLLBACK for admin_no_masterlist.PROPOSED.sql: restores mlu_can_manage() and mlu_in_scope() from
+-- ROLLBACK for ../migrations/20261205163232_admin_no_masterlist.sql: restores mlu_can_manage() and mlu_in_scope() from
 -- the saved definitions and puts the two batch SELECT policies back.
 -- Leaves the backup schema in place.
 

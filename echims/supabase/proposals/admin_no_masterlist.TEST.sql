@@ -3,7 +3,7 @@
 -- (Sequences used by the test inserts still advance; that only leaves gaps in batch / staging ids.)
 --
 -- Run as ONE query (Supabase connector: one execute_sql call = one transaction). Build it with:
---   sed -e '/^-- @@PROPOSED@@$/r supabase/proposals/admin_no_masterlist.PROPOSED.sql' \
+--   sed -e '/^-- @@PROPOSED@@$/r supabase/proposals/../migrations/20261205163232_admin_no_masterlist.sql' \
 --       -e '/^-- @@ROLLBACK@@$/r supabase/proposals/admin_no_masterlist.ROLLBACK.sql' \
 --       supabase/proposals/admin_no_masterlist.TEST.sql
 --

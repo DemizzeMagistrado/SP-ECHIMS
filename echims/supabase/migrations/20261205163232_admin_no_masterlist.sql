@@ -1,6 +1,6 @@
--- PROPOSED — not applied. Test with admin_no_masterlist.TEST.sql (rolled back), get approval, then
--- apply as one migration and move to supabase/migrations/<live version>_admin_no_masterlist.sql.
--- Rollback: admin_no_masterlist.ROLLBACK.sql (reads the backup written in step 0).
+-- Applied to the live project on 2026-12-06 as migration 20261205163232 (one transaction), after a
+-- rolled-back test (before / after / rollback) passed: supabase/proposals/admin_no_masterlist.TEST.sql.
+-- Rollback: supabase/proposals/admin_no_masterlist.ROLLBACK.sql (reads the backup written in step 0).
 --
 -- Decision 2026-12-05: the Administrator no longer uploads, stages or imports masterlists; the PHN,
 -- the RHM and the BHW keep it (RHM / BHW: assigned barangays, unchanged). The Administrator keeps a
