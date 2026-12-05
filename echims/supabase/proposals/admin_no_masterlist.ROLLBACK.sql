@@ -1,5 +1,5 @@
 -- ROLLBACK for admin_no_masterlist.PROPOSED.sql: restores mlu_can_manage() and mlu_in_scope() from
--- the saved definitions, puts the two batch SELECT policies back, and drops mlu_can_view_batch().
+-- the saved definitions and puts the two batch SELECT policies back.
 -- Leaves the backup schema in place.
 
 DO $$
@@ -15,5 +15,3 @@ BEGIN
     EXECUTE pg_catalog.format('ALTER POLICY %I ON public.%I USING (%s)', b.policyname, b.tablename, b.qual);
   END LOOP;
 END $$;
-
-DROP FUNCTION IF EXISTS public.mlu_can_view_batch(bigint);

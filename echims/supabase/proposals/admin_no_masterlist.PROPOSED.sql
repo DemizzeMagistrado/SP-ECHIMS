@@ -14,8 +14,12 @@
 --      children's guardian / household sections (mlu_update_profile_section) and read import match
 --      previews (mlu_preview_matches), which check only mlu_in_scope(). The RHM / BHW barangay limit
 --      and the PHN RHU limit are unchanged.
---   3. New mlu_can_view_batch(batch) = is_admin() OR mlu_can_read_batch(batch), used only by the two
---      SELECT policies on masterlist_upload_batch, so the Administrator still reads saved batches.
+--   3. Read path: the two SELECT policies on masterlist_upload_batch become
+--      "public.is_admin() OR (<their live expression>)", so the Administrator still reads saved
+--      batches (read-only) and every other role reads exactly what it reads today. The live
+--      expression is mlu_can_manage() AND (uploaded_by = auth.uid() OR mlu_can_read_batch(batch_id));
+--      the uploaded_by part must stay, or INSERT ... RETURNING after an upload fails (found by the
+--      first rolled-back test, 2026-12-06; the earlier mlu_can_view_batch() wrapper dropped it).
 --      mlu_can_read_batch() itself is NOT widened: mlu_import_batch() uses it as its permission
 --      check, so widening it would let the Administrator import.
 -- Expects the live state after bhw_masterlist (20261202123410); stops if a function differs.
@@ -52,18 +56,16 @@ BEGIN
 END $$;
 
 -- 3. Read-only batch view for the Administrator ---------------------------------------------------
-CREATE OR REPLACE FUNCTION public.mlu_can_view_batch(p_batch_id bigint)
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
-  SELECT coalesce(public.is_admin() OR public.mlu_can_read_batch(p_batch_id), false)
-$$;
-REVOKE ALL ON FUNCTION public.mlu_can_view_batch(bigint) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.mlu_can_view_batch(bigint) TO authenticated;
-
 DO $$
+DECLARE p record;
 BEGIN
   IF (SELECT count(*) FROM backup_admin_no_masterlist.policy_expr) <> 2 THEN
     RAISE EXCEPTION 'Expected policies mlu_roster_batch_select and mlu_roster_batch_select_scope; patch not applied.';
   END IF;
+  FOR p IN SELECT * FROM backup_admin_no_masterlist.policy_expr LOOP
+    IF p.qual ~ 'is_admin' THEN
+      RAISE EXCEPTION '% already mentions is_admin(); patch not applied.', p.policyname;
+    END IF;
+    EXECUTE pg_catalog.format('ALTER POLICY %I ON public.%I USING (public.is_admin() OR (%s))', p.policyname, p.tablename, p.qual);
+  END LOOP;
 END $$;
-ALTER POLICY mlu_roster_batch_select ON public.masterlist_upload_batch USING (public.mlu_can_view_batch(batch_id));
-ALTER POLICY mlu_roster_batch_select_scope ON public.masterlist_upload_batch USING (public.mlu_can_view_batch(batch_id));

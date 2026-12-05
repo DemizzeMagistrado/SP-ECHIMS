@@ -127,7 +127,7 @@ Applied: `inventory_rhu_scoped_policies` (H1/H2), `guardian_scoped_policies` (H3
 | Change | App / API | Database |
 |---|---|---|
 | No masterlist upload, staging or import | Upload button and wizard hidden; `/api/masterlist/upload`, `/staging`, `/import` (and `/profile`) refuse the Administrator (`masterlistAccess('manage')` needs Masterlist Upload create). | `mlu_can_manage()` = PHN, RHM, BHW: `supabase/proposals/admin_no_masterlist.PROPOSED.sql` (not applied yet; known issue 17). |
-| Masterlist results stay view-only | Dashboard card "Latest masterlist upload" opens a read-only list of saved batches (file, date, status, counts); `/api/masterlist/batches` GET allows Masterlist Upload view. No staging rows. | Same proposal: new `mlu_can_view_batch()` = `is_admin()` OR `mlu_can_read_batch()`, used only by the two batch SELECT policies. The import still checks `mlu_can_read_batch()`, so the Administrator cannot import through it. |
+| Masterlist results stay view-only | Dashboard card "Latest masterlist upload" opens a read-only list of saved batches (file, date, status, counts); `/api/masterlist/batches` GET allows Masterlist Upload view. No staging rows. | Same proposal: the two batch SELECT policies become `is_admin() OR (<live expression>)`; other roles read exactly as before. The import still checks `mlu_can_read_batch()`, so the Administrator cannot import through it. |
 | No Vaccination CSV export | Matrix: Vaccination view only, so `/api/vaccination/records` returns `can_export: false` and the Export CSV button is hidden. There is no vaccination export route (the button only showed "coming in a later update"). | — |
 
 Export, download and print controls the Administrator still sees (unchanged):

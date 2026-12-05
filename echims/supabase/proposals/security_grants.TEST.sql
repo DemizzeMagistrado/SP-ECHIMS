@@ -2,8 +2,8 @@
 -- transaction (proposal, rollback, probes) is undone. The result is in the error message.
 --
 -- Run as ONE query (Supabase connector: one execute_sql call = one transaction). Build it with:
---   sed -e '/-- @@PROPOSED@@/r supabase/proposals/security_grants.PROPOSED.sql' \
---       -e '/-- @@ROLLBACK@@/r supabase/proposals/security_grants.ROLLBACK.sql' \
+--   sed -e '/^-- @@PROPOSED@@$/r supabase/proposals/security_grants.PROPOSED.sql' \
+--       -e '/^-- @@ROLLBACK@@$/r supabase/proposals/security_grants.ROLLBACK.sql' \
 --       supabase/proposals/security_grants.TEST.sql
 --
 -- Personas (active accounts, chosen by query): Admin, PHN in RHU A, PHN in RHU B, RHM, BHW, BNS, anon.
