@@ -54,7 +54,7 @@ assignment. Settings for every role: Profile (profile, workplace, sign-out; read
 | 1 | Two matrices: `echims-data.ts` (UI) and `lib/auth/permissions.ts` (auth layer) listed permissions separately; e.g. permissions.ts still gave PHN `vaccination.create`. | `permissions.ts` now derives every permission from the one matrix; PHN has no `vaccination.create`. |
 | 2 | `canAccess` existed but was never used: any page opened by URL regardless of role. | `RouteGate` in the dashboard layout shows "Not available for your role"; `canAccess` resolves the specific module (e.g. `/inventory/batch-requests` → Vaccine Batch Requests, `/masterlist-upload` → Masterlist Upload). |
 | 3 | Sidebar list (`roleModules`) was maintained by hand and disagreed with the matrix (PHN had Health Activities in the sidebar but nothing in the matrix; BHW had Inventory in the matrix but not the sidebar). | `roleModules` is derived. Health Activities added for PHN (view, review). |
-| 4 | Masterlist Import tab shown to BHW and BNS (API refused them); RHM given access by migration 05. | PHN / Admin only (migration 09); RHM restored for its assigned barangays on 2026-12-02 (security_corrections); BHW the same on 2026-12-02 (bhw_masterlist). BNS never. |
+| 4 | Masterlist Import tab shown to BHW and BNS (API refused them); RHM given access by migration 05. | PHN / Admin only (migration 09); RHM restored for its assigned barangays on 2026-12-02 (security_corrections); BHW the same on 2026-12-02 (bhw_masterlist). BNS never. Administrator: upload results only (view) from 2026-12-05; see "Administrator (2026-12-05)". |
 | 5 | RHM had no Inventory module; `/inventory/batch-requests` was routed through Vaccination. | RHM: Inventory view + request, usage log; tabs Stock Overview, Usage Log, Replenishment, Batch Requests. Allocation and Batch Trace tabs hidden. Batch Requests mapped to its own permission; the extra "Batch requests" shortcut on Vaccination › Records removed. |
 | 6 | BHW / BNS had Inventory view in the matrix and the inventory APIs answered any signed-in role. | BHW / BNS removed; `/api/inventory` and `/api/inventory/stock-overview` return 403 without Inventory view. |
 | 7 | RLS let a PHN insert vaccination records (FOR ALL policy) though the APIs refuse. | Migration 12 splits the PHN policy into select / update / delete. |
@@ -81,7 +81,8 @@ assignment. Settings for every role: Profile (profile, workplace, sign-out; read
 - **User Stories 4.3.9:** add "As a BHW, I want to record a child's supplementation (with an
   eligibility check) so that doses given during home visits are captured."
 - Also reflect: PHN does not record vaccinations; RHM has Inventory (view assigned barangays, log
-  usage, request stock / batches); masterlist upload is PHN / Administrator, and the RHM and BHW for their assigned barangays.
+  usage, request stock / batches); masterlist upload is the PHN, and the RHM and BHW for their assigned barangays
+  (the Administrator views upload results only, from 2026-12-05).
 
 ## RBAC audit decisions (2026-12-01)
 
@@ -99,7 +100,7 @@ scope: cross-RHU and cross-barangay access, `anon` grants and direct writes that
 | M8: PHN writes `vaccination_setting` and `vaccine_companion_item` | Documented exception. |
 | M9: BHW records supplementation | Documented exception (see "Manuscript parts to update"). |
 | L5: BNS requests health activities; BHW views approved reports | Documented exception. |
-| M10: Administrator writes program data | Documented exception (assignments, masterlist import, catalogs, alert rules, corrections). |
+| M10: Administrator writes program data | Documented exception (assignments, catalogs, alert rules, corrections). Masterlist import removed from the exception on 2026-12-05 (app and API now; database once `admin_no_masterlist` is applied). |
 
 Account administration is Administrator-only (profile edit, status, workplace, delete), checked
 by the API and the database; see `supabase/proposals/account_permissions`,
@@ -113,10 +114,29 @@ Applied: `inventory_rhu_scoped_policies` (H1/H2), `guardian_scoped_policies` (H3
 |---|---|
 | Inventory / stock ledger | PHN: own RHU only. Ledger writes only through the functions (RHM `inv_log_usage`, PHN receive/allocate/decide). |
 | Guardians | Visible when one of the guardian's children is in the user's scope. BNS does not create guardians (L6). |
-| Masterlist | Administrator, PHN, RHM and BHW (assigned barangays only; `bhw_masterlist`, live 20261202123410). Not BNS. |
+| Masterlist | PHN, RHM and BHW (assigned barangays only; `bhw_masterlist`, live 20261202123410). Not BNS. Administrator: upload results only from 2026-12-05 (see below). |
 | Stock requests | No direct inserts; RHM requests through `inv_request_vaccine_batch`, `inv_create_replenishment`, `request_supplement_stock`; PHN reads and decides in its RHU. |
 | SMS log | RHM, BHW (assigned barangays), PHN, Administrator. Not BNS. Sending: RHM and BHW only. |
 | Vaccine audit log, alert rules | Administrator only; everyone gets the active inventory thresholds through `inventory_alert_thresholds()`. |
 | BHW / BNS inventory (L4) | Supplement items only (batches and ledger), for supplementation recording. No vaccine stock. |
-| Administrator (B9, revised 2026-12-02) | Views every module. Actions: accounts (approve / decline, roles, RHU and barangay assignments, activate / deactivate / suspend, delete with references kept), vaccine and supplement catalog, alert rules and configuration audit, masterlist upload. Reports and SMS view only. No child registration or edits (child corrections removed), no recording, reviewing, stock-in, allocation, usage or stock / batch decisions, no activity requests or review, no report generation or validation. The UI and API routes refuse these; the database keeps the documented M10 access. |
+| Administrator (B9, revised 2026-12-02) | Views every module. Actions: accounts (approve / decline, roles, RHU and barangay assignments, activate / deactivate / suspend, delete with references kept), vaccine and supplement catalog, alert rules and configuration audit. Masterlist: upload results only (2026-12-05). Reports and SMS view only. No Vaccination CSV export (2026-12-05). No child registration or edits (child corrections removed), no recording, reviewing, stock-in, allocation, usage or stock / batch decisions, no activity requests or review, no report generation or validation. The UI and API routes refuse these; the database keeps the documented M10 access. |
 | PHN health activities | Reviews requests only; does not create them (UI and `/api/health-activities` POST). |
+
+## Administrator (2026-12-05)
+
+| Change | App / API | Database |
+|---|---|---|
+| No masterlist upload, staging or import | Upload button and wizard hidden; `/api/masterlist/upload`, `/staging`, `/import` (and `/profile`) refuse the Administrator (`masterlistAccess('manage')` needs Masterlist Upload create). | `mlu_can_manage()` = PHN, RHM, BHW: `supabase/proposals/admin_no_masterlist.PROPOSED.sql` (not applied yet; known issue 17). |
+| Masterlist results stay view-only | Dashboard card "Latest masterlist upload" opens a read-only list of saved batches (file, date, status, counts); `/api/masterlist/batches` GET allows Masterlist Upload view. No staging rows. | Same proposal: new `mlu_can_view_batch()` = `is_admin()` OR `mlu_can_read_batch()`, used only by the two batch SELECT policies. The import still checks `mlu_can_read_batch()`, so the Administrator cannot import through it. |
+| No Vaccination CSV export | Matrix: Vaccination view only, so `/api/vaccination/records` returns `can_export: false` and the Export CSV button is hidden. There is no vaccination export route (the button only showed "coming in a later update"). | — |
+
+Export, download and print controls the Administrator still sees (unchanged):
+
+| Page | Control | Also seen by |
+|---|---|---|
+| Inventory › Batch trace | Export CSV (batch trace) | PHN |
+| Nutritional Assessment › Summary / list | Print summary, Print list (Nutritional Assessment export) | PHN, BNS |
+| Child Profiling › child profile | Print | everyone who opens a profile |
+| Child profile › Immunization history | Print | everyone who opens a profile |
+
+Reports: the Administrator gets no Print / Save PDF or Download buttons (hidden for the role; the export route requires PHN validation).

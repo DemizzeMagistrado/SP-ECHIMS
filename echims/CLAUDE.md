@@ -10,7 +10,7 @@ were queued.
 
 | Role | Scope | Allowed |
 |---|---|---|
-| Administrator | all | Approve and manage accounts, roles and RHU/barangay assignments; vaccine and supplement catalog; alert rules and configuration audit records; view authorized reports (not validate). Not described: approving stock requests, recording program data. |
+| Administrator | all | Approve and manage accounts, roles and RHU/barangay assignments; vaccine and supplement catalog; alert rules and configuration audit records; view authorized reports (not validate); view masterlist upload results (read-only). Not allowed (2026-12-05): uploading, staging or importing a masterlist (PHN, RHM and BHW only); Vaccination CSV export. Not described: approving stock requests, recording program data. |
 | PHN | own RHU | Approve / reject / return health-activity requests; record received stock; decide stock requests; allocate stock to barangays in the RHU; approve or reject vaccination records; validate reports; map across the RHU. |
 | RHM | assigned barangays | Register and maintain child, household and guardian records; request activities and supplies; record vaccination and supplementation; review nutrition; record SAM/MAM checkups; log stock usage and wastage; reports for PHN validation. |
 | BHW | assigned barangays | Register children and link households and guardians; record permitted vaccination information; request eligible activities. No inventory. Permission to record a clinical service does not by itself authorize performing it. |
