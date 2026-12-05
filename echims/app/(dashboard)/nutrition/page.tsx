@@ -18,7 +18,7 @@ import {
   type NutritionPayload,
   type QueuedAssessment,
 } from "@/lib/nutrition-offline";
-import { AlertCircle, ChevronDown, Plus, RefreshCw, Printer, SearchX } from "lucide-react";
+import { AlertCircle, ChevronDown, Plus, RefreshCw, Printer, Search, SearchX } from "lucide-react";
 import { TabPanel, usePageLoading } from '@/components/brand/page-gate'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -102,6 +102,7 @@ type Assessment = {
   verification_status?: VerificationStatus;
   revision_count?: number;
   engine_version: string | null;
+  is_at_risk?: boolean | null;
   evaluated_at: string | null;
   remarks: string | null;
   child: Relation<Child>;
@@ -1060,6 +1061,10 @@ function recordCells(item: Assessment, seq: number): RecordCell[] {
 export default function NutritionPage() {
   const sharedAuth = useAuth();
   const [category, setCategory] = useState("All");
+  const [nameSearch, setNameSearch] = useState("");
+  const [ageMin, setAgeMin] = useState("");
+  const [ageMax, setAgeMax] = useState("");
+  const [riskOnly, setRiskOnly] = useState(false);
   const [history, setHistory] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [selected, setSelected] = useState<Assessment | null>(null);
@@ -1158,9 +1163,24 @@ export default function NutritionPage() {
     () => Object.fromEntries(listCodes.map((code) => [code, listRecords(latest, code)])) as ClassificationLists,
     [latest],
   );
-  const visible = (history ? scopedRecords : latest).filter((item) =>
-    matches(item, category),
-  );
+  const search = nameSearch.trim().toLowerCase();
+  const visible = (history ? scopedRecords : latest).filter((item) => {
+    if (!matches(item, category)) return false;
+    if (riskOnly && !item.is_at_risk) return false;
+    if (search) {
+      const child = one(item.child);
+      const full = child ? `${child.last_name} ${child.first_name} ${child.middle_name ?? ""}`.toLowerCase() : "";
+      if (!full.includes(search)) return false;
+    }
+    if (ageMin || ageMax) {
+      // Same completed-months age as the table's Age column.
+      const months = assessmentMonths(item);
+      if (months == null) return false;
+      if (ageMin && months < Number(ageMin)) return false;
+      if (ageMax && months > Number(ageMax)) return false;
+    }
+    return true;
+  });
   // Shared pager (6 per page). Stable height only across several pages; one page fits its rows.
   const { visible: recordRows, page: recordPage, props: recordPager } = usePagination(visible);
   const { bindArea: bindRecords, height: recordsMin } = useStableHeight(recordPager.pageCount > 1, recordRows.length >= recordPager.pageSize);
@@ -2225,19 +2245,60 @@ export default function NutritionPage() {
               flush
               refresh={refreshButton}
               extra={
-                <Checkbox
-                  label="Include assessment history"
-                  checked={history}
-                  onChange={(event) => setHistory(event.target.checked)}
-                />
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <Checkbox
+                    label="Include assessment history"
+                    checked={history}
+                    onChange={(event) => setHistory(event.target.checked)}
+                  />
+                  <Checkbox
+                    label="At-risk only"
+                    checked={riskOnly}
+                    onChange={(event) => setRiskOnly(event.target.checked)}
+                  />
+                </div>
               }
             >
+              <div className="relative">
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  type="text"
+                  aria-label="Search child name"
+                  value={nameSearch}
+                  onChange={(e) => setNameSearch(e.target.value)}
+                  placeholder="Search child name…"
+                  className={cn(controlClass, "pl-9")}
+                />
+              </div>
               {periodFields}
               <Select aria-label="Classification view" value={category} onChange={(event) => setCategory(event.target.value)}>
                 {allCategories.map((name) => (
                   <option key={name} value={name}>{name === "All" ? "All classifications" : name}</option>
                 ))}
               </Select>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  aria-label="Min age in months"
+                  value={ageMin}
+                  onChange={(e) => setAgeMin(e.target.value)}
+                  placeholder="Min mo."
+                  min={0}
+                  max={59}
+                  className={cn(controlClass, "w-20 text-center")}
+                />
+                <span className="text-xs text-brand-muted" aria-hidden="true">–</span>
+                <input
+                  type="number"
+                  aria-label="Max age in months"
+                  value={ageMax}
+                  onChange={(e) => setAgeMax(e.target.value)}
+                  placeholder="Max mo."
+                  min={0}
+                  max={59}
+                  className={cn(controlClass, "w-20 text-center")}
+                />
+              </div>
             </FilterCard>
             {data && visible.length === 0 ? (
               <EmptyState icon={SearchX} title="No assessments match this view" description="Try a different filter or date range." className="bg-white" />
