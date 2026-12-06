@@ -1029,6 +1029,8 @@ function recorded(value: NumberValue) {
 const flagClass = nutritionFlagClass;
 const isUrgent = (item: Assessment) => followUp(item) === "Urgent clinical assessment";
 type RecordCell = { content: ReactNode; numeric?: boolean; className?: string };
+/** Text that may take two lines in a row instead of ending in "…"; the full text is in the tooltip. */
+const twoLines = (text: string) => <span title={text} className="line-clamp-2 whitespace-normal">{text}</span>;
 /** The 19 data cells of one row, shared by the wide table and the phone cards. */
 function recordCells(item: Assessment, seq: number): RecordCell[] {
   const child = one(item.child);
@@ -1058,13 +1060,13 @@ function recordCells(item: Assessment, seq: number): RecordCell[] {
     },
     { content: item.age_days == null ? "Not recorded" : completedMonths(birthAtAssessment(item), item.assessment_date), numeric: true },
     { content: item.age_days ?? "Not recorded", numeric: true },
-    { content: label(item.weight_for_age), className: cn("min-w-40", flagClass(item.weight_for_age)) },
-    { content: label(item.height_for_age), className: cn("min-w-40", flagClass(item.height_for_age)) },
-    { content: label(item.weight_for_height), className: cn("min-w-40", flagClass(item.weight_for_height)) },
+    { content: twoLines(label(item.weight_for_age)), className: cn("min-w-40", flagClass(item.weight_for_age)) },
+    { content: twoLines(label(item.height_for_age)), className: cn("min-w-40", flagClass(item.height_for_age)) },
+    { content: twoLines(label(item.weight_for_height)), className: cn("min-w-40", flagClass(item.weight_for_height)) },
     { content: item.edema_grade == null ? "Not recorded" : item.edema_grade === 0 ? "Absent" : `+${item.edema_grade}` },
-    { content: "Not recorded in child profile", className: "min-w-40 text-zero" },
+    { content: twoLines("Not recorded in child profile"), className: "min-w-40 text-zero" },
     { content: recorded(item.muac), numeric: true, className: flagClass(item.muac_status) },
-    { content: label(item.muac_status), className: cn("min-w-36", flagClass(item.muac_status)) },
+    { content: twoLines(label(item.muac_status)), className: cn("min-w-36", flagClass(item.muac_status)) },
   ];
 }
 
@@ -2375,7 +2377,7 @@ export default function NutritionPage() {
                               <td
                                 key={c}
                                 className={cn(
-                                  "px-4 py-3.5 align-top transition-[box-shadow,background-color] duration-[120ms]",
+                                  "px-4 py-2.5 align-top transition-[box-shadow,background-color] duration-[120ms]",
                                   // Row hover like Child Profiling: a 3px navy bar on the first cell.
                                   c === 0 && "group-hover:shadow-[inset_3px_0_0_var(--brand-navy)]",
                                   cell.numeric && "text-right tabular-nums",
@@ -2386,7 +2388,7 @@ export default function NutritionPage() {
                                 {cell.content}
                               </td>
                             ))}
-                            <td className="sticky right-0 z-[1] w-[180px] min-w-[180px] border-l-brand-line px-4 py-3.5 align-top shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]">
+                            <td className="sticky right-0 z-[1] w-[180px] min-w-[180px] border-l-brand-line px-4 py-2.5 align-top shadow-[-6px_0_8px_-6px_rgba(12,18,96,0.18)]">
                               <RecordActions item={item} onScores={() => setSelected(item)} />
                             </td>
                           </tr>
@@ -2911,15 +2913,16 @@ function RecordBadge({ item }: { item: Assessment }) {
 }
 
 /** "Record" (view child record) and "Scores": two equal row buttons side by side (shared Button "row"). */
-function RecordButtons({ item, onScores }: { item: Assessment; onScores: () => void }) {
+function RecordButtons({ item, onScores, compact = false }: { item: Assessment; onScores: () => void; compact?: boolean }) {
   // Side by side in the 180px Actions column (148px inside): short labels, no icons, so the row
   // stays one button tall. Full names stay as accessible names and hover titles.
+  const size = compact ? "h-7 text-xs" : "";
   return (
     <div className="grid grid-cols-2 gap-2">
-      <Link href={childRecordUrl(item.child_id)} aria-label="View child record" title="View child record" className={cn(buttonVariants({ variant: "row", size: "row" }), "w-full px-2")}>
+      <Link href={childRecordUrl(item.child_id)} aria-label="View child record" title="View child record" className={cn(buttonVariants({ variant: "row", size: "row" }), "w-full px-2", size)}>
         Record
       </Link>
-      <Button variant="row" size="row" className="w-full px-2" onClick={onScores} title="Scores for this assessment">
+      <Button variant="row" size="row" className={cn("w-full px-2", size)} onClick={onScores} title="Scores for this assessment">
         Scores
         <span className="sr-only"> for assessment {item.assessment_id}</span>
       </Button>
@@ -2927,13 +2930,14 @@ function RecordButtons({ item, onScores }: { item: Assessment; onScores: () => v
   );
 }
 
-/** Pinned Actions cell: pill, recommendation, then the two buttons. */
+/** Pinned Actions cell: pill (recommendation in its tooltip), then the two compact buttons. */
 function RecordActions({ item, onScores }: { item: Assessment; onScores: () => void }) {
   return (
-    <div className="space-y-2">
-      <RecordBadge item={item} />
-      <p className="text-xs text-brand-muted">{followUp(item)}</p>
-      <RecordButtons item={item} onScores={onScores} />
+    <div className="space-y-1.5">
+      <span title={followUp(item)} className="inline-flex max-w-full">
+        <RecordBadge item={item} />
+      </span>
+      <RecordButtons item={item} onScores={onScores} compact />
     </div>
   );
 }
