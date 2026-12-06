@@ -1856,9 +1856,9 @@ export default function SupplementsPage() {
                         {basis.nutritional_status ? ` · ${nutritionLabel(basis.nutritional_status)}` : ""}
                       </p>
                     )}
-                    <a href={`/child-profiling/children/${c.child_id}`} target="_blank" rel="noreferrer" className="inline-block text-xs font-medium text-primary underline">
+                    <Link href={`/child-profiling/children/${c.child_id}`} className="inline-block text-xs font-medium text-primary underline">
                       Review child history →
-                    </a>
+                    </Link>
                   </div>
                 );
               })}
