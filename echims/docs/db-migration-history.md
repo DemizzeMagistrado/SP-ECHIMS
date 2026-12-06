@@ -1,8 +1,8 @@
 # Database migration history: live project vs repo
 
 Live Supabase project: `hjflurqcbxlnmqugttoe` (eCHIMS). First checked 2026-11-12; updated
-2026-12-03 from the repo and a read-only audit, and confirmed 2026-12-06 against `list_migrations`
-(54 recorded versions, after `admin_no_masterlist`).
+2026-12-03 from the repo and a read-only audit, and confirmed 2026-12-07 against `list_migrations`
+(55 recorded versions, after `inventory_alert_refresh_guard`).
 
 The migration history recorded on the live database and the files in `supabase/migrations/` have
 drifted apart. **Do not run `supabase db push` or `supabase migration repair` until they are
@@ -158,6 +158,7 @@ Each has a `supabase/proposals/<name>.ROLLBACK.sql` where one was written.
 | 20261202123410 | bhw_masterlist |
 | 20261202141654 | notification_preferences |
 | 20261205163232 | admin_no_masterlist — Administrator out of `mlu_can_manage()` / `mlu_in_scope()`; batch SELECT policies `is_admin() OR (<live expression>)`. Applied 2026-12-06 after a rolled-back test (before / after / rollback); backup schema `backup_admin_no_masterlist` |
+| 20261206182032 | inventory_alert_refresh_guard — `guard_targeted_alert_update()` lets `run_alert_inventory_monitoring()` refresh message/severity of open INVENTORY alerts (INVENTORY runs had FAILED since 2026-10-16). Applied 2026-12-07 after a rolled-back test; previous body in `supabase/proposals/inventory_alert_refresh_guard.ROLLBACK.sql` |
 
 (The former "written, not applied" NIP-REV01 list is empty and `supabase/pending/` no longer exists.)
 
