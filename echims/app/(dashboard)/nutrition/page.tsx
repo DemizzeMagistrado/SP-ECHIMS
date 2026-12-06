@@ -27,7 +27,7 @@ import { FilterCard, REPORT_CARD, ViewSwitch } from '@/components/ui/report-part
 import { TabBar } from '@/components/ui/module-tabs'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
-import { Checkbox, Select, DateInput, controlClass } from '@/components/ui/form'
+import { Checkbox, Input, Select, DateInput, controlClass } from '@/components/ui/form'
 import { InfoContent, InfoTip } from '@/components/ui/info-tip'
 import { Pagination, usePagination, useStableHeight } from '@/components/ui/pagination'
 import { LoadError } from '@/components/ui/load-error'
@@ -108,6 +108,14 @@ type Assessment = {
   child: Relation<Child>;
   profile?: ChildProfile | null;
 };
+const AGE_BRACKETS: { label: string; min: number; max: number }[] = [
+  { label: "0–5 months", min: 0, max: 5 },
+  { label: "6–11 months", min: 6, max: 11 },
+  { label: "12–23 months", min: 12, max: 23 },
+  { label: "24–35 months", min: 24, max: 35 },
+  { label: "36–47 months", min: 36, max: 47 },
+  { label: "48–59 months", min: 48, max: 59 },
+];
 type NutritionResponse = {
   risk_monitoring?: RiskMonitoring;
   data: Assessment[];
@@ -1062,8 +1070,7 @@ export default function NutritionPage() {
   const sharedAuth = useAuth();
   const [category, setCategory] = useState("All");
   const [nameSearch, setNameSearch] = useState("");
-  const [ageMin, setAgeMin] = useState("");
-  const [ageMax, setAgeMax] = useState("");
+  const [ageBracket, setAgeBracket] = useState("All");
   const [riskOnly, setRiskOnly] = useState(false);
   const [history, setHistory] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -1172,12 +1179,11 @@ export default function NutritionPage() {
       const full = child ? `${child.last_name} ${child.first_name} ${child.middle_name ?? ""}`.toLowerCase() : "";
       if (!full.includes(search)) return false;
     }
-    if (ageMin || ageMax) {
+    const bracket = AGE_BRACKETS.find((b) => b.label === ageBracket);
+    if (bracket) {
       // Same completed-months age as the table's Age column.
       const months = assessmentMonths(item);
-      if (months == null) return false;
-      if (ageMin && months < Number(ageMin)) return false;
-      if (ageMax && months > Number(ageMax)) return false;
+      if (months == null || months < bracket.min || months > bracket.max) return false;
     }
     return true;
   });
@@ -2238,11 +2244,15 @@ export default function NutritionPage() {
               </h2>
               <p className="mt-0.5 text-sm text-brand-muted">
                 {visible.length} assessment{visible.length === 1 ? "" : "s"} · {category === "All" ? "all classifications" : category}
+                {nameSearch.trim() && ` · "${nameSearch.trim()}"`}
+                {ageBracket !== "All" && ` · ${ageBracket}`}
+                {riskOnly && " · at-risk only"}
               </p>
             </div>
             {/* Filters sit inside the table card, between its header and the table. */}
             <FilterCard
               flush
+              wide
               refresh={refreshButton}
               extra={
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -2261,13 +2271,12 @@ export default function NutritionPage() {
             >
               <div className="relative">
                 <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="text"
+                <Input
                   aria-label="Search child name"
                   value={nameSearch}
                   onChange={(e) => setNameSearch(e.target.value)}
                   placeholder="Search child name…"
-                  className={cn(controlClass, "pl-9")}
+                  className="pl-9"
                 />
               </div>
               {periodFields}
@@ -2276,29 +2285,12 @@ export default function NutritionPage() {
                   <option key={name} value={name}>{name === "All" ? "All classifications" : name}</option>
                 ))}
               </Select>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  aria-label="Min age in months"
-                  value={ageMin}
-                  onChange={(e) => setAgeMin(e.target.value)}
-                  placeholder="Min mo."
-                  min={0}
-                  max={59}
-                  className={cn(controlClass, "w-20 text-center")}
-                />
-                <span className="text-xs text-brand-muted" aria-hidden="true">–</span>
-                <input
-                  type="number"
-                  aria-label="Max age in months"
-                  value={ageMax}
-                  onChange={(e) => setAgeMax(e.target.value)}
-                  placeholder="Max mo."
-                  min={0}
-                  max={59}
-                  className={cn(controlClass, "w-20 text-center")}
-                />
-              </div>
+              <Select aria-label="Age group" value={ageBracket} onChange={(event) => setAgeBracket(event.target.value)}>
+                <option value="All">All ages</option>
+                {AGE_BRACKETS.map((b) => (
+                  <option key={b.label} value={b.label}>{b.label}</option>
+                ))}
+              </Select>
             </FilterCard>
             {data && visible.length === 0 ? (
               <EmptyState icon={SearchX} title="No assessments match this view" description="Try a different filter or date range." className="bg-white" />
