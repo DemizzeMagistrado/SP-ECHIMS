@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import Link from "next/link";
 import { NutritionAdmissionPanel } from "@/components/nutrition/nutrition-admission-panel";
 import { NutritionRiskMonitor } from "@/components/nutrition/nutrition-risk-monitor";
+import { FlaggedChildrenMenu } from "@/components/nutrition/flagged-children-menu";
 import type { RiskMonitoring } from "@/lib/nutrition-risk";
 import {
   saveSnapshot,
@@ -2222,9 +2223,10 @@ export default function NutritionPage() {
                   })()}
                 </span>
               </p>
-              <Link href={childRecordUrl(urgent[0].child_id)} className={buttonVariants({ variant: "secondary" })}>
-                View child record
-              </Link>
+              <FlaggedChildrenMenu items={urgent.map((item) => ({
+                id: item.child_id, name: childName(one(item.child)), level: nutritionLabel(item.nutritional_status),
+                href: childRecordUrl(item.child_id),
+              }))} />
             </div>
           )}
 

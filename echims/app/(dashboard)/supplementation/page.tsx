@@ -24,6 +24,7 @@ import {
 import { SupplementationMonitoringPanel } from "@/components/supplementation/supplementation-monitoring-panel";
 import { SupplementStockRequestsPanel } from "@/components/supplementation/supplement-stock-requests-panel";
 import { SupplementationSmsPanel } from "@/components/supplementation/supplementation-sms-panel";
+import { FlaggedChildrenMenu } from "@/components/nutrition/flagged-children-menu";
 import { LogoLoader } from '@/components/brand/logo-loader'
 import { TabPanel, usePageLoading } from '@/components/brand/page-gate'
 import { useRefreshSignal } from '@/components/brand/loader-state'
@@ -1836,9 +1837,8 @@ export default function SupplementsPage() {
             .filter((g) => g.children.length > 0);
           const hasSam = groups[0].label === "SAM";
           const count = `${nutritionAlerts.length} ${nutritionAlerts.length === 1 ? "child" : "children"} flagged for clinical review.`;
-          const names = groups
-            .map((g) => `${g.label}: ${g.children.map((c) => `${c.last_name}, ${[c.first_name, c.middle_name].filter(Boolean).join(" ")}`).join("; ")}`)
-            .join(" · ");
+          const nameOf = (c: (typeof groups)[number]["children"][number]) => `${c.last_name}, ${[c.first_name, c.middle_name].filter(Boolean).join(" ")}`;
+          const names = groups.map((g) => `${g.label}: ${g.children.map(nameOf).join("; ")}`).join(" · ");
           return (
             <div role="status" className={cn("flex items-center gap-3 rounded-2xl border bg-white p-4 shadow-sm", hasSam ? "border-severe-line" : "border-review-line/40")}>
               <AlertCircle size={20} aria-hidden="true" className={cn("shrink-0", hasSam ? "text-severe-icon" : "text-review")} />
@@ -1846,9 +1846,9 @@ export default function SupplementsPage() {
                 <span className={cn("font-semibold", hasSam ? "text-severe" : "text-review")}>{count}</span>{" "}
                 <span className="text-brand-muted">{names}</span>
               </p>
-              <Link href={`/child-profiling/children/${groups[0].children[0].child_id}`} className={cn(buttonVariants({ variant: "secondary" }), "shrink-0")}>
-                View child record
-              </Link>
+              <FlaggedChildrenMenu items={groups.flatMap((g) => g.children.map((c) => ({
+                id: c.child_id, name: nameOf(c), level: g.label, href: `/child-profiling/children/${c.child_id}`,
+              })))} />
             </div>
           );
         })())}
