@@ -1,4 +1,4 @@
--- PROPOSED: inventory_alert_auto_resolve (FIX-GD2-ALERTS, 2026-12-07)
+-- Applied 2026-12-07 as migration 20261206191749 (FIX-GD2-ALERTS).
 -- Problem: (1) the first stock-in or allocation of an item to a barangay creates its inventory row
 -- at 0 units; the row trigger ran the evaluator at that moment and raised INV_LOW_STOCK for every
 -- recipient. (2) INVENTORY alerts never closed after restocking, and (3) a resolved alert kept its
