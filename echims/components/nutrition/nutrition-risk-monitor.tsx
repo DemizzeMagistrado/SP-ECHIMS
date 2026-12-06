@@ -1,8 +1,8 @@
 'use client'
-import { Checkbox, Select } from '@/components/ui/form'
+import { Input, Select } from '@/components/ui/form'
 import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { SearchX, CheckCircle2, ChevronDown, FileText, Info } from 'lucide-react'
+import { Search, X, SearchX, CheckCircle2, ChevronDown, FileText, Info } from 'lucide-react'
 import { labelClassification } from '@/lib/nutrition-history'
 import type { RiskMonitoring } from '@/lib/nutrition-risk'
 import { formatChildId } from '@/lib/formatters'
@@ -28,10 +28,13 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
   const [classification, setClassification] = useState('All')
   const [severity, setSeverity] = useState('All')
   const [worsenedOnly, setWorsenedOnly] = useState(false)
+  const [nameSearch, setNameSearch] = useState('')
   const records = monitoring?.records ?? []
   const barangays = Array.from(new Map(records.map((row) => [String(row.barangay_id), row.barangay_name])).entries()).sort((a, b) => a[1].localeCompare(b[1]))
   const codes = Array.from(new Set(records.flatMap((row) => row.classifications.map((item) => item.code)))).sort()
-  const visible = records.filter((row) => (barangay === 'All' || String(row.barangay_id) === barangay)
+  const search = nameSearch.trim().toLowerCase()
+  const visible = records.filter((row) => (!search || row.child_name.toLowerCase().includes(search))
+    && (barangay === 'All' || String(row.barangay_id) === barangay)
     && (classification === 'All' || row.classifications.some((item) => item.code === classification))
     && (severity === 'All' || row.severity === severity) && (!worsenedOnly || row.worsening.length > 0))
   const { visible: page, bindList, listStyle, props: pager } = usePagination(visible)
@@ -56,7 +59,6 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
       <FilterCard
         flush
         refresh={refresh}
-        extra={<Checkbox label="Worsened only" checked={worsenedOnly} onChange={(event) => setWorsenedOnly(event.target.checked)} />}
         below={<CountsStrip label="Risk counts" items={[
           { label: 'At-risk children', value: counts!.at_risk, tone: 'atRisk' },
           { label: 'Critical', value: counts!.critical, tone: 'severe' },
@@ -65,9 +67,28 @@ export function NutritionRiskMonitor({ monitoring, error, loading, offline, refr
           { label: 'Needs review', value: counts!.needs_review, tone: 'review' },
         ]} />}
       >
-        <Select aria-label="Barangay" value={barangay} onChange={(event) => setBarangay(event.target.value)}><option value="All">All accessible barangays</option>{barangays.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>
-        <Select aria-label="Classification" value={classification} onChange={(event) => setClassification(event.target.value)}><option value="All">All classifications</option>{codes.map((code) => <option key={code} value={code}>{labelClassification(code)}</option>)}</Select>
-        <Select aria-label="Priority" value={severity} onChange={(event) => setSeverity(event.target.value)}>{['All', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].map((value) => <option key={value} value={value}>{value === 'All' ? 'All priorities' : value}</option>)}</Select>
+        <div className="col-span-full space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={worsenedOnly} onClick={() => setWorsenedOnly(!worsenedOnly)}
+              className={cn('rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                worsenedOnly ? 'border-brand-navy bg-brand-navy text-white' : 'border-brand-line bg-white text-brand-muted hover:border-brand-blue hover:text-brand-navy')}>
+              Worsened only
+            </button>
+          </div>
+          <div className="relative">
+            <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input aria-label="Search child name" value={nameSearch} onChange={(e) => setNameSearch(e.target.value)} placeholder="Search child name…" className="pl-10 pr-9" />
+            {nameSearch && (
+              <button type="button" onClick={() => setNameSearch('')} aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"><X size={16} /></button>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Select aria-label="Barangay" value={barangay} onChange={(event) => setBarangay(event.target.value)}><option value="All">All accessible barangays</option>{barangays.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</Select>
+            <Select aria-label="Classification" value={classification} onChange={(event) => setClassification(event.target.value)}><option value="All">All classifications</option>{codes.map((code) => <option key={code} value={code}>{labelClassification(code)}</option>)}</Select>
+            <Select aria-label="Priority" value={severity} onChange={(event) => setSeverity(event.target.value)}>{['All', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].map((value) => <option key={value} value={value}>{value === 'All' ? 'All priorities' : value}</option>)}</Select>
+          </div>
+        </div>
       </FilterCard>
       <div>
         <div ref={bindList} style={listStyle} className="scroll-subtle overflow-x-auto">
