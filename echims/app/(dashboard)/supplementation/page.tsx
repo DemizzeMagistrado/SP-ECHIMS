@@ -6,7 +6,7 @@ import { offlineFetch as fetch } from '@/lib/offline/fetch'
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { AlertTriangle, Plus, Package, SearchX, ClipboardList, ChevronDown, FileText, RefreshCw, Search, Send, CheckCircle2, Shield, Info, ExternalLink } from "lucide-react";
+import { AlertCircle, Plus, Package, SearchX, ClipboardList, ChevronDown, FileText, RefreshCw, Search, Send, CheckCircle2, Shield, Info, ExternalLink } from "lucide-react";
 import {
   latestNutrition,
   nutritionReview,
@@ -1823,48 +1823,35 @@ export default function SupplementsPage() {
       )}
 
       <TabPanel tabKey={activeTab} className="space-y-4">
-        {activeTab === "records" && nutritionAlerts.length > 0 && (
-          <section aria-label="Nutrition alerts" className="space-y-3 rounded-2xl border border-review-line/40 bg-review-soft p-5">
-            <div>
-              <h2 className="flex items-center gap-2 font-semibold text-brand-navy">
-                <AlertTriangle size={18} className="shrink-0 text-review" aria-hidden="true" />
-                Nutrition Alerts
-              </h2>
-              <p className="mt-1 text-sm text-brand-muted">
-                {nutritionAlerts.length} {nutritionAlerts.length === 1 ? "child" : "children"} flagged for clinical review based on their latest nutritional assessment.
+        {/* One fixed-height row (same as the urgent banner on Nutritional Assessment); the full list is in the tooltip. */}
+        {activeTab === "records" && (loading && !data ? (
+          <div aria-hidden="true" className="flex items-center gap-3 rounded-2xl border border-brand-line bg-white p-4 shadow-sm">
+            <div className="size-5 shrink-0 rounded-full bg-brand-line motion-safe:animate-pulse" />
+            <div className="h-4 min-w-0 flex-1 rounded bg-brand-line motion-safe:animate-pulse" />
+            <div className="h-10 w-36 shrink-0 rounded-[10px] bg-brand-line motion-safe:animate-pulse" />
+          </div>
+        ) : nutritionAlerts.length > 0 && (() => {
+          const groups = ([["SAM", "MSP-N002"], ["MAM", "MSP-N003"], ["Follow-up", "MSP-N005"]] as const)
+            .map(([label, rule]) => ({ label, children: nutritionAlerts.filter((a) => a.review.rule === rule).map((a) => a.child) }))
+            .filter((g) => g.children.length > 0);
+          const hasSam = groups[0].label === "SAM";
+          const count = `${nutritionAlerts.length} ${nutritionAlerts.length === 1 ? "child" : "children"} flagged for clinical review.`;
+          const names = groups
+            .map((g) => `${g.label}: ${g.children.map((c) => `${c.last_name}, ${[c.first_name, c.middle_name].filter(Boolean).join(" ")}`).join("; ")}`)
+            .join(" · ");
+          return (
+            <div role="status" className={cn("flex items-center gap-3 rounded-2xl border bg-white p-4 shadow-sm", hasSam ? "border-severe-line" : "border-review-line/40")}>
+              <AlertCircle size={20} aria-hidden="true" className={cn("shrink-0", hasSam ? "text-severe-icon" : "text-review")} />
+              <p title={`${count} ${names}`} className="min-w-0 flex-1 truncate text-sm text-brand-navy">
+                <span className={cn("font-semibold", hasSam ? "text-severe" : "text-review")}>{count}</span>{" "}
+                <span className="text-brand-muted">{names}</span>
               </p>
+              <Link href={`/child-profiling/children/${groups[0].children[0].child_id}`} className={cn(buttonVariants({ variant: "secondary" }), "shrink-0")}>
+                View child record
+              </Link>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {nutritionAlerts.map(({ child: c, basis, review }) => {
-                const severity =
-                  review.rule === "MSP-N002"
-                    ? { label: "SAM", card: "border-danger/20 bg-danger-soft", badge: "bg-danger/10 text-danger" }
-                    : review.rule === "MSP-N003"
-                      ? { label: "MAM", card: "border-review-line bg-review-soft", badge: "bg-review/20 text-review" }
-                      : { label: "Follow-up", card: "border-brand-line bg-brand-ice", badge: "bg-brand-line text-brand-navy" };
-                return (
-                  <div key={c.child_id} className={cn("space-y-2 rounded-xl border p-4 text-sm", severity.card)}>
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="font-semibold text-brand-navy">{c.last_name}, {[c.first_name, c.middle_name].filter(Boolean).join(" ")}</p>
-                      <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase", severity.badge)}>{severity.label}</span>
-                    </div>
-                    <p className="font-medium text-brand-navy">{review.title}</p>
-                    <p className="text-xs text-brand-muted">{review.detail}</p>
-                    {basis && (
-                      <p className="text-[11px] text-brand-muted">
-                        Assessment #{basis.assessment_id} · {basis.assessment_date}
-                        {basis.nutritional_status ? ` · ${nutritionLabel(basis.nutritional_status)}` : ""}
-                      </p>
-                    )}
-                    <Link href={`/child-profiling/children/${c.child_id}`} className="inline-block text-xs font-medium text-primary underline">
-                      Review child history →
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
+          );
+        })())}
         {activeTab === "records" && (
           <div className="space-y-4 rounded-2xl border border-brand-line bg-white p-5">
             <SectionHeader
