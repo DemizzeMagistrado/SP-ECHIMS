@@ -18,7 +18,7 @@ import {
   type NutritionPayload,
   type QueuedAssessment,
 } from "@/lib/nutrition-offline";
-import { AlertCircle, ChevronDown, Plus, RefreshCw, Printer, Search, SearchX } from "lucide-react";
+import { AlertCircle, ChevronDown, Plus, RefreshCw, Printer, Search, SearchX, X } from "lucide-react";
 import { TabPanel, usePageLoading } from '@/components/brand/page-gate'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PageHeader } from '@/components/ui/page-header'
@@ -27,7 +27,7 @@ import { FilterCard, REPORT_CARD, ViewSwitch } from '@/components/ui/report-part
 import { TabBar } from '@/components/ui/module-tabs'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Modal } from '@/components/ui/modal'
-import { Checkbox, Input, Select, DateInput, controlClass } from '@/components/ui/form'
+import { Input, Select, DateInput, controlClass } from '@/components/ui/form'
 import { InfoContent, InfoTip } from '@/components/ui/info-tip'
 import { Pagination, usePagination, useStableHeight } from '@/components/ui/pagination'
 import { LoadError } from '@/components/ui/load-error'
@@ -2250,47 +2250,64 @@ export default function NutritionPage() {
               </p>
             </div>
             {/* Filters sit inside the table card, between its header and the table. */}
-            <FilterCard
-              flush
-              wide
-              refresh={refreshButton}
-              extra={
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <Checkbox
-                    label="Include assessment history"
-                    checked={history}
-                    onChange={(event) => setHistory(event.target.checked)}
-                  />
-                  <Checkbox
-                    label="At-risk only"
-                    checked={riskOnly}
-                    onChange={(event) => setRiskOnly(event.target.checked)}
-                  />
+            <FilterCard flush refresh={refreshButton}>
+              <div className="col-span-full space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={history}
+                    onClick={() => setHistory(!history)}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                      history
+                        ? "border-brand-navy bg-brand-navy text-white"
+                        : "border-brand-line bg-white text-brand-muted hover:border-brand-blue hover:text-brand-navy",
+                    )}
+                  >
+                    Include assessment history
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={riskOnly}
+                    onClick={() => setRiskOnly(!riskOnly)}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                      riskOnly
+                        ? "border-brand-navy bg-brand-navy text-white"
+                        : "border-brand-line bg-white text-brand-muted hover:border-brand-blue hover:text-brand-navy",
+                    )}
+                  >
+                    At-risk only
+                  </button>
                 </div>
-              }
-            >
-              <div className="relative">
-                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  aria-label="Search child name"
-                  value={nameSearch}
-                  onChange={(e) => setNameSearch(e.target.value)}
-                  placeholder="Search child name…"
-                  className="pl-9"
-                />
+                <div className="relative">
+                  <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    aria-label="Search child name"
+                    value={nameSearch}
+                    onChange={(e) => setNameSearch(e.target.value)}
+                    placeholder="Search child name…"
+                    className="pl-10 pr-9"
+                  />
+                  {nameSearch && (
+                    <button type="button" onClick={() => setNameSearch("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"><X size={16} /></button>
+                  )}
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {periodFields}
+                  <Select aria-label="Classification view" value={category} onChange={(event) => setCategory(event.target.value)}>
+                    {allCategories.map((name) => (
+                      <option key={name} value={name}>{name === "All" ? "All classifications" : name}</option>
+                    ))}
+                  </Select>
+                  <Select aria-label="Age group" value={ageBracket} onChange={(event) => setAgeBracket(event.target.value)}>
+                    <option value="All">All ages</option>
+                    {AGE_BRACKETS.map((b) => (
+                      <option key={b.label} value={b.label}>{b.label}</option>
+                    ))}
+                  </Select>
+                </div>
               </div>
-              {periodFields}
-              <Select aria-label="Classification view" value={category} onChange={(event) => setCategory(event.target.value)}>
-                {allCategories.map((name) => (
-                  <option key={name} value={name}>{name === "All" ? "All classifications" : name}</option>
-                ))}
-              </Select>
-              <Select aria-label="Age group" value={ageBracket} onChange={(event) => setAgeBracket(event.target.value)}>
-                <option value="All">All ages</option>
-                {AGE_BRACKETS.map((b) => (
-                  <option key={b.label} value={b.label}>{b.label}</option>
-                ))}
-              </Select>
             </FilterCard>
             {data && visible.length === 0 ? (
               <EmptyState icon={SearchX} title="No assessments match this view" description="Try a different filter or date range." className="bg-white" />
