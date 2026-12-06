@@ -6,14 +6,14 @@ import { offlineFetch as fetch } from '@/lib/offline/fetch'
 import useSWR from 'swr'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { buildSupplementationDue, manilaToday } from '@/lib/supplementation-due'
+import { buildSupplementationDue, manilaToday, type ProtocolBand } from '@/lib/supplementation-due'
 import type { NutritionBasis } from '@/lib/supplementation-nutrition'
 import { Spinner } from '@/components/brand/logo-loader'
 import { TabBar } from '@/components/ui/module-tabs'
 import { TabPanel } from '@/components/brand/page-gate'
 type Entry={purpose?:string|null;protocol_snapshot?:unknown;clinical_indication?:string|null;course_reference?:string|null;clinical_dose_number?:number|null;course_start_date?:string|null;tier?:string|null;order_reference?:string|null;recorded_by?:string|null;supplementation_record_id:number;supplementation_date:string;supplement_id:number;quantity_given:number;dose_value:number|null;dose_unit:string|null;record_type:string|null;batch_number:string|null;source_assessment_id:number|null;plan_id:number|null;remarks:string|null}
 type SupplyPlan={plan_id:number;supplement_id:number;start_date:string;end_date:string;authorized_quantity:number|string;product_label:string;source_assessment_id:number|null;remarks:string|null}
-type History={children:{child_id:number;date_of_birth:string;status:string}[];permissions?:{record:boolean;clinical:boolean;stock:boolean};records:Entry[];products:{supplement_id:number;item:{item_name:string;unit:string}|null}[];plans:SupplyPlan[];assessments:NutritionBasis[]}
+type History={protocols?:ProtocolBand[];children:{child_id:number;date_of_birth:string;status:string}[];permissions?:{record:boolean;clinical:boolean;stock:boolean};records:Entry[];products:{supplement_id:number;item:{item_name:string;unit:string}|null}[];plans:SupplyPlan[];assessments:NutritionBasis[]}
 function supplyPlanQuantities(plan:SupplyPlan,records:Entry[]){
   const planned=Number(plan.authorized_quantity)
   const issues=records.filter(r=>r.plan_id===plan.plan_id&&r.record_type==='DISPENSED').map(r=>Number(r.quantity_given))
@@ -52,7 +52,7 @@ export function SupplementationHistorySection({childId}:{childId:number}){
       return <tr key={r.supplementation_record_id}><td className="px-4 py-3 text-sm">{r.supplementation_date}</td><td className="px-4 py-3 text-sm">{r.record_type==='DISPENSED'?'Dispensed':r.record_type==='ADMINISTERED'?'Administered':'Legacy entry'}</td><td className="px-4 py-3 text-sm">{product?.item?.item_name??`Product ${r.supplement_id}`}</td><td className="px-4 py-3 text-sm">{r.record_type==='DISPENSED'?'Not an administration':r.dose_value==null?'Not recorded':`${r.dose_value} ${r.dose_unit??''}`}</td><td className="px-4 py-3 text-sm">{r.quantity_given} {product?.item?.unit}</td><td className="px-4 py-3 text-sm">{r.batch_number??'—'}</td><td className="px-4 py-3 text-sm">{source?<>Assessment #{source}{assessment&&<p className="text-xs text-muted-foreground">{assessment.assessment_date} · {assessment.nutritional_status??'Not evaluated'}</p>}</>:'No linked assessment'}</td><td className="px-4 py-3 text-sm">{r.order_reference??'—'}{r.tier==='CLINICAL'&&<p className="mt-1 text-xs text-muted-foreground">{r.clinical_indication?.replaceAll('_',' ')??'Indication not recorded'}<br/>Course: {r.course_reference??'Not recorded'} · Dose: {r.clinical_dose_number??'Not recorded'}<br/>Started: {r.course_start_date??'Not recorded'}</p>}</td><td className="px-4 py-3 text-xs break-all">{r.recorded_by??'Not recorded'}</td><td className="px-4 py-3 text-sm">{r.remarks??'—'}</td></tr>
     })}</tbody></table></div>)
   const child=data?.children.find(c=>c.child_id===childId);
-  const due=child?buildSupplementationDue(data?.records??[],child.date_of_birth,child.status,today):[];
+  const due=child?buildSupplementationDue(data?.records??[],child.date_of_birth,child.status,today,data?.protocols):[];
   const labels={DUE:'Due Dates',ADMINISTRATION:'Administration History',DISPENSING:'Dispensing History',PLANS:'Supply Plans'};
   const statusLabel=(status:string)=>status==='UNAVAILABLE'?'Unable to determine':status.replaceAll('_',' ').toLowerCase().replace(/^./,c=>c.toUpperCase());
   const reviewHref=`/supplementation?childId=${childId}`;

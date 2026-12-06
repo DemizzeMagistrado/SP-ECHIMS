@@ -66,8 +66,17 @@ function checkAge(row: DueRow, snapshot: Record<string, unknown>, birth: string,
     return {...row,status:'REVIEW_REQUIRED',detail:'Age at the due date falls outside the saved protocol. Review an eligible protocol; do not reuse its previous dose.'}
   return row
 }
+export type ProtocolBand = {
+  protocol_code: string
+  supplement_type: string
+  tier: string | null
+  purpose: string | null
+  age_min_months: number
+  age_max_months: number
+  status: string
+}
 // These are tracking dates from saved protocol metadata, not prescribing decisions.
-export function buildSupplementationDue(records: SavedAdministration[], birth: string, childStatus: string, today: string): DueRow[] {
+export function buildSupplementationDue(records: SavedAdministration[], birth: string, childStatus: string, today: string, protocols: ProtocolBand[] = []): DueRow[] {
   if (!validCalendarDate(today)) throw new Error('A valid local date is required.')
   const sorted = [...records].sort((a,b)=>b.supplementation_date.localeCompare(a.supplementation_date)||b.supplementation_record_id-a.supplementation_record_id)
   const groups = new Map<string,SavedAdministration[]>()
@@ -119,8 +128,22 @@ export function buildSupplementationDue(records: SavedAdministration[], birth: s
       }
     } else if (row.tier==='ROUTINE'||row.tier==='TARGETED') {
       if(integer(snapshot.interval_months)&&snapshot.interval_months>0&&snapshot.interval_months<=60){
-        const due=addCalendarMonths(latest.supplementation_date,snapshot.interval_months)
-        row=checkAge({...row,dueDate:due,status:timeStatus(due,today),detail:'Tracking date from the last administration and saved protocol interval; staff must recheck eligibility and history.'},snapshot,birth,today)
+        let due=addCalendarMonths(latest.supplementation_date,snapshot.interval_months)
+        let band: Record<string, unknown>=snapshot
+        let detail='Tracking date from the last administration and saved protocol interval; staff must recheck eligibility and history.'
+        // Past the saved age band (e.g. vitamin A 6–11 months), the next dose follows the active protocol that continues it.
+        const maxAge=snapshot.age_max_months
+        const next=integer(maxAge)&&validCalendarDate(birth)&&ageMonths(birth,due)>maxAge
+          ?protocols.find(p=>p.status==='ACTIVE'&&p.supplement_type===snapshot.supplement_type&&p.tier===row.tier&&p.purpose===(latest.purpose||snapshot.purpose)&&p.age_min_months===maxAge+1&&p.age_max_months>=p.age_min_months&&p.age_max_months<=59)
+          :undefined
+        if(next){
+          const start=addCalendarMonths(birth,next.age_min_months)
+          if(start>due)due=start
+          band=next
+          row={...row,reference:next.protocol_code}
+          detail=`Next dose follows ${next.protocol_code}: the later of its starting age and the saved interval; staff must recheck eligibility and history.`
+        }
+        row=checkAge({...row,dueDate:due,status:timeStatus(due,today),detail},band,birth,today)
         const newerSameType=sorted.find(r=>r.record_type!=='DISPENSED'&&r.supplementation_record_id!==latest.supplementation_record_id&&(r.supplement_id===latest.supplement_id||object(r.protocol_snapshot)?.supplement_type===snapshot.supplement_type)&&(r.supplementation_date>latest.supplementation_date||(r.supplementation_date===latest.supplementation_date&&r.supplementation_record_id>latest.supplementation_record_id)))
         if(newerSameType)row={...row,status:'REVIEW_REQUIRED',detail:'A newer administration of this supplement exists under another course or purpose. Reconcile it before scheduling another dose.'}
       }
