@@ -79,6 +79,7 @@ type Assessment = {
   client_request_id?: string | null;
   child_id: number;
   assessed_by: string;
+  edit_locked?: boolean; // in a PHN-validated report (list API); a fresh Record response is never locked
   assessment_date: string;
   weight: NumberValue;
   height: NumberValue;
@@ -1192,9 +1193,10 @@ export default function NutritionPage() {
   const { visible: recordRows, page: recordPage, props: recordPager } = usePagination(visible);
   const { bindArea: bindRecords, height: recordsMin } = useStableHeight(recordPager.pageCount > 1, recordRows.length >= recordPager.pageSize);
   const urgent = latest.filter(isUrgent);
-  // Only the BNS who recorded it. PHN, RHM and Administrator view (incl. History). The RPC re-checks.
+  // Same rule for every entry point (Record or the row's Scores): the BNS/RHM who recorded it, until a
+  // PHN validates a report that includes it. Everyone else views. The database enforces the same rule.
   const canEditAssessment = (item: Assessment) =>
-    data?.role === "BNS" && item.assessed_by === data.currentUserId;
+    (data?.role === "BNS" || data?.role === "RHM") && item.assessed_by === data.currentUserId && !item.edit_locked;
   const countCategories = [
     "MAM",
     "SAM",

@@ -1,0 +1,15 @@
+-- TEST for nutrition_edit_lock. One execute_sql call; the final RAISE rolls everything back.
+-- Paste the PROPOSED statements (the 2026-12-07 run patched the live edit RPC in place and checked
+-- md5(prosrc) = fb0fe49dc4a19b1e73995d860737c767, the file body). Then, for each account, run as
+-- that user (request.jwt.claims + role authenticated): select #136/#155, nutrition_assessments_locked,
+-- edit_nutritional_assessment on #155 and #136, direct UPDATE of weight on both, and an INSERT.
+-- Live data: report #16 (VALIDATED, NUTRITION, 2026-10-01..2026-12-07, barangays 9-12) was generated
+-- 2026-12-06 20:03 UTC; #136 was recorded before it (locked), #155 after it (open).
+-- 2026-12-07 results:
+--   BNS who recorded #155: RPC edit #155 ok; #136 NUT-E004; direct update NUT-E001 (existing); insert ok
+--   BNS who recorded #136: RPC edit #136 NUT-E010 (locked); #155 NUT-E004; direct update #136 NUT-E010
+--   RHM, BHW: RPC NUT-E004; direct update 0 rows; insert refused by RLS
+--   PHN RHU 1: RPC NUT-E004; direct update NUT-E004 (was allowed by phn_rhu_all before); insert refused
+--   PHN RHU 2: nothing visible; RPC NUT-E004; direct update 0 rows; insert refused (scope)
+--   Admin: RPC on #155 allowed (support path, unchanged); #136 NUT-E010; insert refused by RLS
+--   nutrition_assessments_locked: [136] in scope, [] for PHN RHU 2; no anon/PUBLIC grant

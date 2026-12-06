@@ -377,6 +377,19 @@ export async function GET() {
 
     const riskMonitoring = buildRiskMonitoring(assessments, (monitoringRules ?? []) as MonitoringRule[])
 
+    // The caller's own assessments that are part of a PHN-validated report (edit locked). The database
+    // refuses those edits anyway; this only hides the button. Before migration nutrition_edit_lock: none.
+    const ownIds = assessments.filter((a) => a.assessed_by === userId).map((a) => Number(a.assessment_id))
+    const locked = new Set<number>()
+    for (let start = 0; start < ownIds.length; start += 500) {
+      const { data: lockedIds, error: lockError } = await supabase.rpc('nutrition_assessments_locked', { p_ids: ownIds.slice(start, start + 500) })
+      if (lockError) {
+        if (lockError.code !== 'PGRST202' && lockError.code !== '42883') console.error('Nutrition edit-lock lookup failed:', lockError)
+        break
+      }
+      for (const id of (lockedIds ?? []) as number[]) locked.add(Number(id))
+    }
+
     const profiles = await latestChildProfiles(supabase, [
 
       ...children.map((child) => Number(child.child_id)),
@@ -394,6 +407,8 @@ export async function GET() {
       data: assessments.map((assessment) => ({
 
         ...assessment, profile: profiles.get(Number(assessment.child_id)) ?? null,
+
+        edit_locked: locked.has(Number(assessment.assessment_id)),
 
       })),
 
